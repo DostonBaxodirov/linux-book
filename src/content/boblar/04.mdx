@@ -1,0 +1,764 @@
+import WildcardLab from "@/components/animations/WildcardLab";
+import RmTrap from "@/components/animations/RmTrap";
+import LinksLab from "@/components/animations/LinksLab";
+
+Endi biz haqiqiy ishga tayyormiz! Ushbu bobda Linux’ning eng ko‘p ishlatiladigan beshta buyrug‘i bilan tanishamiz. Quyidagi buyruqlar fayllar bilan ham, kataloglar bilan ham ishlash uchun qo‘llaniladi:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `cp` | Fayl va kataloglarni nusxalaydi |
+| `mv` | Fayl va kataloglarni ko‘chiradi / nomini o‘zgartiradi |
+| `mkdir` | Kataloglar yaratadi |
+| `rm` | Fayl va kataloglarni o‘chiradi |
+| `ln` | Qattiq va simvolik havolalar yaratadi |
+
+Ochig‘ini aytganda, bu buyruqlar bajaradigan vazifalarning ba’zilarini grafik fayl menejeri yordamida bajarish osonroq. Fayl menejerida faylni bir katalogdan boshqasiga sudrab tashlashimiz (*drag and drop*), fayllarni kesib olib, joylashtirishimiz, o‘chirishimiz va hokazolarni qilishimiz mumkin. Unda nega bu eski buyruqlar qatori dasturlaridan foydalanish kerak?
+
+Javob — kuch va moslashuvchanlik. Oddiy amallarni grafik fayl menejerida bajarish oson bo‘lsa-da, murakkab vazifalarni buyruqlar qatori dasturlari bilan bajarish osonroq bo‘lishi mumkin. Masalan, bir katalogdagi barcha HTML fayllarni boshqa katalogga nusxalash, lekin faqat manzil katalogda mavjud bo‘lmagan yoki u yerdagi versiyalardan yangiroq bo‘lgan fayllarni nusxalash kerak bo‘lsa, buni qanday qilgan bo‘lardik? Fayl menejerida bu ancha qiyin, buyruqlar qatorida esa juda oson:
+
+```
+cp -u *.html destination
+```
+
+<HayotiyMisol sarlavha="Qo‘lda saralash va pochta saralash mashinasi">
+  O‘nta xatni qo‘lda qutilarga ajratish oson. Ammo o‘n ming xat orasidan “faqat Toshkentga yuborilgan va hali yetkazilmaganlarini” ajratish kerak bo‘lsa, qoida bo‘yicha ishlaydigan saralash mashinasi kerak bo‘ladi. Grafik fayl menejeri — qo‘l, buyruqlar qatori esa — ana shunday qoida bilan ishlovchi mashina: `cp -u *.html` bitta qatorda “qaysi fayllar” va “qanday shart bilan” degan savollarning ikkalasiga javob beradi.
+</HayotiyMisol>
+
+## Wildcard’lar
+
+Buyruqlarimizdan foydalanishni boshlashdan oldin, ularni shunchalik qudratli qiladigan bir shell imkoniyati haqida gaplashib olishimiz kerak. Shell fayl nomlari bilan juda ko‘p ishlagani uchun u fayl nomlari guruhlarini tezda ko‘rsatishga yordam beruvchi maxsus belgilarni taqdim etadi. Bu maxsus belgilar <Atama en="wildcards">wildcard’lar</Atama> (shablon belgilari) deb ataladi. Wildcard’lardan foydalanish (bu <Atama en="globbing">globbing</Atama> deb ham ataladi) fayl nomlarini belgilar shabloni asosida tanlash imkonini beradi. 4.1-jadvalda wildcard’lar va ular nimani tanlashi keltirilgan.
+
+<Tarif atama="Wildcard (shablon belgisi)" asl="wildcard, globbing">
+  Bitta yoki bir nechta noma’lum belgining o‘rnini bosuvchi maxsus belgi (`*`, `?`, `[...]`). Shell buyruqni bajarishdan oldin shablonni unga mos keladigan barcha mavjud fayl nomlari ro‘yxati bilan almashtiradi. Bu jarayon *globbing* (inglizcha *glob* — “umumlashtirilgan nom”) deb ataladi.
+</Tarif>
+
+**4.1-jadval. Wildcard’lar**
+
+| Wildcard | Ma’nosi |
+| --- | --- |
+| `*` | Istalgan belgilarga (jumladan, hech qanday belgiga) mos keladi |
+| `?` | Istalgan bitta belgiga mos keladi |
+| `[belgilar]` | *belgilar* to‘plamiga kiruvchi istalgan bitta belgiga mos keladi |
+| `[!belgilar]` | *belgilar* to‘plamiga kirmaydigan istalgan bitta belgiga mos keladi |
+| `[[:sinf:]]` | Ko‘rsatilgan *sinf*ga kiruvchi istalgan bitta belgiga mos keladi |
+
+4.2-jadvalda eng ko‘p ishlatiladigan <Atama en="character classes">belgilar sinflari</Atama> keltirilgan.
+
+**4.2-jadval. Ko‘p ishlatiladigan belgilar sinflari**
+
+| Belgilar sinfi | Ma’nosi |
+| --- | --- |
+| `[:alnum:]` | Istalgan harf yoki raqamga mos keladi |
+| `[:alpha:]` | Istalgan harfga mos keladi |
+| `[:digit:]` | Istalgan raqamga mos keladi |
+| `[:lower:]` | Istalgan kichik harfga mos keladi |
+| `[:upper:]` | Istalgan katta harfga mos keladi |
+
+Wildcard’lardan foydalanish fayl nomlari uchun murakkab tanlash mezonlarini tuzish imkonini beradi. 4.3-jadvalda shablonlarga bir nechta misol va ular nimaga mos kelishi keltirilgan.
+
+**4.3-jadval. Wildcard misollari**
+
+| Shablon | Mos keladi |
+| --- | --- |
+| `*` | Barcha fayllar |
+| `g*` | `g` bilan boshlanadigan istalgan fayl |
+| `b*.txt` | `b` bilan boshlanib, istalgan belgilardan so‘ng `.txt` bilan tugaydigan istalgan fayl |
+| `Data???` | `Data` bilan boshlanib, undan keyin aynan uchta belgi keladigan istalgan fayl |
+| `[abc]*` | `a`, `b` yoki `c` harfidan biri bilan boshlanadigan istalgan fayl |
+| `BACKUP.[0-9][0-9][0-9]` | `BACKUP.` bilan boshlanib, undan keyin aynan uchta raqam keladigan istalgan fayl |
+| `[[:upper:]]*` | Katta harf bilan boshlanadigan istalgan fayl |
+| `[![:digit:]]*` | Raqam bilan boshlanmaydigan istalgan fayl |
+| `*[[:lower:]123]` | Kichik harf yoki `1`, `2`, `3` raqamlaridan biri bilan tugaydigan istalgan fayl |
+
+Quyidagi laboratoriyada jadvaldagi shablonlarni sinab ko‘ring yoki o‘zingiz yangisini yozing:
+
+<Rasm izoh="4.1-rasm. Wildcard laboratoriyasi: shablon yozing — mos keladigan fayllar yoritiladi (interaktiv)">
+  <WildcardLab />
+</Rasm>
+
+<HayotiyMisol sarlavha="Krossvorddagi bo‘sh kataklar">
+  Krossvord yechayotganda “**k _ _ _ b**, besh harfli, o‘qiladigan narsa” degan savolga javob qidirasiz. Bo‘sh kataklar — bu `?`: har biri aynan bitta harf o‘rnida turadi, demak shablon `k???b` va javob — “kitob”. Agar harflar soni noma’lum bo‘lsa (“*k bilan boshlanib, b bilan tugaydigan istalgan so‘z*”), bu `k*b` bo‘ladi. `[abc]` esa “bu katakka faqat a, b yoki c tushishi mumkin” degan shart.
+</HayotiyMisol>
+
+<YonLavha sarlavha="Wildcard’lar grafik interfeysda ham ishlaydi" asl="Wildcards Work in the GUI, Too">
+
+Wildcard’lar nafaqat buyruqlar qatorida juda tez-tez ishlatilgani, balki ba’zi grafik fayl menejerlari tomonidan ham qo‘llab-quvvatlangani uchun ayniqsa qimmatlidir.
+
+- **Nautilus**da (GNOME fayl menejeri) fayllarni *Edit ▸ Select Pattern* menyu bandi orqali tanlash mumkin. Wildcard’li fayl tanlash shablonini kiritsangiz, joriy ko‘rilayotgan katalogdagi mos fayllar tanlash uchun yoritiladi.
+- **Dolphin** va **Konqueror**ning (KDE fayl menejerlari) ba’zi versiyalarida wildcard’larni to‘g‘ridan-to‘g‘ri manzil satriga kiritish mumkin. Masalan, `/usr/bin` katalogidagi kichik `u` harfi bilan boshlanadigan barcha fayllarni ko‘rmoqchi bo‘lsangiz, manzil satriga `/usr/bin/u*` deb yozing — natija ko‘rsatiladi.
+
+Dastlab buyruqlar qatori interfeysida paydo bo‘lgan ko‘plab g‘oyalar grafik interfeysga ham o‘tadi. Bu Linux ish stolini shunchalik qudratli qiladigan ko‘p jihatlardan biridir.
+
+</YonLavha>
+
+Wildcard’lar argument sifatida fayl nomlarini qabul qiladigan istalgan buyruq bilan ishlatilishi mumkin, biroq bu haqda 7-bobda batafsilroq gaplashamiz.
+
+<YonLavha sarlavha="Belgilar oraliqlari" asl="Character Ranges">
+
+Agar siz boshqa Unix’ga o‘xshash muhitdan kelgan bo‘lsangiz yoki bu mavzudagi boshqa kitoblarni o‘qigan bo‘lsangiz, `[A-Z]` va `[a-z]` kabi belgilar oralig‘i yozuvlariga duch kelgan bo‘lishingiz mumkin. Bular an’anaviy Unix yozuvlari bo‘lib, Linux’ning eski versiyalarida ham ishlagan. Ular hozir ham ishlashi mumkin, ammo ehtiyot bo‘lish kerak, chunki tizim to‘g‘ri sozlanmagan bo‘lsa, ular kutilgan natijani bermaydi. Hozircha ulardan foydalanmang va o‘rniga belgilar sinflarini ishlating.
+
+</YonLavha>
+
+<Eslatma>
+  Muammoning sababi — *lokal* (til va mintaqa sozlamalari). Ba’zi lokallarda harflar `aAbBcC…` tartibida saralanadi, shuning uchun `[a-z]` oralig‘iga katta harflar ham (`Z` dan tashqari) kirib qolishi mumkin. Zamonaviy bash versiyalarida bu xatti-harakat odatda tuzatilgan (`globasciiranges` parametri), lekin `[[:lower:]]` kabi sinflar barcha tizimlarda bir xil ishlaydi. Shuningdek, `*` va `?` nomi nuqta bilan boshlanadigan yashirin fayllarga mos kelmaydi — buni ham 7-bobda ko‘ramiz.
+</Eslatma>
+
+## `mkdir` — kataloglar yaratish
+
+`mkdir` buyrug‘i kataloglar yaratish uchun ishlatiladi. U quyidagicha ishlaydi:
+
+```
+mkdir katalog...
+```
+
+E’tibor bering: buyruq tavsifida argumentdan keyin uchta nuqta turgan bo‘lsa (yuqoridagi misoldagi kabi), bu argument takrorlanishi mumkinligini anglatadi. Shunday qilib, quyidagi buyruq:
+
+```
+mkdir dir1
+```
+
+`dir1` nomli bitta katalog yaratadi. Ushbu buyruq esa:
+
+```
+mkdir dir1 dir2 dir3
+```
+
+`dir1`, `dir2` va `dir3` nomli uchta katalog yaratadi.
+
+<Eslatma tur="maslahat">
+  Amalda juda foydali parametr — `-p` (`--parents`): `mkdir -p loyiha/src/utils` yo‘ldagi yetishmayotgan barcha oraliq kataloglarni ham yaratadi va katalog allaqachon mavjud bo‘lsa, xato bermaydi.
+</Eslatma>
+
+## `cp` — fayl va kataloglarni nusxalash
+
+`cp` buyrug‘i fayl yoki kataloglarni nusxalaydi. Uni ikki xil usulda ishlatish mumkin. Quyidagi:
+
+```
+cp element1 element2
+```
+
+bitta *element1* fayl yoki katalogni *element2* fayl yoki katalogga nusxalaydi. Ushbu buyruq esa:
+
+```
+cp element... katalog
+```
+
+bir nechta elementni (fayllar yoki kataloglarni) katalog ichiga nusxalaydi.
+
+### Foydali parametrlar va misollar
+
+4.4-jadvalda `cp` ning ko‘p ishlatiladigan ba’zi parametrlari (qisqa parametr va unga teng uzun parametr) tavsiflangan.
+
+**4.4-jadval. `cp` parametrlari**
+
+| Parametr | Ma’nosi |
+| --- | --- |
+| `-a`, `--archive` | Fayl va kataloglarni ularning barcha atributlari, jumladan, egaligi va ruxsatlari bilan birga nusxalaydi. Odatda nusxalar nusxalashni bajarayotgan foydalanuvchining standart atributlarini oladi. Fayl ruxsatlarini 9-bobda ko‘rib chiqamiz. |
+| `-i`, `--interactive` | Mavjud faylni qayta yozishdan oldin foydalanuvchidan tasdiqlashni so‘raydi. Agar bu parametr ko‘rsatilmasa, `cp` fayllarni jimgina (ya’ni hech qanday ogohlantirishsiz) qayta yozib yuboradi. |
+| `-r`, `--recursive` | Kataloglarni ularning tarkibi bilan birga rekursiv nusxalaydi. Kataloglarni nusxalashda bu parametr (yoki `-a` parametri) talab qilinadi. |
+| `-u`, `--update` | Fayllarni bir katalogdan boshqasiga nusxalayotganda faqat manzil katalogda mavjud bo‘lmagan yoki u yerdagi mos fayllardan yangiroq bo‘lgan fayllarni nusxalaydi. Bu ko‘p sonli fayllarni nusxalashda foydali, chunki nusxalash shart bo‘lmagan fayllar o‘tkazib yuboriladi. |
+| `-v`, `--verbose` | Nusxalash jarayonida tushuntiruvchi xabarlar chiqaradi. |
+
+<Tarif atama="Rekursiv" asl="recursive">
+  Amalning katalogning o‘ziga, so‘ng uning ichidagi har bir quyi katalogga, ularning ichidagilarga va hokazo — daraxtning eng chuqur tarmog‘igacha — qo‘llanishi. `cp -r`, `rm -r` kabi buyruqlarda `-r` aynan shuni bildiradi.
+</Tarif>
+
+4.5-jadvalda ushbu ko‘p ishlatiladigan parametrlarga misollar keltirilgan.
+
+**4.5-jadval. `cp` misollari**
+
+| Buyruq | Natija |
+| --- | --- |
+| `cp file1 file2` | `file1` ni `file2` ga nusxalaydi. Agar `file2` mavjud bo‘lsa, u `file1` mazmuni bilan qayta yoziladi. Agar `file2` mavjud bo‘lmasa, u yaratiladi. |
+| `cp -i file1 file2` | Oldingi buyruq bilan bir xil, faqat `file2` mavjud bo‘lsa, qayta yozishdan oldin foydalanuvchidan so‘raladi. |
+| `cp file1 file2 dir1` | `file1` va `file2` ni `dir1` katalogiga nusxalaydi. `dir1` katalogi oldindan mavjud bo‘lishi shart. |
+| `cp dir1/* dir2` | Wildcard yordamida `dir1` dagi barcha fayllarni `dir2` ga nusxalaydi. `dir2` katalogi oldindan mavjud bo‘lishi shart. |
+| `cp -r dir1 dir2` | `dir1` katalogi tarkibini `dir2` katalogiga nusxalaydi. Agar `dir2` katalogi mavjud bo‘lmasa, u yaratiladi va nusxalashdan so‘ng `dir1` bilan bir xil tarkibga ega bo‘ladi. Agar `dir2` katalogi mavjud bo‘lsa, `dir1` katalogi (tarkibi bilan birga) `dir2` ichiga nusxalanadi. |
+
+<HayotiyMisol sarlavha="Nusxa ko‘chirish apparati">
+  `cp` — kseroks apparatiga o‘xshaydi: asl hujjat joyida qoladi, yoningizda esa yangi nusxa paydo bo‘ladi. Ammo bir farqi bor: agar nusxani qo‘yayotgan papkada xuddi shu nomli hujjat bo‘lsa, `cp` uni so‘ramasdan almashtirib qo‘yadi. `-i` parametri — “ustiga qo‘yishdan oldin mendan so‘ra” degan iltimos, `-u` esa — “faqat yangilangan sahifalarni nusxala” degan ko‘rsatma.
+</HayotiyMisol>
+
+## `mv` — fayllarni ko‘chirish va nomini o‘zgartirish
+
+`mv` buyrug‘i qanday ishlatilishiga qarab fayllarni ko‘chirishni ham, ularning nomini o‘zgartirishni ham bajaradi. Har ikki holatda ham amaldan keyin asl fayl nomi endi mavjud bo‘lmaydi. `mv` deyarli `cp` kabi ishlatiladi:
+
+```
+mv element1 element2
+```
+
+bu *element1* fayl yoki katalogni *element2* ga ko‘chiradi yoki nomini o‘zgartiradi. U quyidagicha ham ishlatiladi:
+
+```
+mv element... katalog
+```
+
+bu bir yoki bir nechta elementni bir katalogdan boshqasiga ko‘chiradi.
+
+### Foydali parametrlar va misollar
+
+`mv` ning ko‘plab parametrlari `cp` niki bilan bir xil, ular 4.6-jadvalda tavsiflangan.
+
+**4.6-jadval. `mv` parametrlari**
+
+| Parametr | Ma’nosi |
+| --- | --- |
+| `-i`, `--interactive` | Mavjud faylni qayta yozishdan oldin foydalanuvchidan tasdiqlashni so‘raydi. Agar bu parametr ko‘rsatilmasa, `mv` fayllarni jimgina qayta yozib yuboradi. |
+| `-u`, `--update` | Fayllarni bir katalogdan boshqasiga ko‘chirayotganda faqat manzil katalogda mavjud bo‘lmagan yoki u yerdagi mos fayllardan yangiroq bo‘lgan fayllarni ko‘chiradi. |
+| `-v`, `--verbose` | Ko‘chirish jarayonida tushuntiruvchi xabarlar chiqaradi. |
+
+4.7-jadvalda `mv` buyrug‘idan foydalanishga misollar keltirilgan.
+
+**4.7-jadval. `mv` misollari**
+
+| Buyruq | Natija |
+| --- | --- |
+| `mv file1 file2` | `file1` ni `file2` ga ko‘chiradi. Agar `file2` mavjud bo‘lsa, u `file1` mazmuni bilan qayta yoziladi. Agar `file2` mavjud bo‘lmasa, u yaratiladi. Har ikki holatda ham `file1` mavjud bo‘lishdan to‘xtaydi. |
+| `mv -i file1 file2` | Oldingi buyruq bilan bir xil, faqat `file2` mavjud bo‘lsa, qayta yozishdan oldin foydalanuvchidan so‘raladi. |
+| `mv file1 file2 dir1` | `file1` va `file2` ni `dir1` katalogiga ko‘chiradi. `dir1` katalogi oldindan mavjud bo‘lishi shart. |
+| `mv dir1 dir2` | Agar `dir2` katalogi mavjud bo‘lmasa, `dir2` katalogini yaratadi, `dir1` tarkibini `dir2` ga ko‘chiradi va `dir1` katalogini o‘chiradi. Agar `dir2` katalogi mavjud bo‘lsa, `dir1` katalogini (tarkibi bilan birga) `dir2` katalogi ichiga ko‘chiradi. |
+
+`cp -r dir1 dir2` va `mv dir1 dir2` buyruqlarining natijasi manzil katalog mavjudligiga bog‘liq ekaniga e’tibor bering. Buni quyidagi sxemada umumlashtiramiz:
+
+<Mermaid
+  izoh="4.2-rasm. cp -r dir1 dir2 va mv dir1 dir2: natija dir2 mavjudligiga bog‘liq"
+  chart={`
+flowchart LR
+  A["cp -r dir1 dir2<br/>yoki<br/>mv dir1 dir2"] --> Q{"dir2<br/>mavjudmi?"}
+  Q -- "yo‘q" --> N["natija: dir2/...<br/>cp: dir2 — nusxa<br/>mv: nomi o‘zgaradi"]
+  Q -- "ha" --> Y["natija: dir2/dir1/...<br/>dir1 ichiga tushadi"]
+  style N fill:#dcefe3,stroke:#1f7a4d,color:#1d1b16
+  style Y fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+`}
+/>
+
+<HayotiyMisol sarlavha="Kitobni boshqa javonga qo‘yish va muqovasini almashtirish">
+  `mv` ning ikki vazifasi aslida bitta amal. Kitobni bir javondan boshqasiga olib qo‘ysangiz — bu *ko‘chirish*; xuddi shu javonda qoldirib, muqovasiga yangi nom yozib qo‘ysangiz — bu *nomini o‘zgartirish*. Ikkala holatda ham kitobning o‘zi (sahifalari) o‘zgarmaydi, faqat uning “manzili” o‘zgaradi. Shuning uchun bir disk ichida `mv` hatto gigabaytli fayllarni ham bir zumda ko‘chiradi — ma’lumot emas, faqat nom yozuvi ko‘chiriladi.
+</HayotiyMisol>
+
+## `rm` — fayl va kataloglarni o‘chirish
+
+`rm` buyrug‘i fayl va kataloglarni o‘chirish uchun quyidagicha ishlatiladi:
+
+```
+rm element...
+```
+
+bu yerda *element* — bir yoki bir nechta fayl yoki katalog.
+
+### Foydali parametrlar va misollar
+
+4.8-jadvalda `rm` ning ko‘p ishlatiladigan ba’zi parametrlari tavsiflangan.
+
+**4.8-jadval. `rm` parametrlari**
+
+| Parametr | Ma’nosi |
+| --- | --- |
+| `-i`, `--interactive` | Mavjud faylni o‘chirishdan oldin foydalanuvchidan tasdiqlashni so‘raydi. Agar bu parametr ko‘rsatilmasa, `rm` fayllarni jimgina o‘chiradi. |
+| `-r`, `--recursive` | Kataloglarni rekursiv o‘chiradi. Ya’ni o‘chirilayotgan katalogda quyi kataloglar bo‘lsa, ular ham o‘chiriladi. Katalogni o‘chirish uchun bu parametr albatta ko‘rsatilishi kerak. |
+| `-f`, `--force` | Mavjud bo‘lmagan fayllarga e’tibor bermaydi va hech narsa so‘ramaydi. Bu parametr `--interactive` parametrini bekor qiladi. |
+| `-v`, `--verbose` | O‘chirish jarayonida tushuntiruvchi xabarlar chiqaradi. |
+
+<YonLavha sarlavha="rm bilan ehtiyot bo‘ling!" asl="Be Careful with rm!">
+
+Linux kabi Unix’ga o‘xshash operatsion tizimlarda o‘chirilgan faylni qayta tiklash (*undelete*) buyrug‘i yo‘q. Biror narsani `rm` bilan o‘chirdingizmi — u yo‘q bo‘ldi. Linux sizni aqlli va nima qilayotganingizni biladigan odam deb hisoblaydi.
+
+Wildcard’lar bilan ayniqsa ehtiyot bo‘ling. Mana bu klassik misolni ko‘rib chiqing. Aytaylik, siz katalogdagi faqat HTML fayllarni o‘chirmoqchisiz. Buning uchun quyidagini yozasiz:
+
+```
+rm *.html
+```
+
+Bu to‘g‘ri, lekin agar tasodifan `*` va `.html` o‘rtasiga bo‘shliq qo‘yib yuborsangiz:
+
+```
+rm * .html
+```
+
+`rm` buyrug‘i katalogdagi barcha fayllarni o‘chiradi va keyin `.html` nomli fayl yo‘qligidan shikoyat qiladi.
+
+Mana foydali maslahat: `rm` bilan wildcard ishlatganingizda (yozganingizni diqqat bilan tekshirishdan tashqari!), avval wildcard’ni `ls` bilan sinab ko‘ring. Bu qaysi fayllar o‘chirilishini ko‘rish imkonini beradi. So‘ng buyruqni qaytarish uchun <Klavish k="↑" /> tugmasini bosing va `ls` ni `rm` ga almashtiring.
+
+<Rasm izoh="4.3-rasm. Bitta bo‘shliqning narxi: rm *.html va rm * .html farqi (interaktiv)">
+  <RmTrap />
+</Rasm>
+
+</YonLavha>
+
+<HayotiyMisol sarlavha="Savat emas, qog‘oz maydalagich">
+  Grafik ish stolida o‘chirilgan fayl avval “Savat”ga (*Trash*) tushadi va undan qaytarib olish mumkin. `rm` esa savat emas — qog‘oz maydalagich: hujjat unga tushdimi, qaytarib bo‘lmaydi. Shuning uchun tajribali ishchi hujjatni maydalagichga tashlashdan oldin unga yana bir bor qaraydi — `ls` bilan tekshirish ham aynan shu “yana bir bor qarash”dir.
+</HayotiyMisol>
+
+4.9-jadvalda `rm` buyrug‘idan foydalanishga misollar keltirilgan.
+
+**4.9-jadval. `rm` misollari**
+
+| Buyruq | Natija |
+| --- | --- |
+| `rm file1` | `file1` ni jimgina o‘chiradi. |
+| `rm -i file1` | Oldingi buyruq bilan bir xil, faqat o‘chirishdan oldin foydalanuvchidan tasdiqlash so‘raladi. |
+| `rm -r file1 dir1` | `file1` ni hamda `dir1` ni uning tarkibi bilan birga o‘chiradi. |
+| `rm -rf file1 dir1` | Oldingi buyruq bilan bir xil, faqat `file1` yoki `dir1` mavjud bo‘lmasa, `rm` jimgina ishini davom ettiradi. |
+
+<Eslatma tur="ogohlantirish">
+  `rm -rf` — Linux’dagi eng xavfli buyruqlardan biri: u hech narsa so‘ramaydi va hech qanday xato chiqarmaydi. Ayniqsa superfoydalanuvchi sifatida ishlayotganda va o‘zgaruvchi yoki wildcard ishtirok etganda yo‘lni ikki marta tekshiring. Zamonaviy GNU `rm` da yumshoqroq `-I` parametri bor: u uchtadan ortiq faylni yoki rekursiv o‘chirishni faqat **bir marta** tasdiqlatadi. Grafik “Savat”ga o‘xshash xavfsiz o‘chirish uchun esa `gio trash fayl` buyrug‘ini ishlatish mumkin.
+</Eslatma>
+
+## `ln` — havolalar yaratish
+
+`ln` buyrug‘i qattiq yoki simvolik havolalar yaratish uchun ishlatiladi. U ikki usuldan birida qo‘llaniladi. Quyidagisi qattiq havola yaratadi:
+
+```
+ln fayl havola
+```
+
+Quyidagisi esa simvolik havola yaratadi:
+
+```
+ln -s element havola
+```
+
+bu yerda *element* — fayl yoki katalog.
+
+### Qattiq havolalar
+
+Qattiq havolalar — havola yaratishning asl Unix usuli; simvolik havolalar esa zamonaviyroq. Odatda har bir fayl unga nom beruvchi yagona qattiq havolaga ega. Qattiq havola yaratganimizda, biz fayl uchun qo‘shimcha katalog yozuvi (*directory entry*) yaratamiz. Qattiq havolalarning ikkita muhim cheklovi bor:
+
+- Qattiq havola o‘z fayl tizimidan tashqaridagi faylga ishora qila olmaydi. Bu havola o‘zi joylashgan disk bo‘limida bo‘lmagan faylga ishora qila olmasligini anglatadi.
+- Qattiq havola katalogga ishora qila olmaydi.
+
+Qattiq havolani faylning o‘zidan ajratib bo‘lmaydi. Simvolik havoladan farqli o‘laroq, qattiq havola bor katalog ro‘yxatini ko‘rganingizda havolaning hech qanday maxsus belgisini ko‘rmaysiz. Qattiq havola o‘chirilganda havolaning o‘zi o‘chadi, ammo faylning mazmuni faylga ishora qiluvchi barcha havolalar o‘chirilmaguncha mavjud bo‘lib qolaveradi (ya’ni uning egallagan joyi bo‘shatilmaydi).
+
+Qattiq havolalar haqida bilib qo‘yish muhim, chunki ularga vaqti-vaqti bilan duch kelishingiz mumkin, biroq zamonaviy amaliyotda keyingi bo‘limda ko‘rib chiqadigan simvolik havolalarga ustunlik beriladi.
+
+<Tarif atama="Qattiq havola" asl="hard link">
+  Diskdagi ayni ma’lumotlarga (inode’ga) ishora qiluvchi qo‘shimcha katalog yozuvi — ya’ni bitta faylning ikkinchi teng huquqli nomi. Barcha nomlar o‘chirilmaguncha fayl ma’lumotlari saqlanib qoladi. Faqat bitta fayl tizimi ichida va faqat fayllar uchun yaratilishi mumkin.
+</Tarif>
+
+<HayotiyMisol sarlavha="Kutubxona kitobining ikki kartochkasi">
+  Kutubxona katalogida bitta kitob uchun ikkita kartochka bo‘lishi mumkin: biri muallif bo‘yicha, ikkinchisi mavzu bo‘yicha. Ikkalasi ham javondagi *ayni bir* kitobga olib boradi va ulardan qaysi biri “asl” ekanini aytib bo‘lmaydi. Kartochkalardan birini olib tashlasangiz, kitob javonda qolaveradi; kitob faqat oxirgi kartochka ham yo‘q qilinganda hisobdan chiqariladi. Qattiq havolalar xuddi shunday ishlaydi. Va xuddi kartochka boshqa kutubxonadagi kitobni ko‘rsata olmagani kabi, qattiq havola ham boshqa diskdagi faylga ishora qila olmaydi.
+</HayotiyMisol>
+
+### Simvolik havolalar
+
+Simvolik havolalar qattiq havolalarning cheklovlarini yengib o‘tish uchun yaratilgan. Ular havola qilinayotgan fayl yoki katalogga matnli ko‘rsatkichni o‘z ichiga olgan maxsus turdagi fayl yaratish orqali ishlaydi. Shu jihatdan ular Windows’dagi yorliqqa (*shortcut*) juda o‘xshab ishlaydi, garchi, albatta, Windows’dagi bu imkoniyatdan ko‘p yillar oldin paydo bo‘lgan bo‘lsa-da.
+
+Simvolik havola ko‘rsatayotgan fayl va simvolik havolaning o‘zini bir-biridan deyarli ajratib bo‘lmaydi. Masalan, simvolik havolaga biror narsa yozsangiz, havola qilingan faylga yoziladi. Biroq simvolik havolani o‘chirganingizda faylning o‘zi emas, faqat havola o‘chiriladi. Agar fayl simvolik havoladan oldin o‘chirilsa, havola mavjud bo‘lib qolaveradi, ammo hech narsani ko‘rsatmaydi. Bunday holda havola <Atama en="broken link">uzilgan</Atama> deyiladi. Ko‘plab tizimlarda `ls` buyrug‘i uzilgan havolalarni ularning borligini ko‘rsatish uchun alohida rangda, masalan, qizil rangda chiqaradi.
+
+Havolalar tushunchasi chalkash tuyulishi mumkin, ammo sabr qiling. Bularning hammasini amalda sinab ko‘ramiz va, umid qilamizki, hammasi oydinlashadi.
+
+<Tarif atama="Uzilgan havola" asl="broken (dangling) link">
+  Ko‘rsatayotgan fayli yoki katalogi endi mavjud bo‘lmagan simvolik havola. Havolaning o‘zi saqlanib qoladi, ammo uni ochishga urinish `No such file or directory` xatosiga olib keladi.
+</Tarif>
+
+## O‘yin maydonchasini qurish
+
+Haqiqiy fayl amallarini bajarmoqchi bo‘lganimiz uchun, fayllar bilan ishlash buyruqlarimiz bilan “o‘ynash” uchun xavfsiz joy quraylik. Avval bizga ishlash uchun katalog kerak. Uni uy katalogimizda yaratamiz va `playground` (o‘yin maydonchasi) deb nomlaymiz.
+
+<HayotiyMisol sarlavha="Qum qutisi">
+  Bolalar maydonchasidagi qum qutisida istagancha qasr qurib, buzib, qaytadan qurish mumkin — atrofdagi hech narsa zarar ko‘rmaydi. Dasturchilar ham xavfsiz sinov muhitini aynan shunday — *sandbox* (qum qutisi) deb atashadi. Bizning `playground` katalogimiz ham shunday: undagi barcha fayllar o‘zimizniki, ularni bemalol ko‘chirib, o‘chirib tajriba qilishimiz mumkin, tizim fayllariga esa tegmaymiz.
+</HayotiyMisol>
+
+### Kataloglar yaratish
+
+Katalog yaratish uchun `mkdir` buyrug‘i ishlatiladi. `playground` katalogimizni yaratish uchun avval uy katalogimizda ekanimizga ishonch hosil qilamiz, so‘ng yangi katalogni yaratamiz.
+
+<Terminal
+  session={`
+[me@linuxbox ~]$ cd
+[me@linuxbox ~]$ mkdir playground
+`}
+/>
+
+O‘yin maydonchamizni biroz qiziqarliroq qilish uchun uning ichida `dir1` va `dir2` nomli ikkita katalog yaratamiz. Buning uchun joriy ishchi katalogni `playground` ga o‘zgartiramiz va yana bir `mkdir` buyrug‘ini bajaramiz.
+
+<Terminal
+  session={`
+[me@linuxbox ~]$ cd playground
+[me@linuxbox playground]$ mkdir dir1 dir2
+`}
+/>
+
+E’tibor bering, `mkdir` buyrug‘i bir nechta argument qabul qiladi, bu esa ikkala katalogni bitta buyruq bilan yaratish imkonini beradi.
+
+### Fayllarni nusxalash
+
+Endi o‘yin maydonchamizga biroz ma’lumot olib kiraylik. Buni fayl nusxalash orqali qilamiz. `cp` buyrug‘i yordamida `/etc` katalogidagi `passwd` faylini joriy ishchi katalogga nusxalaymiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ cp /etc/passwd .
+`}
+/>
+
+Joriy ishchi katalog uchun qisqa yozuvdan — oxiridagi yagona nuqtadan foydalanganimizga e’tibor bering. Endi `ls` buyrug‘ini bajarsak, faylimizni ko‘ramiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ls -l
+total 12
+drwxrwxr-x 2 me me 4096 2018-01-10 16:40 dir1
+drwxrwxr-x 2 me me 4096 2018-01-10 16:40 dir2
+-rw-r--r-- 1 me me 1650 2018-01-10 16:07 passwd
+`}
+/>
+
+Endi shunchaki qiziqish uchun nusxalashni `-v` (*verbose* — batafsil) parametri bilan takrorlab, u nima qilishini ko‘raylik.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ cp -v /etc/passwd .
+'/etc/passwd' -> './passwd'
+`}
+/>
+
+`cp` buyrug‘i nusxalashni yana bajardi, ammo bu safar qanday amalni bajarayotganini ko‘rsatuvchi qisqa xabar chiqardi. E’tibor bering, `cp` birinchi nusxani hech qanday ogohlantirishsiz qayta yozib yubordi. Bu yana `cp` biz nima qilayotganimizni bilamiz deb hisoblagan holat. Ogohlantirish olish uchun `-i` (*interactive* — interaktiv) parametrini qo‘shamiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ cp -i /etc/passwd .
+cp: overwrite './passwd'?
+`}
+/>
+
+So‘rovga `y` deb javob bersak, fayl qayta yoziladi; istalgan boshqa belgi (masalan, `n`) esa `cp` ga faylni tinch qo‘yishni bildiradi.
+
+<Eslatma>
+  Kitobning asl nusxasida xabarlardagi fayl nomlari `` `./passwd' `` ko‘rinishida (teskari tirnoq va apostrof bilan) berilgan — bu GNU coreutils’ning eski versiyalari uslubi. Zamonaviy tizimlarda nomlar oddiy apostroflar ichida chiqadi: `'./passwd'`. Mazmun bir xil.
+</Eslatma>
+
+### Fayllarni ko‘chirish va nomini o‘zgartirish
+
+`passwd` nomi unchalik o‘yinqaroq ko‘rinmaydi, bu esa o‘yin maydonchasi, shuning uchun uni boshqa nomga o‘zgartiramiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv passwd fun
+`}
+/>
+
+Keling, “quvnoq”likni (*fun*) biroz aylantiraylik: nomi o‘zgartirilgan faylimizni har bir katalogga ko‘chirib, yana qaytarib olib kelamiz. Quyidagi buyruq uni avval `dir1` katalogiga ko‘chiradi:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv fun dir1
+`}
+/>
+
+Quyidagisi esa uni `dir1` dan `dir2` ga ko‘chiradi:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv dir1/fun dir2
+`}
+/>
+
+Va nihoyat, ushbu buyruq uni joriy ishchi katalogga qaytarib olib keladi:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv dir2/fun .
+`}
+/>
+
+Endi `mv` ning kataloglarga ta’sirini ko‘raylik. Avval ma’lumot faylimizni yana `dir1` ga ko‘chiramiz:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv fun dir1
+`}
+/>
+
+So‘ng `dir1` ni `dir2` ga ko‘chiramiz va buni `ls` bilan tasdiqlaymiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv dir1 dir2
+[me@linuxbox playground]$ ls -l dir2
+total 4
+drwxrwxr-x 2 me me    4096 2018-01-11 06:06 dir1
+[me@linuxbox playground]$ ls -l dir2/dir1
+total 4
+-rw-r--r-- 1 me me    1650 2018-01-10 16:33 fun
+`}
+/>
+
+E’tibor bering: `dir2` allaqachon mavjud bo‘lgani uchun `mv` `dir1` ni `dir2` ichiga ko‘chirdi. Agar `dir2` mavjud bo‘lmaganida, `mv` `dir1` ning nomini `dir2` ga o‘zgartirgan bo‘lardi (4.2-rasmga qarang). Oxirida hammasini joyiga qaytaramiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ mv dir2/dir1 .
+[me@linuxbox playground]$ mv dir1/fun .
+`}
+/>
+
+### Qattiq havolalar yaratish
+
+Endi havolalarni sinab ko‘ramiz. Avval ma’lumot faylimizga bir nechta qattiq havola yaratamiz:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ln fun fun-hard
+[me@linuxbox playground]$ ln fun dir1/fun-hard
+[me@linuxbox playground]$ ln fun dir2/fun-hard
+`}
+/>
+
+Shunday qilib, endi bizda `fun` faylining to‘rtta nusxasi bor. `playground` katalogimizga nazar tashlaylik.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ls -l
+total 16
+drwxrwxr-x 2 me   me   4096 2018-01-14 16:17 dir1
+drwxrwxr-x 2 me   me   4096 2018-01-14 16:17 dir2
+-rw-r--r-- 4 me   me   1650 2018-01-10 16:33 fun
+-rw-r--r-- 4 me   me   1650 2018-01-10 16:33 fun-hard
+`}
+/>
+
+Ko‘zga tashlanadigan birinchi narsa — `fun` va `fun-hard` qatorlaridagi ikkinchi maydonda `4` turibdi; bu fayl uchun hozir mavjud bo‘lgan qattiq havolalar soni. Esda tutingki, faylda doimo kamida bitta havola bo‘ladi, chunki faylning nomi havola orqali yaratiladi. Xo‘sh, `fun` va `fun-hard` aslida bitta fayl ekanini qanday bilamiz? Bu holatda `ls` unchalik yordam bermaydi. Garchi `fun` va `fun-hard` ning hajmi bir xil ekanini (5-maydon) ko‘rsak-da, ro‘yxatimiz bunga to‘liq ishonch hosil qilish imkonini bermaydi. Bu muammoni hal qilish uchun biroz chuqurroq kovlashimiz kerak bo‘ladi.
+
+Qattiq havolalar haqida o‘ylaganda, fayllarni ikki qismdan iborat deb tasavvur qilish foydali:
+
+- Fayl mazmunini o‘z ichiga olgan **ma’lumot qismi**
+- Fayl nomini saqlovchi **nom qismi**
+
+Qattiq havolalar yaratganimizda, biz aslida bir xil ma’lumot qismiga ishora qiluvchi qo‘shimcha nom qismlarini yaratamiz. Tizim disk bloklari zanjirini <Atama en="inode">inode</Atama> deb ataladigan narsaga biriktiradi, inode esa o‘z navbatida nom qismi bilan bog‘lanadi. Shunday qilib, har bir qattiq havola fayl mazmunini o‘z ichiga olgan muayyan inode’ga ishora qiladi.
+
+<Tarif atama="Inode (indeks tuguni)" asl="index node, inode">
+  Fayl tizimidagi har bir fayl haqidagi xizmat ma’lumotlarini saqlovchi yozuv: fayl turi, hajmi, egasi, ruxsatlari, vaqt belgilari, havolalar soni va ma’lumotlar joylashgan disk bloklari manzillari. Inode’da faqat bitta narsa yo‘q — faylning nomi. Nomlar katalog yozuvlarida saqlanadi va inode’ga uning raqami orqali ishora qiladi.
+</Tarif>
+
+`ls` buyrug‘ida bu ma’lumotni ko‘rsatish usuli bor. Buning uchun u `-i` parametri bilan chaqiriladi.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ls -li
+total 16
+12353539 drwxrwxr-x 2 me   me    4096 2018-01-14 16:17 dir1
+12353540 drwxrwxr-x 2 me   me    4096 2018-01-14 16:17 dir2
+12353538 -rw-r--r-- 4 me   me    1650 2018-01-10 16:33 fun
+12353538 -rw-r--r-- 4 me   me    1650 2018-01-10 16:33 fun-hard
+`}
+/>
+
+Ro‘yxatning bu ko‘rinishida birinchi maydon — inode raqami. Ko‘rib turganimizdek, `fun` va `fun-hard` bir xil inode raqamiga ega, bu esa ular bitta fayl ekanini tasdiqlaydi.
+
+<HayotiyMisol sarlavha="Inventar raqami">
+  Kutubxonadagi har bir kitob nusxasining o‘z *inventar raqami* bor. Kartochkalardagi nomlar har xil bo‘lishi mumkin, ammo ikkala kartochkada inventar raqami bir xil bo‘lsa, demak ular ayni bir nusxani ko‘rsatmoqda. `ls -i` ko‘rsatadigan inode raqami — faylning ana shunday inventar raqami.
+</HayotiyMisol>
+
+### Simvolik havolalar yaratish
+
+Simvolik havolalar qattiq havolalarning ikki kamchiligini bartaraf etish uchun yaratilgan:
+
+- Qattiq havolalar fizik qurilmalar chegarasidan o‘ta olmaydi.
+- Qattiq havolalar kataloglarga ishora qila olmaydi, faqat fayllarga.
+
+Simvolik havolalar — manzil fayl yoki katalogga matnli ko‘rsatkichni o‘z ichiga olgan maxsus turdagi fayllar. Simvolik havola yaratish qattiq havola yaratishga o‘xshaydi.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ln -s fun fun-sym
+[me@linuxbox playground]$ ln -s ../fun dir1/fun-sym
+[me@linuxbox playground]$ ln -s ../fun dir2/fun-sym
+`}
+/>
+
+Birinchi misol ancha sodda: qattiq havola o‘rniga simvolik havola yaratish uchun shunchaki `-s` parametrini qo‘shamiz. Ammo keyingi ikkitasi-chi? Esda tuting: simvolik havola yaratganimizda, biz manzil fayl simvolik havolaga nisbatan qayerda joylashganining matnli tavsifini yaratamiz. Buni `ls` natijasiga qarasak, tushunish osonroq:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ls -l dir1
+total 4
+-rw-r--r-- 4 me   me   1650 2018-01-10 16:33 fun-hard
+lrwxrwxrwx 1 me   me      6 2018-01-15 15:17 fun-sym -> ../fun
+`}
+/>
+
+`dir1` dagi `fun-sym` yozuvi birinchi maydondagi bosh `l` harfi orqali uning simvolik havola ekanini va u `../fun` ga ishora qilishini ko‘rsatadi — bu to‘g‘ri. `fun-sym` joylashgan joyga nisbatan `fun` bir pog‘ona yuqoridagi katalogda turibdi. Shuningdek, simvolik havola faylining uzunligi 6 ekaniga e’tibor bering — bu u ishora qilayotgan faylning hajmi emas, balki `../fun` satridagi belgilar soni.
+
+<Mermaid
+  izoh="4.4-rasm. Nisbiy simvolik havola: dir1/fun-sym ichida “../fun” matni saqlanadi va u havolaning o‘z joylashuviga nisbatan tushuniladi"
+  chart={`
+flowchart LR
+  subgraph P["playground/"]
+    F["fun<br/>(oddiy fayl, 1650 bayt)"]
+    S0["fun-sym<br/>matn: fun"]
+    subgraph D1["dir1/"]
+      S1["fun-sym<br/>matn: ../fun (6 bayt)"]
+    end
+    subgraph D2["dir2/"]
+      S2["fun-sym<br/>matn: ../fun"]
+    end
+  end
+  S0 -. "fun" .-> F
+  S1 -. "../ = playground" .-> F
+  S2 -. "../ = playground" .-> F
+  style F fill:#dcefe3,stroke:#1f7a4d,color:#1d1b16
+  style S0 fill:#e0ecf8,stroke:#1d5fa8,color:#1d1b16
+  style S1 fill:#e0ecf8,stroke:#1d5fa8,color:#1d1b16
+  style S2 fill:#e0ecf8,stroke:#1d5fa8,color:#1d1b16
+`}
+/>
+
+Simvolik havolalar yaratayotganda absolyut yo‘l nomlaridan ham foydalanish mumkin:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ln -s /home/me/playground/fun dir1/fun-sym
+`}
+/>
+
+yoki avvalgi misolimizdagidek nisbiy yo‘l nomlaridan. Ko‘pchilik hollarda nisbiy yo‘l nomlaridan foydalanish afzalroq, chunki bu simvolik havolalar va ular ko‘rsatayotgan fayllarni o‘z ichiga olgan katalog daraxtini havolalarni uzmasdan qayta nomlash va/yoki ko‘chirish imkonini beradi.
+
+<Eslatma tur="maslahat">
+  Simvolik havola ichidagi matnni `readlink fun-sym` buyrug‘i bilan, havola oxir-oqibat qaysi faylga olib borishini esa `readlink -f fun-sym` yoki `realpath fun-sym` bilan ko‘rish mumkin.
+</Eslatma>
+
+Oddiy fayllardan tashqari, simvolik havolalar kataloglarga ham ishora qilishi mumkin.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ln -s dir1 dir1-sym
+[me@linuxbox playground]$ ls -l
+total 16
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir1
+lrwxrwxrwx 1 me   me      4 2018-01-16 14:45 dir1-sym -> dir1
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir2
+-rw-r--r-- 4 me   me   1650 2018-01-10 16:33 fun
+-rw-r--r-- 4 me   me   1650 2018-01-10 16:33 fun-hard
+lrwxrwxrwx 1 me   me      3 2018-01-15 15:15 fun-sym -> fun
+`}
+/>
+
+<HayotiyMisol sarlavha="Eshikdagi yozuv">
+  Simvolik havola — xona eshigiga yopishtirilgan “Dekanat 305-xonaga ko‘chdi” degan yozuvga o‘xshaydi. Yozuvning o‘zi xona emas, unda faqat manzil yozilgan. Agar dekanat yana boshqa joyga ko‘chsa-yu, yozuv olib tashlanmasa, u sizni bo‘m-bo‘sh xonaga olib boradi — bu *uzilgan havola*. Yozuvni yirtib tashlash esa (`rm fun-sym`) dekanatga hech qanday zarar yetkazmaydi. Yozuvda “305-xona” emas, “keyingi qavatdagi xona” deyilgan bo‘lsa (nisbiy yo‘l), butun bino ko‘chganda ham u to‘g‘ri bo‘lib qolaveradi.
+</HayotiyMisol>
+
+### Fayl va kataloglarni o‘chirish
+
+Avval aytib o‘tganimizdek, fayl va kataloglarni o‘chirish uchun `rm` buyrug‘i ishlatiladi. Undan o‘yin maydonchamizni biroz tozalash uchun foydalanamiz. Avval qattiq havolalarimizdan birini o‘chiramiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ rm fun-hard
+[me@linuxbox playground]$ ls -l
+total 12
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir1
+lrwxrwxrwx 1 me   me      4 2018-01-16 14:45 dir1-sym -> dir1
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir2
+-rw-r--r-- 3 me   me   1650 2018-01-10 16:33 fun
+lrwxrwxrwx 1 me   me      3 2018-01-15 15:15 fun-sym -> fun
+`}
+/>
+
+Bu kutilganidek ishladi. `fun-hard` fayli yo‘qoldi va katalog ro‘yxatining ikkinchi maydonida ko‘rsatilganidek, `fun` uchun havolalar soni to‘rttadan uchtaga kamaydi. Keyin `fun` faylini o‘chiramiz va shunchaki zavq uchun u nima qilishini ko‘rsatish maqsadida `-i` parametrini qo‘shamiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ rm -i fun
+rm: remove regular file 'fun'?
+`}
+/>
+
+So‘rovga `y` deb kiriting va fayl o‘chiriladi. Endi esa `ls` natijasiga qaraylik. `fun-sym` bilan nima bo‘lganini payqadingizmi? U endi mavjud bo‘lmagan faylga ishora qiluvchi simvolik havola bo‘lgani uchun havola uzilib qoldi.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ ls -l
+total 8
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir1
+lrwxrwxrwx 1 me   me      4 2018-01-16 14:45 dir1-sym -> dir1
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir2
+lrwxrwxrwx 1 me   me      3 2018-01-15 15:15 fun-sym -> fun
+`}
+/>
+
+Ko‘pchilik Linux distributivlari `ls` ni uzilgan havolalarni ko‘rsatadigan qilib sozlaydi. Uzilgan havolaning mavjudligi o‘z-o‘zidan xavfli emas, lekin u tartibsizlik belgisi. Agar uzilgan havoladan foydalanishga harakat qilsak, quyidagini ko‘ramiz:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ less fun-sym
+fun-sym: No such file or directory
+`}
+/>
+
+Bu jarayonni — qattiq va simvolik havolalar yaratish va asl nomni o‘chirishni — inode darajasida qadamma-qadam kuzatib chiqamiz:
+
+<Rasm izoh="4.5-rasm. Qattiq va simvolik havolalar: nomlar, inode va havolalar soni qadamma-qadam (interaktiv)">
+  <LinksLab />
+</Rasm>
+
+Endi biroz tozalaymiz. Simvolik havolalarni o‘chiramiz:
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ rm fun-sym dir1-sym
+[me@linuxbox playground]$ ls -l
+total 8
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir1
+drwxrwxr-x 2 me   me   4096 2018-01-15 15:17 dir2
+`}
+/>
+
+Simvolik havolalar haqida esda tutish kerak bo‘lgan bir narsa: fayllar ustidagi amallarning aksariyati havolaning o‘ziga emas, u ko‘rsatayotgan manzilga nisbatan bajariladi. `rm` — bundan istisno. Havolani o‘chirganingizda manzil emas, havolaning o‘zi o‘chiriladi.
+
+Nihoyat, o‘yin maydonchamizni o‘chirib tashlaymiz. Buning uchun uy katalogimizga qaytamiz va `playground` ni uning barcha tarkibi, jumladan quyi kataloglari bilan birga o‘chirish uchun `rm` ni rekursiv parametr (`-r`) bilan ishlatamiz.
+
+<Terminal
+  session={`
+[me@linuxbox playground]$ cd
+[me@linuxbox ~]$ rm -r playground
+`}
+/>
+
+<YonLavha sarlavha="Grafik interfeysda simvolik havolalar yaratish" asl="Creating Symlinks with the GUI">
+
+GNOME va KDE fayl menejerlarining ikkalasi ham simvolik havolalar yaratishning oson va avtomatik usulini taqdim etadi. GNOME’da faylni sudrab borayotganda <Klavish k="Ctrl+Shift" /> tugmalarini bosib tursangiz, fayl nusxalanish (yoki ko‘chirilish) o‘rniga unga havola yaratiladi. KDE’da esa fayl tashlanganda har safar kichik menyu paydo bo‘lib, faylni nusxalash, ko‘chirish yoki unga havola yaratishni tanlash imkonini beradi.
+
+</YonLavha>
+
+## Xulosa
+
+Biz bu bobda ko‘p narsani ko‘rib chiqdik va bularning barchasi to‘liq o‘zlashtirilishi uchun biroz vaqt kerak bo‘ladi. O‘yin maydonchasi mashqini tushunib yetguningizcha qayta-qayta bajaring. Fayllar bilan ishlashning asosiy buyruqlari va wildcard’larni yaxshi tushunib olish muhim. O‘yin maydonchasi mashqini yangi fayl va kataloglar qo‘shib, turli amallar uchun fayllarni wildcard’lar yordamida ko‘rsatib, bemalol kengaytiring. Havolalar tushunchasi dastlab biroz chalkash tuyuladi, ammo ular qanday ishlashini o‘rganishga vaqt ajrating. Ular haqiqiy najotkor bo‘lishi mumkin!
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `mkdir katalog…` | Bir yoki bir nechta katalog yaratadi |
+| `cp manba manzil` | Fayl yoki katalogni nusxalaydi (`-r` kataloglar uchun, `-i` so‘rash, `-u` faqat yangilarini, `-a` atributlari bilan, `-v` batafsil) |
+| `mv manba manzil` | Ko‘chiradi yoki nomini o‘zgartiradi (`-i`, `-u`, `-v`) |
+| `rm element…` | O‘chiradi (`-r` kataloglar uchun, `-i` so‘rash, `-f` majburan, `-v` batafsil) — qaytarib bo‘lmaydi! |
+| `ln fayl havola` | Qattiq havola yaratadi |
+| `ln -s element havola` | Simvolik havola yaratadi |
+| `ls -i` | Inode raqamlarini ko‘rsatadi |
+| `*`, `?`, `[...]`, `[!...]`, `[[:sinf:]]` | Wildcard’lar — fayl nomlarini shablon bo‘yicha tanlash |
+
+### O‘zingizni tekshiring
+
+<Savol s="Data??? shabloni Data001, Data12 va DataXYZ fayllaridan qaysilariga mos keladi?">
+  `Data001` va `DataXYZ` ga — ularda `Data` dan keyin aynan uchta belgi bor. `Data12` da esa faqat ikkita belgi, shuning uchun u mos kelmaydi.
+</Savol>
+
+<Savol s="rm * .html buyrug‘i nega xavfli va bunday xatoning oldini qanday olish mumkin?">
+  Bo‘shliq tufayli `*` alohida argumentga aylanadi va shell uni katalogdagi barcha fayllar nomiga kengaytiradi — `rm` hammasini o‘chiradi. Oldini olish uchun avval shablonni `ls *.html` bilan tekshirib, so‘ng <Klavish k="↑" /> bilan buyruqni qaytarib, `ls` ni `rm` ga almashtirish kerak.
+</Savol>
+
+<Savol s="dir2 katalogi mavjud bo‘lganda va mavjud bo‘lmaganda mv dir1 dir2 buyrug‘i qanday natija beradi?">
+  `dir2` mavjud bo‘lsa — `dir1` butunligicha `dir2` ichiga ko‘chadi (`dir2/dir1`). Mavjud bo‘lmasa — `dir1` ning nomi shunchaki `dir2` ga o‘zgaradi.
+</Savol>
+
+<Savol s="Ikkita fayl nomi aslida bitta faylga (qattiq havolalar) tegishli ekanini qanday tekshirasiz?">
+  `ls -li` bilan: ikkala nomning birinchi maydonidagi inode raqami bir xil bo‘lsa, ular bitta fayl. Bundan tashqari, ikkinchi maydondagi havolalar soni 1 dan katta bo‘ladi.
+</Savol>
+
+<Savol s="Asl fayl o‘chirilgandan keyin unga ishora qilgan qattiq havola va simvolik havola bilan nima bo‘ladi?">
+  Qattiq havola orqali ma’lumot to‘liq saqlanib qoladi — u ham teng huquqli nom, ma’lumot esa oxirgi nom o‘chirilgandagina bo‘shatiladi. Simvolik havola esa *uzilib* qoladi: u endi mavjud bo‘lmagan nomga ishora qiladi va uni ochishga urinish `No such file or directory` xatosini beradi.
+</Savol>
+
+<Savol s="Simvolik havolalarda nega ko‘pincha nisbiy yo‘l (../fun) absolyut yo‘ldan (/home/me/playground/fun) afzal?">
+  Nisbiy yo‘l havolaning o‘z joylashuviga nisbatan tushuniladi. Shuning uchun havolalar va ular ko‘rsatayotgan fayllar joylashgan butun katalog daraxtini qayta nomlash yoki boshqa joyga ko‘chirish mumkin — havolalar uzilmaydi.
+</Savol>

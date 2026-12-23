@@ -20,9 +20,9 @@
 ## Joriy holat
 
 - **Oxirgi yangilanish:** 2026-12-23
-- **Bosqich:** Kirish, 1–3-boblar to‘liq tarjima qilindi. I qism davom etmoqda.
-- **Keyingi vazifa:** 4-bob — “Fayl va kataloglar bilan ishlash” (`docs/source/04.txt`, PDF 55–70; katta bob). Unda wildcard’lar, `mkdir`, `cp`, `mv`, `rm`, `ln` va simvolik/qattiq havolalar farqi bor — 3-bobdagi `SymlinkDemo` va qattiq havolalar haqidagi eslatmaga bog‘lang.
-- **Ochiq masalalar:** yo‘q.
+- **Bosqich:** Kirish, 1–4-boblar to‘liq tarjima qilindi. I qism davom etmoqda.
+- **Keyingi vazifa:** 5-bob — “Buyruqlar bilan ishlash” (`docs/source/05.txt`, PDF 71–80): `type`, `which`, `help`, `man`, `apropos`, `whatis`, `info`, `alias`. Buyruq turlari (bajariladigan dastur, builtin, funksiya, alias) uchun vizual tavsiya etiladi.
+- **Ochiq masalalar:** `npm run dev` da har bir bob sahifasida konsolga `Could not validate \`instant\`… module factory is not available` (client reference proxy, `environmentName: 'Prefetch'`) xatosi chiqadi — 03-bobda ham bor, ya’ni 4-bobga bog‘liq emas. Sahifa to‘g‘ri render bo‘ladi, `npm run build` toza. Loyihada `instant` sozlanmagan; Next 16.5 dev ichki tekshiruvi bo‘lishi mumkin — keyinroq `node_modules/next/dist/docs/` dan tekshirish kerak.
 
 ## Progress jadvali
 
@@ -34,7 +34,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 1 | Shell nima? | 35–38 | ✅ | Namuna bob: ShellFlow, VirtualConsoles animatsiyalari, 2 ta Mermaid |
 | 2 | Fayl tizimida harakatlanish | 39–44 | ✅ | FsExplorer (interaktiv daraxt + terminal, absolyut va nisbiy yo‘l solishtiruvi), DrivesVsTree (mount), Mermaid (. va ..); 2-1 rasm interaktiv komponent bilan almashtirildi |
 | 3 | Tizimni o‘rganish | 45–54 | ✅ | QatorTahlili (buyruq tuzilishi, ls -l maydonlari), LessPager (klaviatura bilan less simulyatori), AsciiText (matn → kodlar, UTF-8), FhsMap (kataloglar xaritasi), SymlinkDemo; zamonaviy izohlar: usrmerge, journalctl, grub.cfg |
-| 4 | Fayl va kataloglar bilan ishlash | 55–70 | ⬜ | |
+| 4 | Fayl va kataloglar bilan ishlash | 55–70 | ✅ | WildcardLab (shablon laboratoriyasi, 4.3-jadval misollari), RmTrap (`rm * .html` tuzog‘i), LinksLab (inode, havolalar soni, uzilgan havola — qadamma-qadam), 2 ta Mermaid (`cp -r`/`mv` dir2 mavjudligi; nisbiy symlink `../fun`); zamonaviy izohlar: `mkdir -p`, `rm -I`, `gio trash`, `readlink`, lokal va `[a-z]` |
 | 5 | Buyruqlar bilan ishlash | 71–80 | ⬜ | |
 | 6 | Yo‘naltirish | 81–92 | ⬜ | |
 | 7 | Dunyoga shell ko‘zi bilan qarash | 93–104 | ⬜ | |
@@ -68,7 +68,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 35 | Massivlar | 469–478 | ⬜ | |
 | 36 | Ekzotika | 479–490 | ⬜ | |
 
-**Umumiy:** 3 / 36 bob (+ Kirish ✅)
+**Umumiy:** 4 / 36 bob (+ Kirish ✅)
 
 ## Sessiya ish tartibi (bitta bob uchun)
 
@@ -168,6 +168,14 @@ Har bir sessiya ishni tugatgach shu faylni yangilaydi:
 | device node | qurilma tuguni |
 | log file | jurnal (log) fayli |
 | boot loader | yuklovchi |
+| wildcard / globbing | wildcard (shablon belgisi) / globbing |
+| character class | belgilar sinfi |
+| recursive | rekursiv |
+| verbose / interactive | batafsil (verbose) / interaktiv |
+| inode | inode (indeks tuguni) |
+| directory entry | katalog yozuvi |
+| broken (dangling) link | uzilgan havola |
+| playground | o‘yin maydonchasi |
 
 ## Loyiha tuzilmasi
 
@@ -204,7 +212,7 @@ src/app/globals.css              dizayn tokenlari va .prose-book uslublari
 | `<QatorTahlili>` | Buyruq/natija satrini qismlarga ajratib tushuntirish (interaktiv) | `qismlar={[{ matn: "ls", nom: "buyruq", izoh: "..." }]}`, `prompt`, `izoh`; ranglar avtomatik, `rang` (0–6) ixtiyoriy |
 | `<Qatlamlar>` | Ustma-ust tizim qatlamlari | `qatlamlar={[{ nom, misol, urgu }]}`, `ramka="..."`, `tashqi={{ nom, misol }}`, `izoh` |
 
-Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish).
+Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida).
 
 Mermaid `timeline` va tor vertikal `flowchart TB` diagrammalar mayda va o‘qilishi qiyin chiqadi — ularning o‘rniga `<VaqtChizigi>` / `<Qatlamlar>` ishlating.
 
