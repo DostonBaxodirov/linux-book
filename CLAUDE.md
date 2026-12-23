@@ -1,0 +1,221 @@
+@AGENTS.md
+
+# Loyiha: “The Linux Command Line” — o‘zbekcha sayt
+
+> **Har bir yangi sessiya shu fayldan boshlanadi.** Avval “Joriy holat” va
+> “Progress jadvali” bo‘limlarini o‘qing, keyingi bajarilmagan bobni oling,
+> ishni tugatgach **shu faylni yangilang** (pastdagi “Sessiya yakunida” bo‘limi).
+
+## Maqsad
+
+`docs/thelinuxcommandline.pdf` (William Shotts, *The Linux Command Line*, 2-nashr,
+36 bob + Kirish) kitobini bob ma bob Next.js saytiga aylantirish:
+
+1. Har bir bob **to‘liq va akademik** o‘zbek tiliga tarjima qilinadi (qisqartirmasdan).
+2. Kerakli joylarda **animatsiyalar, GIF/interaktiv komponentlar, diagrammalar**.
+3. Murakkab tushunchalarga **ta’riflar** (`<Tarif>`) va **hayotiy misollar** (`<HayotiyMisol>`).
+4. Dizayn: “Qog‘oz va terminal” — yorug‘ rejim iliq kitob qog‘ozi, qorong‘i rejim
+   fosfor-yashil terminal. Matn — Source Serif 4, UI — Inter, kod — JetBrains Mono.
+
+## Joriy holat
+
+- **Oxirgi yangilanish:** 2026-12-23
+- **Bosqich:** Kirish, 1–3-boblar to‘liq tarjima qilindi. I qism davom etmoqda.
+- **Keyingi vazifa:** 4-bob — “Fayl va kataloglar bilan ishlash” (`docs/source/04.txt`, PDF 55–70; katta bob). Unda wildcard’lar, `mkdir`, `cp`, `mv`, `rm`, `ln` va simvolik/qattiq havolalar farqi bor — 3-bobdagi `SymlinkDemo` va qattiq havolalar haqidagi eslatmaga bog‘lang.
+- **Ochiq masalalar:** yo‘q.
+
+## Progress jadvali
+
+Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
+
+| Bob | Nomi (uz) | PDF sahifa | Holat | Izoh |
+| --- | --- | --- | --- | --- |
+| Kirish | Kirish | 27–34 | ✅ | GuiVsCli animatsiyasi, VaqtChizigi (tarix), Qatlamlar (distributiv), Mermaid (4 qism); zamonaviy izohlar (VM, WSL, bash 5) |
+| 1 | Shell nima? | 35–38 | ✅ | Namuna bob: ShellFlow, VirtualConsoles animatsiyalari, 2 ta Mermaid |
+| 2 | Fayl tizimida harakatlanish | 39–44 | ✅ | FsExplorer (interaktiv daraxt + terminal, absolyut va nisbiy yo‘l solishtiruvi), DrivesVsTree (mount), Mermaid (. va ..); 2-1 rasm interaktiv komponent bilan almashtirildi |
+| 3 | Tizimni o‘rganish | 45–54 | ✅ | QatorTahlili (buyruq tuzilishi, ls -l maydonlari), LessPager (klaviatura bilan less simulyatori), AsciiText (matn → kodlar, UTF-8), FhsMap (kataloglar xaritasi), SymlinkDemo; zamonaviy izohlar: usrmerge, journalctl, grub.cfg |
+| 4 | Fayl va kataloglar bilan ishlash | 55–70 | ⬜ | |
+| 5 | Buyruqlar bilan ishlash | 71–80 | ⬜ | |
+| 6 | Yo‘naltirish | 81–92 | ⬜ | |
+| 7 | Dunyoga shell ko‘zi bilan qarash | 93–104 | ⬜ | |
+| 8 | Klaviatura bilan ilg‘or usullar | 105–112 | ⬜ | |
+| 9 | Ruxsatlar | 113–130 | ⬜ | |
+| 10 | Jarayonlar | 131–146 | ⬜ | |
+| 11 | Muhit | 147–158 | ⬜ | |
+| 12 | vi muharririga yengil kirish | 159–176 | ⬜ | |
+| 13 | Taklif satrini sozlash | 177–186 | ⬜ | |
+| 14 | Paketlarni boshqarish | 187–196 | ⬜ | |
+| 15 | Saqlash qurilmalari | 197–212 | ⬜ | |
+| 16 | Tarmoq bilan ishlash | 213–226 | ⬜ | |
+| 17 | Fayllarni qidirish | 227–240 | ⬜ | |
+| 18 | Arxivlash va zaxira nusxa | 241–256 | ⬜ | |
+| 19 | Muntazam ifodalar | 257–276 | ⬜ | |
+| 20 | Matnni qayta ishlash | 277–310 | ⬜ | Katta bob — 2 sessiyaga bo‘lish mumkin |
+| 21 | Chiqishni formatlash | 311–328 | ⬜ | |
+| 22 | Chop etish | 329–340 | ⬜ | |
+| 23 | Dasturlarni kompilyatsiya qilish | 341–354 | ⬜ | |
+| 24 | Birinchi skriptni yozish | 355–360 | ⬜ | |
+| 25 | Loyihani boshlash | 361–370 | ⬜ | |
+| 26 | Yuqoridan pastga loyihalash | 371–380 | ⬜ | |
+| 27 | Oqimni boshqarish: if | 381–394 | ⬜ | |
+| 28 | Klaviaturadan kiritishni o‘qish | 395–406 | ⬜ | |
+| 29 | Oqimni boshqarish: while/until | 407–414 | ⬜ | |
+| 30 | Xatolarni topish va tuzatish | 415–426 | ⬜ | |
+| 31 | Oqimni boshqarish: case | 427–432 | ⬜ | |
+| 32 | Pozitsion parametrlar | 433–444 | ⬜ | |
+| 33 | Oqimni boshqarish: for | 445–450 | ⬜ | |
+| 34 | Satrlar va sonlar | 451–468 | ⬜ | |
+| 35 | Massivlar | 469–478 | ⬜ | |
+| 36 | Ekzotika | 479–490 | ⬜ | |
+
+**Umumiy:** 3 / 36 bob (+ Kirish ✅)
+
+## Sessiya ish tartibi (bitta bob uchun)
+
+1. **Manbani o‘qing:** `docs/source/<slug>.txt` (masalan `docs/source/02.txt`).
+   Yo‘q bo‘lsa: `npm run extract` (hammasi) yoki `npm run extract -- 02`.
+   Rasmlar/jadvallar kerak bo‘lsa PDF’ning o‘zini sahifa raqami bo‘yicha oching.
+2. **Holatni belgilang:** `src/content/chapters.ts` da bob `status` ini `"in-progress"`
+   qiling, shu fayldagi jadvalda 🟨 qo‘ying.
+3. **Tarjima:** `src/content/boblar/<slug>.mdx` yarating. Namuna — `01.mdx`.
+   - Sarlavha (h1) yozilmaydi — sahifa uni `chapters.ts` dan chiqaradi. Bo‘limlar `##`, kichik bo‘limlar `###`.
+   - Kitobdagi har bir abzats, yon lavha (sidebar), jadval va buyruq misoli tarjima qilinadi.
+   - Buyruq misollari `<Terminal session={`...`} />` orqali (`$ ` bilan boshlangan satr — buyruq).
+     Buyruq nomlari, parametrlar va natija (output) **inglizcha qoladi**.
+   - Har bir yangi murakkab atama: birinchi uchraganda `<Atama en="...">`, muhimlari uchun `<Tarif>`.
+   - Har bir asosiy tushunchaga kamida bitta `<HayotiyMisol>`.
+   - Har bobda kamida 1–2 vizual: `<Mermaid>` diagramma yoki `src/components/animations/` dagi
+     maxsus animatsiya (motion kutubxonasi). Murakkab boblarda ko‘proq.
+   - Bob oxirida: “Xulosa”, “Bobda o‘rganilgan buyruqlar” jadvali, “O‘zingizni tekshiring” (`<Savol>`, 3–5 ta).
+   - Muallifning izohidan tashqari qo‘shimcha (zamonaviy) ma’lumot `<Eslatma>` ichida beriladi,
+     asl matn bilan aralashtirilmaydi.
+4. **Tekshiring:** `npm run build` va `npm run lint` xatosiz o‘tishi shart.
+   Iloji bo‘lsa sahifani brauzerda ko‘ring (`npm run dev` → `/bob/<slug>`), yorug‘ va qorong‘i rejimda.
+5. **Yakunlang:** `chapters.ts` da `status: "done"`, so‘ng pastdagi “Sessiya yakunida” bandlari.
+
+## Sessiya yakunida (MAJBURIY)
+
+Har bir sessiya ishni tugatgach shu faylni yangilaydi:
+
+- [ ] “Progress jadvali”da bob holati (✅/🟨) va “Izoh” ustuni (qanday animatsiya/diagramma qo‘shildi, nima qoldi).
+- [ ] “Umumiy” qatoridagi son.
+- [ ] “Joriy holat”: sana, bosqich, keyingi vazifa, ochiq masalalar (yarim qolgan bob bo‘lsa — qaysi bo‘limgacha bajarilgani).
+- [ ] Yangi komponent qo‘shilgan bo‘lsa — “Komponentlar” bo‘limiga qo‘shing.
+- [ ] Yangi atama tarjimasi kelishilgan bo‘lsa — “Atamalar lug‘ati”ga qo‘shing.
+- [ ] `src/content/chapters.ts` dagi `status` jadval bilan mos bo‘lsin.
+
+## Tarjima qoidalari
+
+- **Imlo:** o‘zbek lotin alifbosi. `o‘`, `g‘` uchun **‘** (U+2018), tutuq belgisi uchun **’** (U+2019):
+  `o‘rganish`, `ta’rif`, `ma’lumot`. Oddiy `'` ishlatilmaydi. Qo‘shtirnoq: “...”.
+- **Uslub:** akademik, lekin jonli; muallif ohangi (“biz”) saqlanadi. Murojaat — “siz”.
+- **Saqlanadi (tarjima qilinmaydi):** buyruqlar, parametrlar, fayl yo‘llari, kod, terminal natijalari,
+  dastur nomlari (bash, GNOME, KDE). Prompt: `[me@linuxbox ~]$`.
+- **Rasm raqamlash:** `<bob>.<tartib>-rasm.` (masalan, “2.3-rasm.”).
+- Media fayllar: `public/media/<slug>/`.
+
+## Atamalar lug‘ati (izchillik uchun)
+
+| English | O‘zbekcha |
+| --- | --- |
+| shell | shell (qobiq) |
+| command line | buyruqlar qatori |
+| terminal emulator | terminal emulyatori |
+| shell prompt | shell taklif satri |
+| superuser | superfoydalanuvchi |
+| command history | buyruqlar tarixi |
+| virtual console | virtual konsol |
+| kernel | yadro |
+| distribution | distributiv |
+| directory | katalog |
+| working directory | ishchi katalog |
+| home directory | uy katalogi |
+| file system | fayl tizimi |
+| option / argument | parametr (opsiya) / argument |
+| redirection | yo‘naltirish |
+| pipeline | konveyer (pipeline) |
+| expansion | kengaytirish |
+| permissions | ruxsatlar |
+| process | jarayon |
+| environment variable | muhit o‘zgaruvchisi |
+| regular expression | muntazam ifoda |
+| script | skript |
+| package | paket |
+| mount / mount point | ulash (mount) / ulanish nuqtasi |
+| graphical user interface (GUI) | grafik foydalanuvchi interfeysi (GUI) |
+| command line interface (CLI) | buyruqlar qatori interfeysi (CLI) |
+| free software | erkin dasturiy ta’minot |
+| open source | ochiq manbali |
+| system administration | tizim ma’murchiligi |
+| power user | tajribali foydalanuvchi |
+| live CD / live system | jonli CD / jonli tizim |
+| Unix-like | Unix’ga o‘xshash |
+| hierarchical directory structure | ierarxik katalog tuzilmasi |
+| root directory | ildiz katalog |
+| parent directory / subdirectory | ota katalog / quyi katalog |
+| current working directory | joriy ishchi katalog |
+| pathname (absolute / relative) | yo‘l nomi (absolyut / nisbiy) |
+| hidden file | yashirin fayl |
+| case sensitive | katta-kichik harflarni farqlaydi |
+| file extension | fayl kengaytmasi |
+| tab completion | Tab bilan to‘ldirish |
+| option / long option | parametr / uzun parametr |
+| long format | uzun format |
+| hard link / symbolic (soft) link | qattiq havola / simvolik (yumshoq) havola |
+| pager | peyjer (sahifalovchi dastur) |
+| configuration file | konfiguratsiya fayli |
+| shared library | umumiy kutubxona |
+| device node | qurilma tuguni |
+| log file | jurnal (log) fayli |
+| boot loader | yuklovchi |
+
+## Loyiha tuzilmasi
+
+```
+docs/thelinuxcommandline.pdf     asl kitob
+docs/source/<slug>.txt           boblarning inglizcha matni (npm run extract)
+scripts/extract-chapters.mjs     PDF → txt ajratuvchi
+src/content/chapters.ts          bob ro‘yxati, PDF sahifalari, status (saytdagi belgilar shundan)
+src/content/boblar/<slug>.mdx    tarjima qilingan boblar (slug: kirish, 01 … 36)
+src/app/bob/[slug]/page.tsx      bob sahifasi (status "todo" bo‘lsa — “tayyorlanmoqda”)
+src/app/bob/layout.tsx           yon menyu bilan layout
+src/mdx-components.tsx           MDX’da import’siz ishlaydigan komponentlar
+src/components/mdx/              umumiy MDX komponentlari
+src/components/animations/       bobga xos animatsiyalar (MDX ichida import qilinadi)
+src/components/site/             sayt qismlari (menyu, mavzu, progress)
+src/app/globals.css              dizayn tokenlari va .prose-book uslublari
+```
+
+## Komponentlar (MDX)
+
+| Komponent | Vazifasi | Misol |
+| --- | --- | --- |
+| `<Terminal>` | Animatsiyali terminal seansi | `<Terminal session={`\n$ ls\nfile.txt\n`} />`; `animate={false}`, `root`, `prompt`, `title`. Prompt o‘zgarsa (`cd` dan keyin) satrni to‘liq prompt bilan yozing: `[me@linuxbox bin]$ pwd`; buyruqsiz oxirgi `[me@linuxbox bin]$` satri — yakuniy prompt |
+| `<Tarif>` | Akademik ta’rif | `<Tarif atama="Shell" asl="shell">...</Tarif>` |
+| `<HayotiyMisol>` | Hayotiy o‘xshatish | `<HayotiyMisol sarlavha="...">...</HayotiyMisol>` |
+| `<Eslatma>` | Eslatma/maslahat/diqqat | `tur="eslatma" \| "maslahat" \| "ogohlantirish"` |
+| `<YonLavha>` | Kitobdagi sidebar | `<YonLavha sarlavha="..." asl="English title">` |
+| `<Atama>` | Matn ichidagi atama + asli | `<Atama en="pipeline">konveyer</Atama>` |
+| `<Klavish>` | Klaviatura tugmalari | `<Klavish k="Ctrl+Alt+F1" />` |
+| `<Mermaid>` | Diagramma | `chart={`flowchart LR ...`}`, `izoh="..."`. Faqat `<br/>` ishlating, boshqa HTML teglar ishlamaydi |
+| `<Rasm>` | Rasm/GIF yoki animatsiya ramkasi | `<Rasm src="/media/02/x.gif" izoh="..." />` yoki ichiga komponent |
+| `<Savol>` | O‘zini tekshirish savoli | `<Savol s="Savol?">Javob</Savol>` |
+| `<VaqtChizigi>` | Tarixiy voqealar (vertikal, animatsiyali) | `voqealar={[{ sana: "1991", sarlavha: "...", matn: "..." }]}`, `izoh` |
+| `<QatorTahlili>` | Buyruq/natija satrini qismlarga ajratib tushuntirish (interaktiv) | `qismlar={[{ matn: "ls", nom: "buyruq", izoh: "..." }]}`, `prompt`, `izoh`; ranglar avtomatik, `rang` (0–6) ixtiyoriy |
+| `<Qatlamlar>` | Ustma-ust tizim qatlamlari | `qatlamlar={[{ nom, misol, urgu }]}`, `ramka="..."`, `tashqi={{ nom, misol }}`, `izoh` |
+
+Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish).
+
+Mermaid `timeline` va tor vertikal `flowchart TB` diagrammalar mayda va o‘qilishi qiyin chiqadi — ularning o‘rniga `<VaqtChizigi>` / `<Qatlamlar>` ishlating.
+
+## Texnik eslatmalar
+
+- Next.js 16.5 (App Router, Turbopack, `cacheComponents: true`), React 19, Tailwind v4, `@next/mdx`.
+  Next API’lari o‘zgargan — kod yozishdan oldin `node_modules/next/dist/docs/` ni ko‘ring.
+- MDX plaginlari `next.config.ts` da **satr** ko‘rinishida beriladi (Turbopack talabi):
+  remark-gfm, rehype-slug, rehype-pretty-code.
+- Server komponentlardan `"use client"` fayldagi oddiy funksiyalarni chaqirib bo‘lmaydi —
+  umumiy yordamchilar `src/content/chapters.ts` da.
+- Animatsiyalarda faqat `transform` (x, y, scale, scaleX) va `opacity` ni animatsiya qiling, `width`/`height`/`left` kabi layout xususiyatlarini emas: aks holda brauzer skrinshot vositasi osilib qoladi va unumdorlik pasayadi.
+- `.prose-book` ro‘yxat uslublari `.not-prose` ichidagi elementlarga ta’sir qilmaydi — maxsus komponentlarning ildiziga `not-prose` qo‘ying.
+- Buyruqlar: `npm run dev`, `npm run build`, `npm run lint`, `npm run extract`.

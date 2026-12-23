@@ -1,0 +1,226 @@
+import GuiVsCli from "@/components/animations/GuiVsCli";
+
+Men sizga bir voqeani aytib bermoqchiman. Yo‘q, 1991-yilda Linus Torvalds Linux yadrosining birinchi versiyasini qanday yozgani haqidagi voqeani emas. Bu hikoyani ko‘plab Linux kitoblarida o‘qishingiz mumkin. Undan bir necha yil oldin Richard Stallman bepul, Unix’ga o‘xshash operatsion tizim yaratish uchun GNU loyihasini qanday boshlagani haqida ham gapirmoqchi emasman. Bu ham muhim voqea, ammo uni ham boshqa Linux kitoblarining aksariyatida topasiz.
+
+Yo‘q, men sizga **kompyuteringiz ustidan nazoratni qanday qaytarib olish** haqidagi voqeani aytib bermoqchiman.
+
+1970-yillarning oxirida kollej talabasi sifatida kompyuterlar bilan ishlay boshlaganimda, haqiqiy inqilob ketayotgan edi. <Atama en="microprocessor">Mikroprotsessor</Atama>ning ixtiro qilinishi siz va men kabi oddiy odamlarga ham shaxsiy kompyuterga ega bo‘lish imkonini bergan edi. Bugun ko‘pchilik uchun barcha kompyuterlarni faqat yirik korporatsiyalar va katta davlat idoralari boshqargan dunyoni tasavvur qilish qiyin. Qisqasi, u paytda ko‘p narsaga erisha olmas edingiz.
+
+Bugun dunyo butunlay boshqacha. Kompyuterlar hamma joyda — kichkina qo‘l soatlaridan tortib ulkan ma’lumotlar markazlarigacha va ularning oralig‘idagi barcha narsalarda. Har joyda mavjud kompyuterlardan tashqari, ularni bir-biriga bog‘lab turuvchi, xuddi shunday har joyda mavjud tarmoq ham bor. Bu shaxsning imkoniyatlari kengaygan va ijodiy erkinlik ustun bo‘lgan ajoyib yangi davrni yaratdi. Biroq so‘nggi bir necha o‘n yillikda yana bir narsa sodir bo‘lmoqda. Bir nechta ulkan korporatsiyalar dunyodagi kompyuterlarning katta qismi ustidan o‘z nazoratini o‘rnatib, siz ular bilan nima qila olishingiz va nima qila olmasligingizni hal qilmoqda. Yaxshiyamki, dunyoning turli burchaklaridagi odamlar bunga qarshi biror ish qilmoqda. Ular o‘z dasturlarini yozish orqali kompyuterlari ustidan nazoratni saqlab qolish uchun kurashmoqda. Ular **Linux**ni qurmoqda.
+
+Ko‘pchilik Linux haqida gapirganda “erkinlik” so‘zini tilga oladi, ammo menimcha, aksariyat odamlar bu erkinlik aslida nimani anglatishini bilmaydi. Erkinlik — kompyuteringiz nima qilishini o‘zingiz hal qilish qudratidir, bu erkinlikka ega bo‘lishning yagona yo‘li esa kompyuteringiz nima qilayotganini bilishdir. Erkinlik — sirlari yo‘q kompyuter, ya’ni qiziqib izlansangiz, undagi hamma narsani bilib olish mumkin bo‘lgan kompyuterdir.
+
+<Tarif atama="Erkin dasturiy ta’minot" asl="free software">
+  Foydalanuvchiga dasturni istalgan maqsadda ishlatish, uning qanday ishlashini o‘rganish (manba kodini ko‘rish), o‘zgartirish va nusxalarini — o‘zgartirilgan holda ham — boshqalarga tarqatish huquqlarini beruvchi dasturiy ta’minot. Bu yerda “free” so‘zi “bepul” emas, balki **“erkin”** ma’nosida: asosiy gap narxda emas, foydalanuvchi huquqlarida.
+</Tarif>
+
+<HayotiyMisol sarlavha="Kapoti payvandlangan avtomobil">
+  Tasavvur qiling, siz avtomobil sotib oldingiz, lekin uning kapoti payvandlab qo‘yilgan: motorni ko‘ra olmaysiz, moyni o‘zingiz almashtira olmaysiz, qaysi ustaxonaga borishni ham ishlab chiqaruvchi belgilaydi. Mashina sizniki-yu, lekin u ustidan haqiqiy nazorat sizda emas. Linux esa kapoti ochiq avtomobilga o‘xshaydi: istasangiz, har bir murvatini o‘rganishingiz, sozlashingiz va o‘zingizga moslab o‘zgartirishingiz mumkin.
+</HayotiyMisol>
+
+<VaqtChizigi
+  izoh="0.1-rasm. Unix, GNU va Linux: qisqacha tarix"
+  voqealar={[
+    { sana: "1969–1971", sarlavha: "Unix yaratiladi", matn: "AT&T Bell Labs’da Ken Thompson va Dennis Ritchie Unix operatsion tizimini ishlab chiqadi." },
+    { sana: "1970-yillar oxiri", sarlavha: "Mikroprotsessor inqilobi", matn: "Shaxsiy kompyuterlar paydo bo‘ladi — oddiy odamlar ham kompyuterga ega bo‘la boshlaydi." },
+    { sana: "1983", sarlavha: "GNU loyihasi e’lon qilinadi", matn: "Richard Stallman erkin, Unix’ga o‘xshash operatsion tizim yaratishni boshlaydi." },
+    { sana: "1985", sarlavha: "Erkin dasturiy ta’minot fondi (FSF)", matn: "Erkin dasturlar harakatini qo‘llab-quvvatlovchi tashkilot tuziladi." },
+    { sana: "1991", sarlavha: "Linux yadrosi", matn: "Finlyandiyalik talaba Linus Torvalds Linux yadrosining birinchi versiyasini e’lon qiladi." },
+    { sana: "Bugun", sarlavha: "Linux hamma joyda", matn: "Serverlar, bulutli xizmatlar, Android telefonlar, superkompyuterlar va bir platali kompyuterlar." },
+  ]}
+/>
+
+## Nega aynan buyruqlar qatori?
+
+Filmlarda “superxaker” — o‘ta himoyalangan harbiy kompyuterga 30 soniyadan kamroq vaqtda kirib oladigan o‘sha qahramon — kompyuter oldiga o‘tirganda hech qachon sichqonchaga qo‘l tegizmasligini payqaganmisiz? Buning sababi shundaki, kinoijodkorlar biz, insonlar, kompyuterda biror ishni chindan ham bajarishning yagona yo‘li klaviaturada yozish ekanini instinktiv ravishda bilishimizni yaxshi tushunadi!
+
+Bugungi kompyuter foydalanuvchilarining aksariyati faqat <Atama en="graphical user interface, GUI">grafik foydalanuvchi interfeysi</Atama> bilan tanish. Ularga dastur sotuvchilari va “bilimdon”lar tomonidan <Atama en="command line interface, CLI">buyruqlar qatori interfeysi</Atama> o‘tmishdan qolgan qo‘rqinchli narsa ekani uqtirilgan. Bu achinarli hol, chunki yaxshi buyruqlar qatori interfeysi kompyuter bilan muloqot qilishning hayratlanarli darajada ifodali usulidir — xuddi yozma so‘z insonlar uchun qanday bo‘lsa, shunday. Bir gap bor: *“Grafik interfeyslar oson vazifalarni oson qiladi, buyruqlar qatori interfeyslari esa qiyin vazifalarni bajarib bo‘ladigan qiladi”*. Bu gap bugun ham juda to‘g‘ri.
+
+<Tarif atama="Buyruqlar qatori interfeysi (CLI)" asl="command line interface">
+  Foydalanuvchi kompyuter bilan matnli buyruqlar yozish orqali muloqot qiladigan interfeys. Grafik interfeysdan (GUI) farqli o‘laroq, unda tugma va menyular o‘rniga buyruq nomi va uning parametrlari klaviaturadan kiritiladi, natija ham matn ko‘rinishida qaytadi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Rasmli menyu va oshpaz bilan suhbat">
+  GUI — kafedagi rasmli menyu: rasmni ko‘rsatasiz va tayyor taomni olasiz. Bu tez va qulay, lekin faqat menyuda bor narsani buyurtma qila olasiz. CLI esa oshpaz bilan bevosita gaplashishga o‘xshaydi: “piyozi kamroq, ziravori ko‘proq, garnirini alohida qo‘ying” deya istalgan murakkab istakni so‘z bilan ifodalashingiz mumkin. Buning uchun esa oshpazning “tili”ni bilish kerak — bu kitob aynan shu tilni o‘rgatadi.
+</HayotiyMisol>
+
+Quyidagi animatsiyada bitta oddiy vazifa — 300 ta rasm faylining nomiga `toy_` qo‘shimchasini qo‘shish — ikki xil usulda bajariladi:
+
+<Rasm izoh="0.2-rasm. Bir xil vazifa: grafik interfeysda va buyruqlar qatorida">
+  <GuiVsCli />
+</Rasm>
+
+<Eslatma>
+  Animatsiyadagi buyruq hozircha tushunarsiz ko‘rinsa, xavotir olmang. `for` sikli, `mv` buyrug‘i va `*.jpg` kabi andozalar keyingi boblarda (4, 7 va 33-boblarda) bosqichma-bosqich tushuntiriladi.
+</Eslatma>
+
+Linux Unix oilasiga mansub operatsion tizimlar namunasida yaratilgani uchun u Unix’ning buyruqlar qatori vositalari bo‘yicha boy merosini ham o‘zlashtirgan. Unix 1980-yillarning boshida keng tanildi (garchi u o‘n yil oldin ishlab chiqilgan bo‘lsa-da). Bu grafik foydalanuvchi interfeysi keng tarqalishidan oldin sodir bo‘lgani bois, Unix’da buning o‘rniga keng qamrovli buyruqlar qatori interfeysi rivojlandi. Aslida, Linux’ni ilk qo‘llaganlar uni, aytaylik, Windows NT o‘rniga tanlashining eng kuchli sabablaridan biri aynan “qiyin vazifalarni bajarib bo‘ladigan” qilgan kuchli buyruqlar qatori interfeysi edi.
+
+<Tarif atama="Unix’ga o‘xshash tizim" asl="Unix-like">
+  Asl Unix kodidan foydalanmasa ham, uning tamoyillari, tuzilishi va buyruqlarini takrorlaydigan operatsion tizim. Linux, FreeBSD va macOS shunday tizimlarga misol bo‘la oladi. Shu sababli bir tizimda o‘rganilgan buyruqlarning ko‘pchiligi boshqasida ham ishlaydi.
+</Tarif>
+
+## Bu kitob nima haqida
+
+Bu kitob Linux buyruqlar qatorida “yashash”ning keng qamrovli sharhidir. Faqat bitta dasturga, masalan, `bash` shell dasturiga e’tibor qaratadigan ba’zi kitoblardan farqli o‘laroq, bu kitob buyruqlar qatori interfeysi bilan kengroq ma’noda qanday til topishishni yetkazishga harakat qiladi. Bularning barchasi qanday ishlaydi? U nimalarga qodir? Undan foydalanishning eng yaxshi usuli qanday?
+
+**Bu kitob Linux tizim ma’murchiligi haqida emas.** Buyruqlar qatori haqidagi har qanday jiddiy suhbat muqarrar ravishda tizim ma’murchiligi mavzulariga olib borsa-da, bu kitob ma’murchilik masalalarining faqat bir nechtasiga to‘xtaladi. Biroq u buyruqlar qatoridan foydalanish bo‘yicha mustahkam poydevor yaratib, o‘quvchini keyingi o‘rganishga tayyorlaydi. Buyruqlar qatori esa har qanday jiddiy tizim ma’murchiligi vazifasi uchun zarur vositadir.
+
+<Tarif atama="Tizim ma’murchiligi" asl="system administration">
+  Kompyuter tizimlari va serverlarning uzluksiz, xavfsiz ishlashini ta’minlash faoliyati: foydalanuvchi hisoblarini boshqarish, dasturlarni o‘rnatish va yangilash, zaxira nusxalar olish, tarmoq va xavfsizlikni sozlash. Bu ishni bajaruvchi mutaxassis tizim ma’muri (*sysadmin*) deb ataladi.
+</Tarif>
+
+**Bu kitob Linux’ga yo‘naltirilgan.** Boshqa ko‘plab kitoblar umumiy Unix va macOS kabi boshqa platformalarni ham qamrab olib, o‘quvchilar doirasini kengaytirishga urinadi. Bunda ular faqat umumiy mavzularni yoritib, mazmunni “suyultirib” yuboradi. Bu kitob esa faqat zamonaviy Linux distributivlarini qamrab oladi. Mazmunning 95 foizi boshqa Unix’ga o‘xshash tizimlar foydalanuvchilari uchun ham foydali, biroq kitob, avvalo, zamonaviy Linux buyruqlar qatori foydalanuvchisiga mo‘ljallangan.
+
+<Tarif atama="Distributiv" asl="distribution, distro">
+  Linux yadrosi, GNU vositalari, grafik muhit, dasturlar to‘plami va o‘rnatish dasturini bir butun qilib yig‘ib tarqatiladigan tayyor operatsion tizim. Ubuntu, Fedora, Debian va openSUSE — mashhur distributivlar.
+</Tarif>
+
+<HayotiyMisol sarlavha="Dvigatel va tayyor avtomobil">
+  Linux yadrosi — avtomobil dvigateli. Bitta dvigatelning o‘zida yurib bo‘lmaydi: unga kuzov, g‘ildirak, o‘rindiq va boshqaruv paneli kerak. Turli zavodlar bitta dvigatel asosida har xil avtomobillar yig‘adi — biri oilaviy, biri sport, biri yuk mashinasi. Distributivlar ham shunday: Ubuntu, Fedora va Debian bir xil yadro asosida yig‘ilgan, lekin har biri o‘z “komplektatsiyasi”ga ega.
+</HayotiyMisol>
+
+## Bu kitobni kimlar o‘qishi kerak
+
+Bu kitob boshqa platformalardan o‘tgan yangi Linux foydalanuvchilari uchun mo‘ljallangan. Ehtimol, siz Microsoft Windows’ning biror versiyasidan yaxshi foydalanadigan “tajribali foydalanuvchi”siz (*power user*). Balki rahbaringiz sizga Linux serverni boshqarishni topshirgandir yoki Raspberry Pi kabi <Atama en="single board computers, SBC">bir platali kompyuterlar</Atama>ning qiziqarli yangi olamiga qadam qo‘yayotgandirsiz. Ehtimol, siz shunchaki xavfsizlik bilan bog‘liq cheksiz muammolardan charchagan va Linux’ni sinab ko‘rmoqchi bo‘lgan oddiy foydalanuvchidirsiz. Hammasi joyida. Bu yerda barchaga xush kelibsiz.
+
+Shu bilan birga, Linux’ni chuqur anglashga olib boradigan qisqa yo‘l yo‘q. Buyruqlar qatorini o‘rganish mashaqqatli va haqiqiy mehnat talab qiladi. Gap uning juda qiyinligida emas, balki juda **ulkanligida**. O‘rtacha Linux tizimida buyruqlar qatorida foydalanish mumkin bo‘lgan so‘zma-so‘z minglab dasturlar bor. Sizni ogohlantirdim: buyruqlar qatorini o‘rganish yengil-elpi ish emas.
+
+Boshqa tomondan, Linux buyruqlar qatorini o‘rganish nihoyatda katta samara beradi. Agar hozir o‘zingizni “tajribali foydalanuvchi” deb hisoblasangiz, shoshmang. Siz haqiqiy qudrat nima ekanini hali bilmaysiz. Bundan tashqari, boshqa ko‘plab kompyuter ko‘nikmalaridan farqli o‘laroq, buyruqlar qatori bo‘yicha bilim uzoq vaqt qadrini yo‘qotmaydi. Bugun o‘rganilgan ko‘nikmalar 10 yildan keyin ham foydali bo‘ladi. Buyruqlar qatori vaqt sinovidan o‘tgan.
+
+<Eslatma tur="maslahat">
+  Muallifning bu fikri vaqt sinovidan o‘tdi: kitobdagi `ls`, `cp`, `grep` kabi buyruqlar 1970-yillardan beri deyarli o‘zgarmagan va bugun ham bulutli serverlarda, konteynerlarda (Docker) va hatto Windows’dagi WSL muhitida xuddi shunday ishlaydi.
+</Eslatma>
+
+Shuningdek, sizda dasturlash tajribasi yo‘q deb faraz qilinadi. Ammo xavotir olmang, biz sizni bu yo‘lga ham boshlab qo‘yamiz.
+
+## Kitobda nimalar bor
+
+Material puxta tanlangan ketma-ketlikda taqdim etiladi — xuddi yoningizda o‘tirib, sizni yo‘naltirib boradigan ustoz kabi. Ko‘plab mualliflar bu materialni “tizimli” tarzda, har bir mavzuni tartib bilan va to‘liq yoritib beradi. Muallif nuqtai nazaridan bu mantiqli, biroq yangi foydalanuvchilarni juda chalg‘itishi mumkin.
+
+Yana bir maqsad — sizni Windows’dagi fikrlash tarzidan farq qiladigan **Unix’cha fikrlash tarzi** bilan tanishtirish. Yo‘l-yo‘lakay ba’zi narsalar nega aynan shunday ishlashi va qanday qilib shu holga kelganini tushunishingizga yordam berish uchun bir nechta kichik chekinishlar qilamiz. Linux shunchaki dasturiy ta’minot emas: u o‘z tili va tarixiga ega bo‘lgan kattaroq Unix madaniyatining kichik bir qismidir. Ehtimol, bir-ikki marta jahl bilan gapirib ham yuborarman.
+
+<HayotiyMisol sarlavha="Unix falsafasi: oshxona pichoqlari">
+  Unix’cha fikrlashning asosiy g‘oyasi: *har bir dastur bitta ishni bajarsin, lekin uni a’lo darajada bajarsin*. Bu oshpazning pichoqlar to‘plamiga o‘xshaydi: non pichog‘i, go‘sht pichog‘i, sabzavot pichog‘i — har biri o‘z ishiga moslashgan. Murakkab taom esa ularni ketma-ket ishlatish orqali tayyorlanadi. Linux’da ham kichik buyruqlar bir-biriga ulanib, katta vazifalarni hal qiladi (bu haqda 6-bobda batafsil).
+</HayotiyMisol>
+
+Kitob to‘rt qismga bo‘lingan, ularning har biri buyruqlar qatori tajribasining ma’lum bir jihatini yoritadi.
+
+- **I qism. “Shellni o‘rganish”** — buyruqlar qatorining asosiy tilini o‘rganishni boshlaydi: buyruqlar tuzilishi, fayl tizimida harakatlanish, buyruqlar qatorini tahrirlash, buyruqlar bo‘yicha yordam va hujjatlarni topish kabi mavzular.
+- **II qism. “Sozlash va muhit”** — kompyuter ishini boshqaradigan konfiguratsiya fayllarini buyruqlar qatoridan tahrirlashni yoritadi.
+- **III qism. “Kundalik vazifalar va asosiy vositalar”** — buyruqlar qatoridan odatda bajariladigan ko‘plab oddiy vazifalarni o‘rganadi. Linux kabi Unix’ga o‘xshash operatsion tizimlarda ma’lumotlar ustida kuchli amallarni bajarish uchun ishlatiladigan ko‘plab “klassik” buyruqlar qatori dasturlari mavjud.
+- **IV qism. “Shell skriptlar yozish”** — shell dasturlashni tanishtiradi. Bu, tan olish kerak, oddiy, ammo o‘rganish oson bo‘lgan, ko‘plab kundalik kompyuter vazifalarini avtomatlashtirish usulidir. Shell dasturlashni o‘rganish orqali siz boshqa ko‘plab dasturlash tillarida qo‘llanadigan tushunchalar bilan ham tanishasiz.
+
+<Mermaid
+  izoh="0.3-rasm. Kitobning to‘rt qismi — bosqichma-bosqich o‘rganish yo‘li"
+  chart={`
+flowchart LR
+  A["I qism<br/>Shellni o'rganish<br/>1–10-boblar"] --> B["II qism<br/>Sozlash va muhit<br/>11–13-boblar"]
+  B --> C["III qism<br/>Kundalik vazifalar<br/>va asosiy vositalar<br/>14–23-boblar"]
+  C --> D["IV qism<br/>Shell skriptlar yozish<br/>24–36-boblar"]
+`}
+/>
+
+<Tarif atama="Skript" asl="script">
+  Shell bajarishi kerak bo‘lgan buyruqlar ketma-ketligi yozilgan matnli fayl. Uni ishga tushirganda shell buyruqlarni xuddi siz qo‘lda birma-bir yozgandek bajaradi. Skriptlar takrorlanuvchi ishlarni avtomatlashtirish uchun ishlatiladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Oshxona retsepti">
+  Skript — retsept kabi. Har safar osh damlashda “avval yog‘ni qizdir, keyin piyozni sol, so‘ng go‘shtni qo‘sh…” deb qadamlarni eslab o‘tirmaysiz — retsept daftariga bir marta yozib qo‘yasiz va har gal unga qarab bajarasiz. Skript ham buyruqlarni bir marta yozib, keyin istalgancha qayta ishlatish imkonini beradi.
+</HayotiyMisol>
+
+## Bu kitobni qanday o‘qish kerak
+
+Kitobni boshidan boshlab oxirigacha ketma-ket o‘qing. U ma’lumotnoma sifatida yozilmagan; u ko‘proq boshlanishi, o‘rtasi va oxiri bo‘lgan hikoyaga o‘xshaydi.
+
+### Dastlabki talablar
+
+Bu kitobdan foydalanish uchun sizga faqat ishlab turgan Linux tizimi kerak bo‘ladi. Unga ikki yo‘l bilan ega bo‘lishingiz mumkin:
+
+1. **Linux’ni (unchalik yangi bo‘lmagan) kompyuterga o‘rnating.** Qaysi distributivni tanlashingiz muhim emas, garchi bugun ko‘pchilik Ubuntu, Fedora yoki openSUSE bilan boshlasa ham. Ikkilansangiz, avval Ubuntu’ni sinab ko‘ring. Zamonaviy Linux distributivini o‘rnatish apparat ta’minotingizga qarab kulgili darajada oson yoki kulgili darajada qiyin bo‘lishi mumkin. Men bir-ikki yillik, kamida 2 GB operativ xotira (RAM) va 6 GB bo‘sh disk maydoniga ega stol kompyuterini tavsiya qilaman. Imkoni bo‘lsa, noutbuklar va simsiz tarmoqlardan qoching, chunki ularni ishga tushirish ko‘pincha qiyinroq bo‘ladi.
+
+2. **“Jonli CD” (*live CD*) yoki USB fleshkadan foydalaning.** Ko‘plab Linux distributivlari bilan qilish mumkin bo‘lgan ajoyib ishlardan biri — ularni umuman o‘rnatmasdan, to‘g‘ridan-to‘g‘ri CD-ROM yoki USB fleshkadan ishga tushirish. Buning uchun BIOS sozlamalariga kirib, kompyuterni CD-ROM yoki USB qurilmadan yuklanadigan qilib sozlang va qayta ishga tushiring. Bu usul kompyuterni o‘rnatishdan oldin Linux bilan mosligini tekshirishning ajoyib yo‘li. Kamchiligi shundaki, Linux qattiq diskka o‘rnatilgan holatga nisbatan u sekinroq ishlashi mumkin. Ubuntu ham, Fedora ham (va boshqalar) jonli versiyalarga ega.
+
+<Tarif atama="Jonli tizim (live CD/USB)" asl="live system">
+  Kompyuterning qattiq diskiga hech narsa yozmasdan, to‘g‘ridan-to‘g‘ri tashuvchidan (CD, DVD yoki USB fleshka) yuklanib, operativ xotirada ishlaydigan operatsion tizim. Kompyuter o‘chirilganda odatda barcha o‘zgarishlar yo‘qoladi, mavjud tizimingiz esa o‘zgarishsiz qoladi.
+</Tarif>
+
+<Eslatma>
+  Kitob yozilganidan beri yana bir qulay yo‘l ommalashdi: **virtual mashina**. VirtualBox yoki GNOME Boxes kabi dasturlar yordamida Linux’ni mavjud operatsion tizimingiz ichida, alohida oynada ishga tushirish mumkin. Windows 10/11 foydalanuvchilari esa **WSL** (*Windows Subsystem for Linux*) orqali Linux buyruqlar qatoriga bir necha daqiqada ega bo‘lishi mumkin. Zamonaviy distributivlar uchun kamida 4 GB RAM va 25 GB disk maydoni tavsiya etiladi.
+</Eslatma>
+
+Linux’ni qaysi usulda o‘rnatishingizdan qat’i nazar, bu kitobdagi darslarni bajarish uchun vaqti-vaqti bilan superfoydalanuvchi (ya’ni ma’muriy) huquqlariga ega bo‘lishingiz kerak.
+
+Linux ishlay boshlagach, o‘qishni boshlang va o‘z kompyuteringizda takrorlab boring. Bu kitobdagi materialning aksariyati amaliy mashg‘ulotlardan iborat, shuning uchun o‘tiring va yozishni boshlang!
+
+<YonLavha sarlavha="Nega men uni “GNU/Linux” deb atamayman" asl="Why I Don’t Call It “GNU/Linux”">
+
+Ba’zi doiralarda Linux operatsion tizimini “GNU/Linux operatsion tizimi” deb atash siyosiy jihatdan to‘g‘ri hisoblanadi. “Linux” nomi bilan bog‘liq muammo shundaki, uni mutlaqo to‘g‘ri nomlashning yo‘li yo‘q, chunki u ulkan, taqsimlangan ishlab chiqish jarayonida ko‘plab turli odamlar tomonidan yozilgan. Texnik jihatdan Linux — operatsion tizim yadrosining nomi, xolos. Albatta, yadro juda muhim, chunki u operatsion tizimni harakatga keltiradi, ammo to‘liq operatsion tizimni tashkil etish uchun uning o‘zi yetarli emas.
+
+Shu yerda sahnaga Richard Stallman chiqadi. U Erkin dasturiy ta’minot harakatiga asos solgan, Erkin dasturiy ta’minot fondini (*Free Software Foundation*) ochgan, GNU loyihasini tuzgan, GNU C kompilyatorining (`gcc`) birinchi versiyasini yozgan, GNU Umumiy ommaviy litsenziyasini (GPL) yaratgan va hokazo, va hokazo, va hokazo ishlarni qilgan daho-faylasufdir. U GNU loyihasining hissasini munosib aks ettirish uchun tizimni “GNU/Linux” deb atashni talab qiladi. GNU loyihasi Linux yadrosidan oldin paydo bo‘lgani va loyihaning hissasi e’tirofga mutlaqo loyiq bo‘lsa-da, uni nomga kiritish katta hissa qo‘shgan boshqa barcha insonlarga nisbatan adolatsizlikdir. Qolaversa, menimcha, “Linux/GNU” texnik jihatdan aniqroq bo‘lardi, chunki avval yadro yuklanadi, qolgan hamma narsa esa uning ustida ishlaydi.
+
+Ommaviy qo‘llanishda “Linux” deganda yadro va odatiy Linux distributivida uchraydigan boshqa barcha erkin va ochiq manbali dasturiy ta’minot, ya’ni faqat GNU komponentlari emas, balki butun Linux ekotizimi tushuniladi. Operatsion tizimlar bozori, chamasi, DOS, Windows, macOS, Solaris, Irix va AIX kabi bir so‘zli nomlarni afzal ko‘radi. Men ommabop shaklni tanladim. Ammo agar siz “GNU/Linux” deyishni afzal ko‘rsangiz, kitobni o‘qiyotganda xayolan “qidirish va almashtirish” amalini bajaring. Men qarshi emasman.
+
+</YonLavha>
+
+<Qatlamlar
+  izoh="0.4-rasm. Linux distributivi qatlamlari: yadro ustida GNU vositalari va boshqa dasturlar"
+  ramka="Linux distributivi (Ubuntu, Fedora, …)"
+  qatlamlar={[
+    { nom: "Ilovalar", misol: "Firefox, LibreOffice, GIMP …" },
+    { nom: "Grafik muhit", misol: "GNOME, KDE, X / Wayland" },
+    { nom: "GNU vositalari", misol: "bash, coreutils (ls, cp, mv), gcc, glibc" },
+    { nom: "Linux yadrosi (kernel)", misol: "jarayonlar, xotira, drayverlar, fayl tizimlari", urgu: true },
+  ]}
+  tashqi={{ nom: "Apparat ta’minoti", misol: "protsessor, xotira, disk, tarmoq" }}
+/>
+
+<Tarif atama="Ochiq manbali dasturiy ta’minot" asl="open source software">
+  Manba kodi hamma uchun ochiq bo‘lgan va litsenziyasi uni o‘rganish, o‘zgartirish hamda tarqatishga ruxsat beradigan dasturiy ta’minot. Bu atama “erkin dasturiy ta’minot” bilan deyarli bir xil dasturlarga nisbatan ishlatiladi, farqi asosan urg‘uda: “erkin” foydalanuvchi huquqlarini, “ochiq manba” esa hamkorlikda ishlab chiqishning amaliy afzalliklarini ta’kidlaydi.
+</Tarif>
+
+## Ikkinchi nashrda nima yangilik
+
+Asosiy tuzilma va mazmun o‘zgarmagan bo‘lsa-da, *The Linux Command Line* kitobining bu nashri turli aniqlashtirishlar, izohlar va zamonaviylashtirishlar bilan boyitilgan. Ularning ko‘pchiligi o‘quvchilarning fikr-mulohazalariga asoslangan. Bundan tashqari, ikkita muhim yaxshilanish alohida ajralib turadi. Birinchidan, kitob endi `bash`ning 4.x versiyasiga asoslanadi; asl qo‘lyozma yozilgan paytda bu versiya keng tarqalmagan edi. `bash`ning bu to‘rtinchi asosiy versiyasi bir nechta foydali yangi imkoniyatlarni qo‘shdi va ular ushbu nashrda yoritilgan. Ikkinchidan, IV qism — “Shell skriptlar yozish” — yaxshi skript yozish amaliyotiga oid yaxshiroq misollar berish uchun takomillashtirildi. IV qismdagi skriptlar ishonchliroq bo‘lishi uchun qayta ko‘rib chiqildi, men esa bir nechta xatolarni ham tuzatdim ;-).
+
+<Eslatma>
+  O‘zingizdagi `bash` versiyasini bilish uchun terminalda `bash --version` buyrug‘ini kiriting. Bugungi distributivlarning aksariyatida 5.x versiyasi o‘rnatilgan; u 4.x bilan to‘liq mos, shuning uchun kitobdagi barcha misollar ishlaydi.
+</Eslatma>
+
+<Terminal
+  session={`
+$ bash --version
+GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+Copyright (C) 2022 Free Software Foundation, Inc.
+`}
+/>
+
+## Fikr-mulohazangiz kerak!
+
+Bu kitob ko‘plab ochiq manbali dasturiy loyihalar kabi davom etayotgan loyihadir. Agar texnik xato topsangiz, menga bshotts@users.sourceforge.net manziliga xat yozing. O‘qiyotgan kitobingizning aniq nashrini ko‘rsatishni unutmang. Sizning tuzatish va takliflaringiz kelgusi nashrlarga kirishi mumkin.
+
+<Eslatma>
+  Yuqoridagi manzil muallifga **inglizcha asl kitob** bo‘yicha murojaat qilish uchun. Ushbu o‘zbekcha tarjimadagi xato va kamchiliklar muallifga emas, tarjima sayti mualliflariga tegishli.
+</Eslatma>
+
+### O‘zingizni tekshiring
+
+<Savol s="Muallif fikricha, kompyuterdagi “erkinlik” nimani anglatadi?">
+  Kompyuteringiz nima qilishini o‘zingiz hal qilish qudratini. Bunga erishishning yagona yo‘li — kompyuter nima qilayotganini bilish, ya’ni sirlari yo‘q, hamma narsasini o‘rganish mumkin bo‘lgan tizimga ega bo‘lish.
+</Savol>
+
+<Savol s="“Grafik interfeyslar oson vazifalarni oson qiladi, buyruqlar qatori esa …” — gapni davom ettiring.">
+  “… qiyin vazifalarni bajarib bo‘ladigan qiladi.” Ya’ni CLI murakkab, ko‘p takrorlanuvchi yoki moslashuvchanlik talab qiladigan ishlarda ustun.
+</Savol>
+
+<Savol s="Texnik jihatdan “Linux” so‘zi aslida nimaning nomi?">
+  Operatsion tizim **yadrosining** (kernel). To‘liq tizim esa yadro, GNU vositalari va boshqa dasturlarning birikmasidan iborat distributivdir.
+</Savol>
+
+<Savol s="Linux bilan tanishish uchun uni kompyuterga o‘rnatmasdan qanday sinab ko‘rish mumkin?">
+  Jonli (*live*) CD/USB orqali; zamonaviy usullar — virtual mashina (VirtualBox, GNOME Boxes) yoki Windows’da WSL.
+</Savol>
+
+<Savol s="Nega bu kitobni boshidan oxirigacha ketma-ket o‘qish tavsiya etiladi?">
+  Chunki u ma’lumotnoma emas, balki boshlanishi, o‘rtasi va oxiri bo‘lgan hikoya kabi tuzilgan: har bir bob oldingi boblarda o‘rganilgan bilimlarga tayanadi.
+</Savol>

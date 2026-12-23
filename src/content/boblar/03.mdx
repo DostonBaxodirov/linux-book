@@ -1,0 +1,498 @@
+import LessPager from "@/components/animations/LessPager";
+import AsciiText from "@/components/animations/AsciiText";
+import FhsMap from "@/components/animations/FhsMap";
+import SymlinkDemo from "@/components/animations/SymlinkDemo";
+
+Fayl tizimi bo‘ylab qanday harakatlanishni bilib oldik, endi Linux tizimimiz bo‘ylab yo‘lboshchi bilan sayohat qilish vaqti keldi. Biroq boshlashdan oldin yo‘lda asqotadigan yana bir nechta buyruqni o‘rganamiz.
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `ls` | Katalog tarkibini ro‘yxat qilib ko‘rsatadi |
+| `file` | Fayl turini aniqlaydi |
+| `less` | Fayl mazmunini ko‘rsatadi |
+
+## `ls` bilan yana ham qiziqarliroq
+
+`ls` buyrug‘i, ehtimol, eng ko‘p ishlatiladigan buyruqdir va buning asosli sababi bor. Uning yordamida katalog tarkibini ko‘rishimiz va fayl hamda kataloglarning turli muhim xususiyatlarini aniqlashimiz mumkin. Ko‘rganimizdek, joriy ishchi katalogdagi fayllar va quyi kataloglar ro‘yxatini olish uchun shunchaki `ls` deb yozish kifoya.
+
+<Terminal
+  session={`
+$ ls
+Desktop  Documents  Music  Pictures  Public  Templates  Videos
+`}
+/>
+
+Joriy ishchi katalogdan tashqari, ro‘yxati ko‘rsatiladigan katalogni ham belgilashimiz mumkin:
+
+<Terminal
+  session={`
+$ ls /usr
+bin  games  include  lib  local  sbin  share  src
+`}
+/>
+
+Hatto bir nechta katalogni ham ko‘rsatishimiz mumkin. Quyidagi misolda foydalanuvchining uy katalogi (`~` belgisi bilan ifodalangan) va `/usr` katalogi ro‘yxati birga chiqariladi:
+
+<Terminal
+  session={`
+$ ls ~ /usr
+/home/me:
+Desktop  Documents  Music  Pictures  Public  Templates  Videos
+
+/usr:
+bin  games  include  lib  local  sbin  share  src
+`}
+/>
+
+Shuningdek, natija formatini o‘zgartirib, batafsilroq ma’lumot olishimiz ham mumkin.
+
+<Terminal
+  session={`
+$ ls -l
+total 56
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Desktop
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Documents
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Music
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Pictures
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Public
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Templates
+drwxrwxr-x 2 me me 4096 2017-10-26 17:20 Videos
+`}
+/>
+
+Buyruqqa `-l` qo‘shish orqali natijani <Atama en="long format">uzun format</Atama>ga o‘zgartirdik.
+
+## Parametrlar va argumentlar
+
+Bu bizni ko‘pchilik buyruqlar qanday ishlashi haqidagi juda muhim bir nuqtaga olib keladi. Buyruqlardan keyin ko‘pincha ularning xatti-harakatini o‘zgartiruvchi bir yoki bir nechta <Atama en="options">parametr</Atama>lar, undan keyin esa buyruq ta’sir qiladigan obyektlar — bir yoki bir nechta <Atama en="arguments">argument</Atama>lar keladi. Shunday qilib, aksariyat buyruqlar taxminan quyidagi ko‘rinishga ega:
+
+```
+buyruq -parametrlar argumentlar
+```
+
+<QatorTahlili
+  izoh="3.1-rasm. Buyruq tuzilishi: qismlar ustiga bosing yoki sichqonchani olib boring"
+  prompt="[me@linuxbox ~]$"
+  qismlar={[
+    { matn: "ls", nom: "buyruq", izoh: "Ishga tushiriladigan dastur nomi. Shell aynan shu nom bo‘yicha dasturni qidiradi va ishga tushiradi." },
+    { matn: "-lt", nom: "qisqa parametrlar", izoh: "Bitta chiziqcha va bir harfdan iborat parametrlar. Bu yerda ikkita parametr birlashtirilgan: -l (uzun format) va -t (o‘zgartirilgan vaqti bo‘yicha saralash). Bu -l -t yozuvi bilan bir xil." },
+    { matn: "--reverse", nom: "uzun parametr", izoh: "Ikki chiziqcha va to‘liq so‘zdan iborat parametr (GNU dasturlarida keng tarqalgan). Saralash tartibini teskari qiladi; qisqa shakli -r." },
+    { matn: "/usr", nom: "argument", izoh: "Buyruq ta’sir qiladigan obyekt — bu yerda ro‘yxati ko‘rsatiladigan katalog. Argument berilmasa, ls joriy ishchi katalogni ko‘rsatadi." },
+  ]}
+/>
+
+<Tarif atama="Parametr (opsiya)" asl="option">
+  Buyruqning xatti-harakatini o‘zgartiruvchi qo‘shimcha ko‘rsatma. Odatda chiziqcha (`-`) bilan boshlanadi: *qisqa parametr* bitta chiziqcha va bitta harfdan (`-l`), *uzun parametr* esa ikki chiziqcha va so‘zdan (`--reverse`) iborat bo‘ladi.
+</Tarif>
+
+<Tarif atama="Argument" asl="argument">
+  Buyruq qayta ishlaydigan obyekt: fayl nomi, katalog yo‘li, matn yoki son. Parametr buyruqqa *qanday* ishlashni aytsa, argument *nima* ustida ishlashni aytadi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Kafedagi buyurtma">
+  “Choy olib keling, shakarsiz, limonli, ikki piyola” — bu ham o‘ziga xos buyruq. Bu yerda **choy olib kelish** — buyruq, **shakarsiz** va **limonli** — uning qanday bajarilishini o‘zgartiruvchi parametrlar, **ikki piyola** esa — argument, ya’ni buyruq nima ustida bajarilishi. `ls -lt /usr` ham xuddi shunday: “ro‘yxat ko‘rsat (`ls`), batafsil va vaqt bo‘yicha (`-lt`), `/usr` katalogi uchun”.
+</HayotiyMisol>
+
+Aksariyat buyruqlar oldida chiziqcha turgan bitta belgidan iborat parametrlardan foydalanadi, masalan, `-l`. Biroq ko‘plab buyruqlar, jumladan GNU loyihasining buyruqlari, oldida ikki chiziqcha turgan so‘zdan iborat <Atama en="long options">uzun parametrlar</Atama>ni ham qo‘llab-quvvatlaydi. Shuningdek, ko‘plab buyruqlar bir nechta qisqa parametrlarni birlashtirib yozishga ruxsat beradi. Quyidagi misolda `ls` buyrug‘iga ikkita parametr berilgan: uzun formatdagi natija uchun `l` parametri va natijani faylning o‘zgartirilgan vaqti bo‘yicha saralash uchun `t` parametri.
+
+<Terminal
+  session={`
+$ ls -lt
+`}
+/>
+
+Saralash tartibini teskari qilish uchun `--reverse` uzun parametrini qo‘shamiz.
+
+<Terminal
+  session={`
+$ ls -lt --reverse
+`}
+/>
+
+<Eslatma>
+  Buyruq parametrlari ham, Linux’dagi fayl nomlari kabi, katta-kichik harflarni farqlaydi. Masalan, `ls -a` va `ls -A` ikki xil natija beradi.
+</Eslatma>
+
+`ls` buyrug‘ining mumkin bo‘lgan parametrlari juda ko‘p, ulardan eng keng tarqalganlari 3.1-jadvalda keltirilgan.
+
+**3.1-jadval. `ls` buyrug‘ining keng tarqalgan parametrlari**
+
+| Parametr | Uzun parametr | Tavsif |
+| --- | --- | --- |
+| `-a` | `--all` | Barcha fayllarni, jumladan, odatda ko‘rsatilmaydigan (ya’ni yashirin), nomi nuqta bilan boshlanadigan fayllarni ham ko‘rsatadi. |
+| `-A` | `--almost-all` | `-a` parametriga o‘xshaydi, faqat `.` (joriy katalog) va `..` (ota katalog) ni ko‘rsatmaydi. |
+| `-d` | `--directory` | Odatda katalog ko‘rsatilsa, `ls` katalogning o‘zini emas, uning tarkibini ko‘rsatadi. Katalog tarkibi o‘rniga katalogning o‘zi haqidagi batafsil ma’lumotni ko‘rish uchun bu parametrni `-l` bilan birga ishlating. |
+| `-F` | `--classify` | Har bir ko‘rsatilgan nom oxiriga ko‘rsatkich belgisini qo‘shadi. Masalan, nom katalog bo‘lsa, oxiriga to‘g‘ri chiziqcha (`/`) qo‘shiladi. |
+| `-h` | `--human-readable` | Uzun formatdagi ro‘yxatlarda fayl hajmlarini baytlarda emas, odam o‘qishi uchun qulay ko‘rinishda ko‘rsatadi. |
+| `-l` | | Natijalarni uzun formatda ko‘rsatadi. |
+| `-r` | `--reverse` | Natijalarni teskari tartibda ko‘rsatadi. Odatda `ls` natijalarni alifbo bo‘yicha o‘sish tartibida chiqaradi. |
+| `-S` | | Natijalarni fayl hajmi bo‘yicha saralaydi. |
+| `-t` | | Natijalarni o‘zgartirilgan vaqti bo‘yicha saralaydi. |
+
+Bir nechta parametrni birlashtirib ko‘raylik: uy katalogidagi barcha fayllarni (yashirinlari bilan) uzun formatda, odam o‘qiy oladigan hajmlar bilan va turini ko‘rsatuvchi belgilar bilan chiqaramiz.
+
+<Terminal
+  session={`
+$ ls -lahF
+total 64K
+drwxr-xr-x 15 me   me   4.0K Oct 26 17:20 ./
+drwxr-xr-x  4 root root 4.0K Oct 20 09:11 ../
+-rw-------  1 me   me   1.2K Oct 26 17:40 .bash_history
+-rw-r--r--  1 me   me   3.7K Oct 20 09:11 .bashrc
+drwx------  8 me   me   4.0K Oct 26 17:20 .config/
+drwxr-xr-x  2 me   me   4.0K Oct 26 17:20 Desktop/
+drwxr-xr-x  2 me   me   4.0K Oct 26 17:20 Documents/
+-rwxr-xr-x  1 me   me    220 Oct 26 17:35 salom.sh*
+`}
+/>
+
+<Eslatma tur="maslahat">
+  `-F` qo‘shgan belgilar: `/` — katalog, `*` — bajariladigan fayl (dastur yoki skript), `@` — simvolik havola. `-h` esa `4096` o‘rniga `4.0K` deb yozadi.
+</Eslatma>
+
+## Uzun formatni batafsil ko‘rib chiqamiz
+
+Avval ko‘rganimizdek, `-l` parametri `ls` natijalarini uzun formatda ko‘rsatishga majbur qiladi. Bu format juda ko‘p foydali ma’lumotni o‘z ichiga oladi. Quyida Ubuntu tizimidagi `Examples` katalogi keltirilgan:
+
+<Terminal
+  animate={false}
+  session={`
+$ ls -l
+-rw-r--r-- 1 root root 3576296 2017-04-03 11:05 Experience ubuntu.ogg
+-rw-r--r-- 1 root root 1186219 2017-04-03 11:05 kubuntu-leaflet.png
+-rw-r--r-- 1 root root   47584 2017-04-03 11:05 logo-Edubuntu.png
+-rw-r--r-- 1 root root   44355 2017-04-03 11:05 logo-Kubuntu.png
+-rw-r--r-- 1 root root   34391 2017-04-03 11:05 logo-Ubuntu.png
+-rw-r--r-- 1 root root   32059 2017-04-03 11:05 oo-cd-cover.odf
+-rw-r--r-- 1 root root  159744 2017-04-03 11:05 oo-derivatives.doc
+-rw-r--r-- 1 root root   27837 2017-04-03 11:05 oo-maxwell.odt
+-rw-r--r-- 1 root root   98816 2017-04-03 11:05 oo-trig.xls
+-rw-r--r-- 1 root root  453764 2017-04-03 11:05 oo-welcome.odt
+-rw-r--r-- 1 root root  358374 2017-04-03 11:05 ubuntu Sax.ogg
+`}
+/>
+
+3.2-jadvalda fayllardan biriga tegishli turli maydonlar va ularning ma’nosi ko‘rsatilgan. Quyidagi interaktiv tahlilda ham har bir maydonni alohida ko‘rishingiz mumkin.
+
+<QatorTahlili
+  izoh="3.2-rasm. ls -l natijasidagi bitta qatorning maydonlari"
+  qismlar={[
+    { matn: "-rw-r--r--", nom: "ruxsatlar", izoh: "Birinchi belgi — fayl turi (- oddiy fayl, d katalog, l simvolik havola). Keyingi uchta belgi (rw-) — fayl egasining huquqlari, keyingi uchtasi (r--) — guruh a’zolariniki, oxirgi uchtasi (r--) — boshqa barcha foydalanuvchilarniki. r — o‘qish, w — yozish, x — bajarish." },
+    { matn: "1", nom: "qattiq havolalar", izoh: "Faylga ishora qiluvchi qattiq havolalar (hard links) soni. Havolalar haqida shu bob oxirida va 4-bobda gaplashamiz." },
+    { matn: "root", nom: "egasi", izoh: "Fayl egasi bo‘lgan foydalanuvchining nomi." },
+    { matn: "root", nom: "guruh", izoh: "Faylga egalik qiluvchi guruh nomi." },
+    { matn: "32059", nom: "hajmi", izoh: "Fayl hajmi baytlarda (≈ 31 KB). -h parametri bilan 32K ko‘rinishida chiqadi." },
+    { matn: "2017-04-03 11:05", nom: "o‘zgartirilgan vaqti", izoh: "Fayl oxirgi marta o‘zgartirilgan sana va vaqt. -t parametri aynan shu maydon bo‘yicha saralaydi." },
+    { matn: "oo-cd-cover.odf", nom: "nomi", izoh: "Fayl nomi." },
+  ]}
+/>
+
+**3.2-jadval. `ls` uzun ro‘yxatidagi maydonlar**
+
+| Maydon | Ma’nosi |
+| --- | --- |
+| `-rw-r--r--` | Faylga kirish huquqlari. Birinchi belgi fayl turini bildiradi. Turli xil turlar orasida boshidagi chiziqcha oddiy faylni, `d` esa katalogni anglatadi. Keyingi uchta belgi fayl egasining kirish huquqlari, undan keyingi uchtasi fayl guruhi a’zolariniki, oxirgi uchtasi esa qolgan barchaniki. 9-bobda buning to‘liq ma’nosi batafsil muhokama qilinadi. |
+| `1` | Faylning qattiq havolalari soni. Ushbu bobdagi “Simvolik havolalar” va “Qattiq havolalar” bo‘limlariga qarang. |
+| `root` | Fayl egasining foydalanuvchi nomi. |
+| `root` | Faylga egalik qiluvchi guruh nomi. |
+| `32059` | Fayl hajmi, baytlarda. |
+| `2017-04-03 11:05` | Fayl oxirgi marta o‘zgartirilgan sana va vaqt. |
+| `oo-cd-cover.odf` | Fayl nomi. |
+
+<HayotiyMisol sarlavha="Kutubxona kartochkasi">
+  Eski kutubxonalardagi kitob kartochkasini eslang: unda kitob nomi, muallifi, sahifalar soni, nashr yili va kim o‘qishi mumkinligi (masalan, “faqat o‘quv zalida”) yozilgan bo‘ladi. `ls -l` natijasidagi har bir qator ham faylning shunday “kartochkasi”: nomi, egasi, hajmi, oxirgi o‘zgartirilgan sanasi va unga kim nima qila olishi.
+</HayotiyMisol>
+
+## Fayl turini `file` bilan aniqlash
+
+Tizimni o‘rganar ekanmiz, fayllar ichida nima borligini bilish foydali bo‘ladi. Buning uchun fayl turini aniqlovchi `file` buyrug‘idan foydalanamiz. Avval muhokama qilganimizdek, Linux’da fayl nomlari faylning mazmunini aks ettirishi shart emas. Odatda `picture.jpg` kabi nomli fayl JPEG formatida siqilgan rasmni o‘z ichiga olishi kutilsa-da, Linux’da bu majburiy emas. `file` buyrug‘ini quyidagicha chaqirishimiz mumkin:
+
+```
+file fayl_nomi
+```
+
+Chaqirilganda `file` buyrug‘i fayl mazmunining qisqacha tavsifini chiqaradi. Masalan:
+
+<Terminal
+  session={`
+$ file picture.jpg
+picture.jpg: JPEG image data, JFIF standard 1.01
+`}
+/>
+
+`file` kengaytmaga emas, faylning ichiga qaraydi. Buni tekshirib ko‘raylik — rasm faylining nomini o‘zgartirib, uni “matn fayli” qilib ko‘rsatamiz:
+
+<Terminal
+  session={`
+$ cp picture.jpg aldov.txt
+$ file aldov.txt
+aldov.txt: JPEG image data, JFIF standard 1.01
+$ file /usr/bin/ls /etc/passwd /dev/sda
+/usr/bin/ls: ELF 64-bit LSB pie executable, x86-64, dynamically linked
+/etc/passwd: ASCII text
+/dev/sda:    block special (8/0)
+`}
+/>
+
+<Tarif atama="Sehrli raqamlar" asl="magic numbers">
+  Ko‘plab fayl formatlarining boshida yoziladigan maxsus baytlar ketma-ketligi. Masalan, har bir JPEG fayli `FF D8 FF` baytlari bilan, PNG fayli esa `89 50 4E 47` (`.PNG`) bilan boshlanadi. `file` buyrug‘i fayl turini asosan shu “imzolar” orqali aniqlaydi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Yorlig‘i almashtirilgan banka">
+  Oshxonadagi bankaga “Shakar” deb yozilgan, lekin ichida tuz bo‘lishi mumkin. Yorliqqa (fayl kengaytmasiga) ishonish o‘rniga, tajribali oshpaz bankani ochib, tatib ko‘radi. `file` buyrug‘i ham shunday qiladi: u faylning nomiga emas, ichidagi ma’lumotga qarab xulosa chiqaradi.
+</HayotiyMisol>
+
+Fayllar turi juda ko‘p. Aslida, Linux kabi Unix’ga o‘xshash operatsion tizimlardagi keng tarqalgan g‘oyalardan biri — **“hamma narsa fayl”** (*everything is a file*). Darslarimiz davomida bu gap qanchalik to‘g‘ri ekanini ko‘ramiz.
+
+Tizimimizdagi fayllarning ko‘pchiligi, masalan, MP3 va JPEG fayllar, bizga tanish bo‘lsa-da, unchalik ravshan bo‘lmagan va ba’zilari ancha g‘alati ko‘rinadigan turlar ham ko‘p.
+
+<Tarif atama="“Hamma narsa fayl” tamoyili" asl="everything is a file">
+  Unix falsafasining asosiy g‘oyalaridan biri: oddiy hujjatlar bilan bir qatorda qurilmalar (disk, klaviatura, terminal), jarayonlar haqidagi ma’lumotlar va hatto yadro sozlamalari ham fayl tizimida fayl ko‘rinishida taqdim etiladi. Natijada ularning barchasi bilan bir xil vositalar — o‘qish, yozish, ko‘rish buyruqlari — orqali ishlash mumkin.
+</Tarif>
+
+## Fayl mazmunini `less` bilan ko‘rish
+
+`less` buyrug‘i matnli fayllarni ko‘rish uchun mo‘ljallangan dastur. Linux tizimimizda odam o‘qiy oladigan matnni o‘z ichiga olgan fayllar juda ko‘p. `less` dasturi ularni ko‘rib chiqishning qulay usulini taqdim etadi.
+
+Nega biz matnli fayllarni ko‘rib chiqishni xohlashimiz mumkin? Chunki tizim sozlamalarini o‘z ichiga olgan ko‘plab fayllar (ular <Atama en="configuration files">konfiguratsiya fayllari</Atama> deb ataladi) shu formatda saqlanadi va ularni o‘qiy olish bizga tizim qanday ishlashini tushunish imkonini beradi. Bundan tashqari, tizim foydalanadigan haqiqiy dasturlarning bir qismi (ular *skriptlar* deb ataladi) ham shu formatda saqlanadi. Keyingi boblarda tizim sozlamalarini o‘zgartirish va o‘z skriptlarimizni yozish uchun matnli fayllarni qanday tahrirlashni o‘rganamiz, hozircha esa faqat ularning mazmuniga qarab chiqamiz.
+
+`less` buyrug‘i quyidagicha ishlatiladi:
+
+```
+less fayl_nomi
+```
+
+<Tarif atama="Konfiguratsiya fayli" asl="configuration file">
+  Dastur yoki tizimning qanday ishlashini belgilovchi sozlamalar yozilgan fayl. Linux’da ular odatda oddiy matn ko‘rinishida bo‘ladi, shuning uchun ularni istalgan matn muharriri bilan o‘qish va o‘zgartirish mumkin. Tizim bo‘yicha konfiguratsiya fayllari `/etc` katalogida, foydalanuvchiniki esa uy katalogidagi yashirin fayllarda saqlanadi.
+</Tarif>
+
+<YonLavha sarlavha="“Matn” nima?" asl="What Is “Text”?">
+
+Kompyuterda ma’lumotni ifodalashning ko‘plab usullari bor. Barcha usullar ma’lumot va uni ifodalash uchun ishlatiladigan qandaydir sonlar o‘rtasida munosabat o‘rnatishni o‘z ichiga oladi. Axir, kompyuterlar faqat sonlarni tushunadi va barcha ma’lumotlar sonli ko‘rinishga o‘giriladi.
+
+Bu ifodalash tizimlarining ba’zilari juda murakkab (masalan, siqilgan video fayllar), boshqalari esa ancha sodda. Eng qadimgi va eng soddalaridan biri **ASCII matn** deb ataladi. ASCII (“aski” deb talaffuz qilinadi) — *American Standard Code for Information Interchange* (Axborot almashinuvi uchun Amerika standart kodi) iborasining qisqartmasi. Bu klaviatura belgilarini sonlarga moslash uchun dastlab teletayp apparatlarida qo‘llanilgan oddiy kodlash sxemasidir.
+
+Matn — belgilarning sonlarga oddiy birga-bir moslanishidir. U juda ixcham: ellik belgili matn ellik bayt ma’lumotga to‘g‘ri keladi. Shuni tushunish muhimki, matn faqat belgilarning sonlarga oddiy moslanishini o‘z ichiga oladi. U Microsoft Word yoki LibreOffice Writer kabi matn protsessorida yaratilgan hujjat bilan bir xil emas. O‘sha fayllar oddiy ASCII matndan farqli o‘laroq, hujjatning tuzilishi va formatini tavsiflash uchun ishlatiladigan ko‘plab matn bo‘lmagan elementlarni o‘z ichiga oladi. Oddiy ASCII matn fayllari faqat belgilarning o‘zini va tabulyatsiya, karetkani qaytarish hamda yangi qatorga o‘tish kabi bir nechta sodda boshqaruv kodlarini o‘z ichiga oladi.
+
+Linux tizimida ko‘plab fayllar matn formatida saqlanadi va matnli fayllar bilan ishlaydigan ko‘plab Linux vositalari mavjud. Hatto Windows ham bu formatning ahamiyatini tan oladi. Mashhur `NOTEPAD.EXE` dasturi — oddiy ASCII matn fayllari uchun muharrir.
+
+<Rasm izoh="3.3-rasm. Har bir belgi — bitta son: o‘zingiz matn yozib ko‘ring (interaktiv)">
+  <AsciiText />
+</Rasm>
+
+</YonLavha>
+
+<Eslatma>
+  Bugungi Linux tizimlarida matn odatda **UTF-8** kodlashida saqlanadi. UTF-8 ASCII bilan to‘liq mos keladi (lotin harflari, raqamlar va tinish belgilari baribir 1 bayt), lekin dunyodagi barcha yozuvlarni — jumladan o‘zbekcha `o‘`, `g‘` va kirill harflarini — ham ifodalay oladi; bunday belgilar 2–4 bayt egallaydi.
+</Eslatma>
+
+`less` dasturi ishga tushgach, matnli fayl bo‘ylab oldinga va orqaga aylantirish (*scroll*) imkonini beradi. Masalan, tizimdagi barcha foydalanuvchi hisoblarini belgilovchi faylni ko‘rib chiqish uchun quyidagi buyruqni kiriting:
+
+<Terminal
+  session={`
+$ less /etc/passwd
+`}
+/>
+
+`less` dasturi ishga tushgach, fayl mazmunini ko‘rishimiz mumkin. Agar fayl bir sahifadan uzun bo‘lsa, yuqoriga va pastga aylantirishimiz mumkin. `less` dan chiqish uchun <Klavish k="q" /> tugmasini bosing.
+
+Quyidagi simulyatorda `less` ni o‘zingiz boshqarib ko‘ring:
+
+<Rasm izoh="3.4-rasm. less simulyatori: /etc/passwd faylini varaqlang, qidiring va chiqing (interaktiv)">
+  <LessPager />
+</Rasm>
+
+3.3-jadvalda `less` da eng ko‘p ishlatiladigan klaviatura buyruqlari keltirilgan.
+
+**3.3-jadval. `less` buyruqlari**
+
+| Buyruq | Amal |
+| --- | --- |
+| <Klavish k="Page Up" /> yoki <Klavish k="b" /> | Bir sahifa orqaga aylantirish |
+| <Klavish k="Page Down" /> yoki <Klavish k="Space" /> | Bir sahifa oldinga aylantirish |
+| <Klavish k="↑" /> | Bir qator yuqoriga aylantirish |
+| <Klavish k="↓" /> | Bir qator pastga aylantirish |
+| <Klavish k="G" /> | Matnli fayl oxiriga o‘tish |
+| <Klavish k="1G" /> yoki <Klavish k="g" /> | Matnli fayl boshiga o‘tish |
+| `/belgilar` | *belgilar* ning keyingi uchrashini oldinga qarab qidirish |
+| <Klavish k="n" /> | Oldingi qidiruvning keyingi uchrashini qidirish |
+| <Klavish k="h" /> | Yordam ekranini ko‘rsatish |
+| <Klavish k="q" /> | `less` dan chiqish |
+
+<Eslatma tur="maslahat">
+  `/etc/passwd` faylidagi har bir qator — bitta foydalanuvchi hisobi, maydonlari esa ikki nuqta (`:`) bilan ajratilgan: `me:x:1000:1000:Me,,,:/home/me:/bin/bash` — foydalanuvchi nomi, parol belgisi (parolning o‘zi boshqa faylda), foydalanuvchi ID, guruh ID, izoh, uy katalogi va shell. Bu fayl 9-bobda batafsil ko‘rib chiqiladi.
+</Eslatma>
+
+<YonLavha sarlavha="Kamroq — ko‘proq" asl="Less Is More">
+
+`less` dasturi `more` deb ataladigan eskiroq Unix dasturining takomillashtirilgan o‘rinbosari sifatida yaratilgan. `less` nomi *“less is more”* (“kamroq — ko‘proq”) iborasi ustidan qilingan so‘z o‘yini — bu modernist me’mor va dizaynerlarning shiori.
+
+`less` <Atama en="pagers">peyjerlar</Atama> deb ataladigan dasturlar sinfiga kiradi — bular uzun matnli hujjatlarni sahifama-sahifa qulay ko‘rish imkonini beruvchi dasturlardir. `more` dasturi faqat oldinga varaqlay olgan bo‘lsa, `less` dasturi oldinga ham, orqaga ham varaqlash imkonini beradi va yana ko‘plab boshqa imkoniyatlarga ega.
+
+</YonLavha>
+
+<HayotiyMisol sarlavha="Kitob o‘qish va o‘ram (svitok)">
+  Qadimgi o‘ramni (svitokni) faqat bir yo‘nalishda ochib o‘qish qulay — orqaga qaytish uchun uni yana o‘rash kerak. `more` shunga o‘xshardi. `less` esa oddiy kitob kabi: istagan sahifangizga qaytish, oxiriga o‘tish yoki mundarijadan kerakli so‘zni qidirib topish mumkin.
+</HayotiyMisol>
+
+## Yo‘lboshchi bilan sayohat
+
+Linux tizimidagi fayl tizimining tuzilishi boshqa Unix’ga o‘xshash tizimlardagiga juda o‘xshaydi. Uning loyihasi aslida *Linux Filesystem Hierarchy Standard* (Linux fayl tizimi ierarxiyasi standarti, FHS) deb ataladigan e’lon qilingan standartda belgilab qo‘yilgan. Barcha Linux distributivlari standartga aynan mos kelavermaydi, ammo aksariyati unga ancha yaqin.
+
+<Tarif atama="FHS" asl="Filesystem Hierarchy Standard">
+  Linux va boshqa Unix’ga o‘xshash tizimlarda qaysi turdagi fayllar qaysi katalogda joylashishi kerakligini belgilovchi standart. Uning tufayli bir distributivni o‘rgangan foydalanuvchi boshqasida ham kerakli fayllarni osongina topa oladi.
+</Tarif>
+
+<YonLavha sarlavha="Nusxalash va joylashtirish usulini unutmang!" asl="Remember the Copy-and-Paste Trick!">
+
+Agar sichqonchadan foydalanayotgan bo‘lsangiz, fayl nomini nusxalash uchun uning ustida ikki marta bosishingiz, buyruqqa joylashtirish uchun esa sichqonchaning o‘rta tugmasini bosishingiz mumkin.
+
+</YonLavha>
+
+Endi tizimimizni nima harakatga keltirishini ko‘rish uchun fayl tizimi bo‘ylab o‘zimiz kezib chiqamiz. Bu bizga harakatlanish ko‘nikmalarimizni mashq qilish imkonini beradi. Kashf etadigan narsalarimizdan biri shuki, qiziqarli fayllarning ko‘pchiligi odam o‘qiy oladigan oddiy matn ko‘rinishida. Sayohatimiz davomida quyidagilarni sinab ko‘ring:
+
+1. Biror katalogga `cd` bilan kiring.
+2. Katalog tarkibini `ls -l` bilan ko‘ring.
+3. Qiziqarli fayl ko‘rsangiz, uning mazmunini `file` bilan aniqlang.
+4. Agar u matnga o‘xshasa, uni `less` bilan ko‘rib chiqing.
+
+<Terminal
+  session={`
+[me@linuxbox ~]$ cd /etc
+[me@linuxbox etc]$ ls -l hostname
+-rw-r--r-- 1 root root 9 2017-10-20 09:11 hostname
+[me@linuxbox etc]$ file hostname
+hostname: ASCII text
+[me@linuxbox etc]$
+`}
+/>
+
+Agar tasodifan matn bo‘lmagan faylni ko‘rishga urinib, terminal oynasi buzilib qolsa (g‘alati belgilar bilan to‘lsa), `reset` buyrug‘ini kiritib, uni tiklashimiz mumkin.
+
+Kezib yurganimizda narsalarni ko‘rishdan qo‘rqmang. Oddiy foydalanuvchilarga tizimni buzib qo‘yish deyarli butunlay taqiqlangan. Bu tizim ma’murining ishi! Agar biror buyruq nimadandir shikoyat qilsa, shunchaki boshqa narsaga o‘ting. Atrofni ko‘zdan kechirishga biroz vaqt ajrating. Tizim — biz o‘rganishimiz uchun. Esda tuting, Linux’da sirlar yo‘q!
+
+<Eslatma tur="maslahat">
+  Bu sayohatda faqat *ko‘rish* buyruqlaridan (`cd`, `ls`, `file`, `less`) foydalanamiz — ular hech narsani o‘zgartirmaydi. Fayllarni nusxalash, ko‘chirish va o‘chirish keyingi bobda o‘rganiladi; ularni tizim kataloglarida sinab ko‘rmang.
+</Eslatma>
+
+3.4-jadvalda o‘rganishimiz mumkin bo‘lgan kataloglarning faqat bir qismi keltirilgan. Linux distributivimizga qarab biroz farqlar bo‘lishi mumkin. Atrofni ko‘zdan kechirishdan va ko‘proq narsani sinab ko‘rishdan qo‘rqmang! Avval quyidagi xaritada kataloglarning vazifasiga ko‘ra guruhlanishini ko‘ring:
+
+<Rasm izoh="3.5-rasm. Linux kataloglari xaritasi: katalog ustiga bosing yoki sichqonchani olib boring (interaktiv)">
+  <FhsMap />
+</Rasm>
+
+**3.4-jadval. Linux tizimlarida uchraydigan kataloglar**
+
+| Katalog | Izoh |
+| --- | --- |
+| `/` | Ildiz katalog — hamma narsa shu yerdan boshlanadi. |
+| `/bin` | Tizim yuklanishi va ishlashi uchun mavjud bo‘lishi shart bo‘lgan ikkilik fayllarni (*binaries*, ya’ni dasturlarni) o‘z ichiga oladi. |
+| `/boot` | Linux yadrosi, boshlang‘ich RAM disk tasviri (yuklanish vaqtida kerak bo‘ladigan drayverlar uchun) va yuklovchini (*boot loader*) o‘z ichiga oladi. Qiziqarli fayllar: yuklovchini sozlash uchun ishlatiladigan `/boot/grub/grub.conf` yoki `menu.lst` hamda Linux yadrosi — `/boot/vmlinuz` (yoki shunga o‘xshash nomli fayl). |
+| `/dev` | Bu *qurilma tugunlari*ni (*device nodes*) o‘z ichiga olgan maxsus katalog. “Hamma narsa fayl” tamoyili qurilmalarga ham taalluqli. Yadro o‘zi taniydigan barcha qurilmalar ro‘yxatini shu yerda yuritadi. |
+| `/etc` | `/etc` katalogi butun tizim bo‘yicha barcha konfiguratsiya fayllarini o‘z ichiga oladi. Unda tizim yuklanishida har bir tizim xizmatini ishga tushiradigan shell skriptlar to‘plami ham bor. Bu katalogdagi hamma narsa o‘qiladigan matn bo‘lishi kerak. `/etc` dagi hamma narsa qiziqarli bo‘lsa-da, mana bir nechta “sevimli”lar: avtomatlashtirilgan vazifalar qachon ishga tushishini belgilovchi `/etc/crontab` fayli; saqlash qurilmalari va ularga tegishli ulanish nuqtalari jadvali — `/etc/fstab`; foydalanuvchi hisoblari ro‘yxati — `/etc/passwd`. |
+| `/home` | Odatiy sozlamalarda har bir foydalanuvchiga `/home` ichida katalog beriladi. Oddiy foydalanuvchilar fayllarni faqat o‘z uy kataloglariga yoza oladi. Bu cheklov tizimni foydalanuvchining noto‘g‘ri harakatlaridan himoya qiladi. |
+| `/lib` | Asosiy tizim dasturlari foydalanadigan umumiy kutubxona (*shared library*) fayllarini o‘z ichiga oladi. Ular Windows’dagi dinamik bog‘lanuvchi kutubxonalarga (DLL) o‘xshaydi. |
+| `/lost+found` | ext3 kabi Linux fayl tizimidan foydalanadigan har bir formatlangan bo‘lim yoki qurilmada shu katalog bo‘ladi. U fayl tizimi shikastlanganidan keyin qisman tiklash holatlarida ishlatiladi. Tizimingizda haqiqatan ham jiddiy biror narsa sodir bo‘lmasa, bu katalog bo‘sh qoladi. |
+| `/media` | Zamonaviy Linux tizimlarida `/media` katalogi USB disklar, CD-ROM va shu kabi, qo‘yilganda avtomatik ulanadigan olinadigan qurilmalar uchun ulanish nuqtalarini o‘z ichiga oladi. |
+| `/mnt` | Eski Linux tizimlarida `/mnt` katalogi qo‘lda ulangan olinadigan qurilmalar uchun ulanish nuqtalarini o‘z ichiga oladi. |
+| `/opt` | `/opt` katalogi “ixtiyoriy” (*optional*) dasturiy ta’minotni o‘rnatish uchun ishlatiladi. Asosan tizimga o‘rnatilishi mumkin bo‘lgan tijoriy dasturiy mahsulotlarni saqlash uchun qo‘llanadi. |
+| `/proc` | `/proc` katalogi maxsus. U qattiq diskda saqlanadigan fayllar ma’nosidagi haqiqiy fayl tizimi emas. Aksincha, u Linux yadrosi tomonidan yuritiladigan virtual fayl tizimidir. Undagi “fayllar” yadroning o‘ziga ochilgan ko‘zchalardir. Fayllarni o‘qish mumkin va ular yadro kompyuteringizni qanday ko‘rishini tasavvur qilishga yordam beradi. |
+| `/root` | `root` hisobining uy katalogi. |
+| `/sbin` | Bu katalogda “tizim” ikkilik fayllari bor. Bular odatda superfoydalanuvchi uchun ajratilgan muhim tizim vazifalarini bajaruvchi dasturlardir. |
+| `/tmp` | `/tmp` katalogi turli dasturlar yaratadigan vaqtinchalik, o‘tkinchi fayllarni saqlash uchun mo‘ljallangan. Ba’zi sozlamalarda bu katalog tizim har safar qayta ishga tushirilganda tozalanadi. |
+| `/usr` | `/usr` katalog daraxti, ehtimol, Linux tizimidagi eng kattasi. U oddiy foydalanuvchilar ishlatadigan barcha dasturlar va ularning yordamchi fayllarini o‘z ichiga oladi. |
+| `/usr/bin` | `/usr/bin` Linux distributivingiz o‘rnatgan bajariladigan dasturlarni o‘z ichiga oladi. Bu katalogda minglab dasturlar bo‘lishi odatiy hol. |
+| `/usr/lib` | `/usr/bin` dagi dasturlar uchun umumiy kutubxonalar. |
+| `/usr/local` | `/usr/local` daraxti distributivingizga kirmagan, lekin butun tizimda foydalanish uchun mo‘ljallangan dasturlar o‘rnatiladigan joy. Manba kodidan kompilyatsiya qilingan dasturlar odatda `/usr/local/bin` ga o‘rnatiladi. Yangi o‘rnatilgan Linux tizimida bu daraxt mavjud bo‘ladi, ammo tizim ma’muri unga biror narsa qo‘ymaguncha bo‘sh turadi. |
+| `/usr/sbin` | Qo‘shimcha tizim ma’murchiligi dasturlarini o‘z ichiga oladi. |
+| `/usr/share` | `/usr/share` `/usr/bin` dagi dasturlar foydalanadigan barcha umumiy ma’lumotlarni o‘z ichiga oladi. Bularga standart konfiguratsiya fayllari, ikonkalar, ekran fon rasmlari, tovush fayllari va hokazolar kiradi. |
+| `/usr/share/doc` | Tizimga o‘rnatilgan paketlarning aksariyati qandaydir hujjatlarni o‘z ichiga oladi. `/usr/share/doc` da paketlar bo‘yicha tartiblangan hujjat fayllarini topamiz. |
+| `/var` | `/tmp` va `/home` dan tashqari, shu paytgacha ko‘rib chiqqan kataloglarimiz nisbatan statik bo‘lib qoladi, ya’ni ularning mazmuni o‘zgarmaydi. `/var` katalog daraxti esa o‘zgarishi ehtimoli bo‘lgan ma’lumotlar saqlanadigan joy. Turli ma’lumotlar bazalari, navbat (*spool*) fayllari, foydalanuvchilar pochtasi va boshqalar shu yerda joylashgan. |
+| `/var/log` | `/var/log` jurnal (*log*) fayllarini — turli tizim faoliyatlari yozuvlarini o‘z ichiga oladi. Ular muhim va vaqti-vaqti bilan kuzatib turilishi kerak. Eng foydalilari — `/var/log/messages` va `/var/log/syslog`. E’tibor bering, ba’zi tizimlarda xavfsizlik nuqtai nazaridan jurnal fayllarini ko‘rish uchun superfoydalanuvchi bo‘lishingiz kerak. |
+
+<Eslatma>
+  Zamonaviy distributivlarda (Ubuntu 20.04+, Fedora, Debian 12) `/bin`, `/sbin` va `/lib` odatda alohida kataloglar emas, balki `/usr/bin`, `/usr/sbin` va `/usr/lib` ga ishora qiluvchi simvolik havolalardir (bu *usrmerge* deb ataladi). Shuningdek, ko‘plab tizimlarda jurnallar `journalctl` buyrug‘i orqali ko‘riladi, yuklovchi sozlamasi esa odatda `/boot/grub/grub.cfg` faylida bo‘ladi.
+</Eslatma>
+
+<HayotiyMisol sarlavha="Yangi uyga ko‘chib kirish">
+  Yangi uyga ko‘chib kirganda dastlab qaysi xona nima uchun ekanini o‘rganasiz: oshxona qayerda, elektr shiti qayerda, ombor qayerda. FHS Linux “uyi”ning xonalar rejasidir: sozlamalar — `/etc` da, dasturlar — `/usr/bin` da, shaxsiy narsalaringiz — `/home` da, kundalik yozuvlar — `/var/log` da. Bir marta o‘rganib olsangiz, istalgan Linux “uyi”da adashmaysiz.
+</HayotiyMisol>
+
+## Simvolik havolalar
+
+Atrofni ko‘zdan kechirar ekanmiz, katalog ro‘yxatida (masalan, `/lib` da) quyidagiga o‘xshash yozuvni ko‘rishimiz ehtimoli katta:
+
+```
+lrwxrwxrwx 1 root root 11 2018-08-11 07:34 libc.so.6 -> libc-2.6.so
+```
+
+Ro‘yxatdagi birinchi harf `l` ekaniga va yozuvda go‘yo ikkita fayl nomi borligiga e’tibor berdingizmi? Bu <Atama en="symbolic link">simvolik havola</Atama> (shuningdek, *yumshoq havola* — *soft link* yoki *symlink* deb ham ataladi) deb nomlanadigan maxsus turdagi fayl. Aksariyat Unix’ga o‘xshash tizimlarda bitta faylga bir nechta nom orqali murojaat qilish mumkin. Buning foydasi birdaniga ko‘zga tashlanmasa-da, bu haqiqatan ham foydali imkoniyat.
+
+<Tarif atama="Simvolik havola" asl="symbolic link, symlink">
+  Boshqa fayl yoki katalogning yo‘lini saqlovchi maxsus fayl. Dastur simvolik havolani ochganda, tizim uni avtomatik ravishda havola ko‘rsatgan asl faylga yo‘naltiradi. `ls -l` natijasida u `l` harfi bilan boshlanadi va `nom -> manzil` ko‘rinishida chiqadi.
+</Tarif>
+
+Quyidagi holatni tasavvur qiling: dastur “foo” nomli faylda joylashgan qandaydir umumiy resursdan foydalanishi kerak, ammo “foo” ning versiyasi tez-tez o‘zgarib turadi. Ma’mur yoki boshqa qiziqqan shaxs “foo” ning qaysi versiyasi o‘rnatilganini ko‘rishi uchun versiya raqamini fayl nomiga qo‘shish yaxshi bo‘lardi. Bu esa muammo tug‘diradi. Agar umumiy resurs nomini o‘zgartirsak, resursning yangi versiyasi o‘rnatilgan har safar undan foydalanishi mumkin bo‘lgan har bir dasturni topib, uni yangi resurs nomini qidiradigan qilib o‘zgartirishimiz kerak bo‘ladi. Bu umuman qiziqarli ish emas.
+
+Aynan shu yerda simvolik havolalar yordamga keladi. Aytaylik, biz “foo” ning “foo-2.6” nomli 2.6-versiyasini o‘rnatdik va keyin “foo-2.6” ga ishora qiluvchi, oddiygina “foo” deb nomlangan simvolik havola yaratdik. Bu shuni anglatadiki, dastur “foo” faylini ochganda, u aslida “foo-2.6” faylini ochadi. Endi hamma xursand. “foo” ga tayanadigan dasturlar uni topa oladi, biz esa qaysi versiya aslida o‘rnatilganini ko‘ra olamiz. “foo-2.7” ga yangilash vaqti kelganda, biz shunchaki faylni tizimga qo‘shamiz, “foo” simvolik havolasini o‘chiramiz va yangi versiyaga ishora qiluvchi yangisini yaratamiz. Bu nafaqat versiyani yangilash muammosini hal qiladi, balki ikkala versiyani ham kompyuterimizda saqlab qolish imkonini beradi. Tasavvur qiling, “foo-2.7” da xato bor (ana shu dasturchilar-ey!) va biz eski versiyaga qaytishimiz kerak. Yana shunchaki yangi versiyaga ishora qiluvchi simvolik havolani o‘chirib, eski versiyaga ishora qiluvchi yangi simvolik havola yaratamiz.
+
+<Rasm izoh="3.6-rasm. Simvolik havola yordamida versiyani yangilash va orqaga qaytarish (interaktiv)">
+  <SymlinkDemo />
+</Rasm>
+
+Ushbu bo‘lim boshidagi katalog ro‘yxati (Fedora tizimining `/lib` katalogidan) `libc-2.6.so` nomli umumiy kutubxona fayliga ishora qiluvchi `libc.so.6` nomli simvolik havolani ko‘rsatadi. Bu `libc.so.6` ni qidirayotgan dasturlar aslida `libc-2.6.so` faylini olishini anglatadi. Simvolik havolalarni qanday yaratishni keyingi bobda o‘rganamiz.
+
+<HayotiyMisol sarlavha="Ish stolidagi yorliq va “bosh shifokor” lavozimi">
+  Simvolik havola Windows’dagi ish stoli yorlig‘iga (*shortcut*) o‘xshaydi: yorliq dasturning o‘zi emas, faqat unga yo‘l ko‘rsatadi. Yana bir misol: shifoxonaga qo‘ng‘iroq qilib, “bosh shifokorni” so‘raysiz. Bu lavozim ortida bugun bir kishi, ertaga boshqa kishi turishi mumkin, lekin siz baribir faqat “bosh shifokor”ni so‘raysiz. Dasturlar ham “foo” ni so‘raydi, ortida esa qaysi versiya turishini ma’mur hal qiladi.
+</HayotiyMisol>
+
+## Qattiq havolalar
+
+Havolalar mavzusiga to‘xtalgan ekanmiz, <Atama en="hard links">qattiq havolalar</Atama> deb ataladigan ikkinchi turdagi havola ham borligini aytib o‘tishimiz kerak. Qattiq havolalar ham fayllarga bir nechta nomga ega bo‘lish imkonini beradi, ammo buni boshqacha yo‘l bilan amalga oshiradi. Simvolik va qattiq havolalar o‘rtasidagi farqlar haqida keyingi bobda batafsil gaplashamiz.
+
+<Eslatma>
+  Qisqacha farq: simvolik havola — asl faylning *yo‘lini* saqlovchi alohida fayl (asl fayl o‘chirilsa, havola “uzilib” qoladi). Qattiq havola esa diskdagi ayni ma’lumotlarga ikkinchi *nom* (asl nomlardan biri o‘chirilsa ham, ma’lumot boshqa nom orqali saqlanib qoladi). `ls -l` dagi ikkinchi ustun aynan qattiq havolalar sonini ko‘rsatadi.
+</Eslatma>
+
+## Xulosa
+
+Sayohatimiz yakuniga yetib, tizimimiz haqida ko‘p narsa o‘rgandik. Turli fayl va kataloglarni hamda ularning mazmunini ko‘rdik. Bundan olib qolishingiz kerak bo‘lgan asosiy xulosalardan biri — tizim qanchalik ochiq ekani. Linux’da ko‘plab muhim fayllar odam o‘qiy oladigan oddiy matndan iborat. Ko‘plab xususiy (*proprietary*) tizimlardan farqli o‘laroq, Linux hamma narsani ko‘rib chiqish va o‘rganish uchun ochiq qiladi.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `ls katalog…` | Bir yoki bir nechta katalog tarkibini ko‘rsatadi |
+| `ls -l` | Uzun format: ruxsatlar, egasi, hajmi, sanasi |
+| `ls -a` / `ls -A` | Yashirin fayllarni ham ko‘rsatadi |
+| `ls -lh`, `ls -lt`, `ls -lS`, `ls -r` | Odam o‘qiy oladigan hajm; vaqt bo‘yicha; hajm bo‘yicha; teskari tartibda |
+| `ls -ld katalog` | Katalog tarkibini emas, katalogning o‘zini ko‘rsatadi |
+| `file fayl` | Fayl turini mazmuniga qarab aniqlaydi |
+| `less fayl` | Matnli faylni sahifama-sahifa ko‘rsatadi (<Klavish k="q" /> — chiqish) |
+| `reset` | Buzilib qolgan terminal oynasini tiklaydi |
+
+### O‘zingizni tekshiring
+
+<Savol s="ls -lt --reverse /usr buyrug‘ida buyruq, parametrlar va argument qaysilar?">
+  `ls` — buyruq; `-lt` — ikkita birlashtirilgan qisqa parametr (`-l` uzun format, `-t` vaqt bo‘yicha saralash); `--reverse` — uzun parametr (teskari tartib); `/usr` — argument (ko‘rsatiladigan katalog).
+</Savol>
+
+<Savol s="drwxr-xr-x bilan boshlangan qatordagi birinchi d harfi nimani bildiradi?">
+  Bu yozuv katalog ekanini. Oddiy fayl `-` bilan, simvolik havola esa `l` bilan boshlanadi. Qolgan to‘qqiz belgi — egasi, guruhi va boshqalar uchun ruxsatlar.
+</Savol>
+
+<Savol s="Nomi rasm.jpg bo‘lgan fayl aslida matn ekanini qanday bilasiz?">
+  `file rasm.jpg` buyrug‘i bilan. U kengaytmaga emas, faylning ichidagi ma’lumotga qaraydi va masalan `ASCII text` deb javob beradi.
+</Savol>
+
+<Savol s="less dasturida fayl oxiriga o‘tish, “error” so‘zini qidirish va chiqish uchun qaysi tugmalar bosiladi?">
+  <Klavish k="G" /> — fayl oxiriga, `/error` va <Klavish k="Enter" /> — qidirish (keyingisi uchun <Klavish k="n" />), <Klavish k="q" /> — chiqish.
+</Savol>
+
+<Savol s="Tizim bo‘yicha konfiguratsiya fayllari, jurnal fayllari va qurilma fayllari qaysi kataloglarda joylashadi?">
+  Konfiguratsiya — `/etc`, jurnallar — `/var/log`, qurilma tugunlari — `/dev`.
+</Savol>
+
+<Savol s="Simvolik havolalar dasturlarni yangilashni qanday osonlashtiradi?">
+  Dasturlar doim bir xil nomga (masalan, `foo`) murojaat qiladi, bu nom esa kerakli versiyaga (`foo-2.6` yoki `foo-2.7`) ishora qiluvchi havola. Yangilash yoki orqaga qaytish uchun dasturlarni o‘zgartirish shart emas — faqat havolani boshqa versiyaga yo‘naltirish kifoya.
+</Savol>

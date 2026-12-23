@@ -1,0 +1,240 @@
+import ShellFlow from "@/components/animations/ShellFlow";
+import VirtualConsoles from "@/components/animations/VirtualConsoles";
+
+Buyruqlar qatori haqida gapirganda, biz aslida **shell** haqida gapiramiz. Shell — klaviaturadan kiritilgan buyruqlarni qabul qilib, ularni bajarish uchun operatsion tizimga uzatadigan dasturdir. Deyarli barcha Linux distributivlari GNU loyihasining **bash** nomli shell dasturi bilan birga keladi. Bu nom *bourne-again shell* (“qayta tug‘ilgan Bourne shelli”) iborasining qisqartmasi bo‘lib, bash Steve Bourne tomonidan yozilgan asl Unix shell dasturi — `sh` ning takomillashtirilgan o‘rinbosari ekaniga ishora qiladi.
+
+<Tarif atama="Shell" asl="shell — “qobiq”">
+  Foydalanuvchi bilan operatsion tizim yadrosi o‘rtasida vositachilik qiluvchi buyruq tarjimoni (interpretator). U matn ko‘rinishidagi buyruqlarni o‘qiydi, tahlil qiladi va tegishli dasturlarni ishga tushiradi. “Qobiq” nomi shundan: u yadroni xuddi yong‘oq po‘chog‘i kabi o‘rab turadi va foydalanuvchi yadro bilan aynan shu qobiq orqali muloqot qiladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Restorandagi ofitsiant">
+  Restoranga kirganingizda oshxonaga o‘zingiz kirib, oshpazga buyurtma bermaysiz. Siz buyurtmani **ofitsiantga** aytasiz, u esa uni oshpazga oshpaz tushunadigan tarzda yetkazadi va tayyor taomni sizga olib keladi. Linuxda siz — mijoz, **shell** — ofitsiant, **yadro** (kernel) — oshpaz, kompyuter qurilmalari esa oshxona jihozlaridir.
+</HayotiyMisol>
+
+Quyidagi animatsiya kiritilgan buyruq tizim bo‘ylab qanday yo‘l bosishini va natija ekranga qanday qaytishini ko‘rsatadi:
+
+<Rasm izoh="1.1-rasm. Buyruqning foydalanuvchidan apparatgacha va natijaning ortga qaytish yo‘li">
+  <ShellFlow />
+</Rasm>
+
+## Terminal emulyatorlari
+
+Grafik foydalanuvchi interfeysidan (GUI) foydalanayotganda shell bilan muloqot qilish uchun bizga yana bir dastur — <Atama en="terminal emulator">terminal emulyatori</Atama> kerak bo‘ladi. Ish stoli menyularini ko‘zdan kechirsak, ehtimol, uni topamiz. KDE muhitida `konsole`, GNOME muhitida esa `gnome-terminal` ishlatiladi, garchi menyuda u oddiygina “Terminal” deb atalishi mumkin. Linux uchun boshqa ko‘plab terminal emulyatorlari ham mavjud, biroq ularning barchasi asosan bir ishni bajaradi: bizga shellga kirish imkonini beradi. Vaqt o‘tib, siz ham qo‘shimcha imkoniyatlarining ko‘p-ozligiga qarab ulardan biriga mehr qo‘yib qolasiz.
+
+<Tarif atama="Terminal emulyatori" asl="terminal emulator">
+  Grafik oyna ichida eski “jismoniy” matnli terminal (klaviatura va ekrandan iborat qurilma) ishini taqlid qiluvchi dastur. Uning o‘zi buyruqlarni bajarmaydi: u faqat siz kiritgan matnni shellga uzatadi va shelldan kelgan javobni ekranda ko‘rsatadi.
+</Tarif>
+
+<Mermaid
+  izoh="1.2-rasm. Terminal emulyatori va shell — ikki xil dastur"
+  chart={`
+flowchart LR
+  U([Foydalanuvchi]) -- "klavishlar" --> T["Terminal emulyatori<br/>oyna, shrift, ranglar"]
+  T -- "matn" --> S["Shell (bash)<br/>buyruqni tahlil qiladi"]
+  S -- "tizim chaqiruvlari" --> K["Linux yadrosi"]
+  K -- "natija" --> S
+  S -- "chiqish matni" --> T
+  T -- "ekranda" --> U
+`}
+/>
+
+## Birinchi klavishlarni bosish
+
+Xo‘sh, boshlaymiz. Terminal emulyatorini ishga tushiring. U ochilgach, quyidagiga o‘xshash yozuvni ko‘rishimiz kerak:
+
+<Terminal animate={false} session={``} />
+
+Bu <Atama en="shell prompt">shell taklif satri</Atama> deb ataladi va shell kiritishni qabul qilishga tayyor bo‘lgan har safar paydo bo‘ladi. Ko‘rinishi distributivga qarab biroz farq qilishi mumkin, ammo odatda u `foydalanuvchi_nomi@kompyuter_nomi` ko‘rinishidagi qismni, undan keyin joriy ishchi katalogni (bu haqda birozdan so‘ng batafsil to‘xtalamiz) va dollar belgisini o‘z ichiga oladi.
+
+<Mermaid
+  izoh="1.3-rasm. Taklif satrining tarkibiy qismlari"
+  chart={`
+flowchart TB
+  P["[me@linuxbox ~]$"]
+  P --> A["me<br/>foydalanuvchi nomi"]
+  P --> B["linuxbox<br/>kompyuter (xost) nomi"]
+  P --> C["~<br/>joriy katalog — uy katalogi"]
+  P --> D["$<br/>oddiy foydalanuvchi<br/>(# bo‘lsa — root)"]
+`}
+/>
+
+Agar taklif satrining oxirgi belgisi dollar belgisi o‘rniga panjara belgisi (`#`) bo‘lsa, bu terminal seansi <Atama en="superuser">superfoydalanuvchi</Atama> imtiyozlariga ega ekanini bildiradi. Ya’ni, yo biz `root` foydalanuvchisi sifatida tizimga kirganmiz, yoki superfoydalanuvchi (ma’muriy) huquqlarini beruvchi terminal emulyatorini tanlaganmiz.
+
+<Terminal animate={false} root title="Terminal — root" prompt="[root@linuxbox ~]$" session={``} />
+
+<Tarif atama="Superfoydalanuvchi (root)" asl="superuser">
+  Tizimdagi cheklovsiz huquqlarga ega maxsus hisob. U istalgan faylni o‘qishi, o‘zgartirishi va o‘chirishi, istalgan dasturni o‘rnatishi va tizim sozlamalarini o‘zgartirishi mumkin. Shu sababli kundalik ishda oddiy foydalanuvchi hisobidan foydalanish, root huquqlarini esa faqat zarur bo‘lganda olish tavsiya etiladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Mehmonxona kalitlari">
+  Oddiy foydalanuvchi — mehmonxonadagi mehmon: uning kaliti faqat o‘z xonasini ochadi. Root esa ma’muriyatning **universal kaliti**ga ega: u istalgan xonani, omborni va elektr shitini ocha oladi. Universal kalit bilan yurish qulay, lekin uni yo‘qotish yoki adashib noto‘g‘ri eshikni ochish oqibatlari ham shunchalik jiddiy.
+</HayotiyMisol>
+
+Hozircha hammasi joyida deb hisoblasak, endi biror narsa yozib ko‘raylik. Taklif satriga ma’nosiz biror narsa kiriting, masalan:
+
+<Terminal
+  session={`
+$ kaekfjaeifj
+bash: kaekfjaeifj: command not found
+`}
+/>
+
+Bu buyruq hech qanday ma’noga ega bo‘lmagani uchun shell bizga shuni ma’lum qiladi (`command not found` — “buyruq topilmadi”) va yana bir imkoniyat beradi.
+
+### Buyruqlar tarixi
+
+Agar yuqoriga yo‘nalgan strelka tugmasini (<Klavish k="↑" />) bossak, avval kiritilgan `kaekfjaeifj` buyrug‘i taklif satridan keyin qayta paydo bo‘lishini ko‘ramiz. Bu <Atama en="command history">buyruqlar tarixi</Atama> deb ataladi. Ko‘pchilik Linux distributivlari standart holatda oxirgi 1000 ta buyruqni eslab qoladi. Pastga yo‘nalgan strelkani (<Klavish k="↓" />) bossangiz, oldingi buyruq g‘oyib bo‘ladi.
+
+<HayotiyMisol sarlavha="Telefondagi qo‘ng‘iroqlar ro‘yxati">
+  Telefoningizdagi “So‘nggi qo‘ng‘iroqlar” ro‘yxatini eslang: raqamni qaytadan terish o‘rniga, ro‘yxatdan tanlab, qayta qo‘ng‘iroq qilasiz. Buyruqlar tarixi ham xuddi shunday — uzun buyruqni qayta yozmasdan, <Klavish k="↑" /> bilan topib, qayta ishga tushirish mumkin.
+</HayotiyMisol>
+
+### Kursorni harakatlantirish
+
+<Klavish k="↑" /> tugmasini yana bosib, oldingi buyruqni qaytaring. Chap va o‘ng strelkalarni (<Klavish k="←" /> <Klavish k="→" />) sinab ko‘rsak, kursorni buyruqlar qatorining istalgan joyiga qo‘yish mumkinligini ko‘ramiz. Bu buyruqlarni tahrirlashni ancha osonlashtiradi.
+
+<YonLavha sarlavha="Sichqoncha va fokus haqida bir necha so‘z" asl="A Few Words About Mice and Focus">
+
+Shell asosan klaviatura bilan ishlashga mo‘ljallangan bo‘lsa-da, terminal emulyatorida sichqonchadan ham foydalanish mumkin. X Window System (grafik interfeysni harakatga keltiruvchi asosiy tizim) ichiga o‘rnatilgan mexanizm tez nusxalash va joylashtirish usulini qo‘llab-quvvatlaydi. Agar sichqonchaning chap tugmasini bosib turib matn ustidan sudrasangiz (yoki so‘z ustida ikki marta bossangiz), u X tomonidan boshqariladigan buferga nusxalanadi. Sichqonchaning o‘rta tugmasini bosish esa matnni kursor turgan joyga joylashtiradi. Sinab ko‘ring.
+
+Terminal oynasi ichida nusxalash va joylashtirish uchun <Klavish k="Ctrl+C" /> va <Klavish k="Ctrl+V" /> dan foydalanishga urinmang. Ular ishlamaydi. Bu boshqaruv kodlari shell uchun boshqacha ma’noga ega va ular Microsoft Windows chiqishidan ancha yillar oldin belgilangan.
+
+<Eslatma tur="maslahat">
+  Zamonaviy terminal emulyatorlarining ko‘pchiligida nusxalash va joylashtirish uchun <Klavish k="Ctrl+Shift+C" /> va <Klavish k="Ctrl+Shift+V" /> birikmalari ishlaydi. <Klavish k="Ctrl+C" /> esa shellda ishlayotgan dasturni to‘xtatish uchun ishlatiladi (bu haqda 10-bobda batafsil gaplashamiz).
+</Eslatma>
+
+Grafik ish stoli muhitingiz (ehtimol, KDE yoki GNOME) Windows kabi ishlashga harakat qilib, fokus siyosatini “bosganda fokus” (*click to focus*) holatiga o‘rnatgan bo‘lishi mumkin. Bu oyna fokus olishi (faollashishi) uchun uning ustiga bosish kerakligini anglatadi. Bu X tizimining an’anaviy “fokus sichqonchaga ergashadi” (*focus follows mouse*) xatti-harakatiga ziddir: unda oyna sichqoncha ustidan o‘tishi bilanoq fokus oladi. Bunda oyna ustiga bosmaguningizcha u oldingi planga chiqmaydi, lekin kiritishni qabul qila oladi. Fokus siyosatini “fokus sichqonchaga ergashadi” holatiga o‘rnatish nusxalash-joylashtirish usulini yanada foydali qiladi. Imkoni bo‘lsa, sinab ko‘ring (Ubuntu’ning Unity kabi ba’zi ish stoli muhitlari endi buni qo‘llab-quvvatlamaydi). O‘ylaymanki, bunga imkoniyat bersangiz, uni afzal ko‘rasiz. Bu sozlamani oyna boshqaruvchingizning sozlash dasturidan topasiz.
+
+</YonLavha>
+
+## Oddiy buyruqlarni sinab ko‘ramiz
+
+Terminal emulyatoriga matn kiritishni o‘rganib oldik, endi bir nechta oddiy buyruqlarni sinab ko‘raylik. Joriy vaqt va sanani ko‘rsatuvchi `date` buyrug‘idan boshlaymiz.
+
+<Terminal
+  session={`
+$ date
+Fri Feb 2 15:09:41 EST 2018
+`}
+/>
+
+Unga yaqin buyruq — `cal`. U standart holatda joriy oy taqvimini chiqaradi.
+
+<Terminal
+  session={`
+$ cal
+    February 2018
+Su Mo Tu We Th Fr Sa
+             1  2  3
+ 4  5  6  7  8  9 10
+11 12 13 14 15 16 17
+18 19 20 21 22 23 24
+25 26 27 28
+`}
+/>
+
+Disklarimizdagi bo‘sh joy hajmini ko‘rish uchun `df` buyrug‘ini kiriting.
+
+<Terminal
+  session={`
+$ df
+Filesystem     1K-blocks     Used Available Use% Mounted on
+/dev/sda2       15115452  5012392   9949716  34% /
+/dev/sda5       59631908 26545424  30008432  47% /home
+/dev/sda1         147764    17370    122765  13% /boot
+tmpfs             256856        0    256856   0% /dev/shm
+`}
+/>
+
+Natijadagi ustunlar quyidagi ma’noni anglatadi:
+
+| Ustun | Ma’nosi |
+| --- | --- |
+| `Filesystem` | Fayl tizimi joylashgan qurilma (disk bo‘limi) |
+| `1K-blocks` | Umumiy hajm, 1 kilobaytlik bloklarda |
+| `Used` | Band qilingan joy |
+| `Available` | Bo‘sh (foydalanish mumkin bo‘lgan) joy |
+| `Use%` | Bandlik foizi |
+| `Mounted on` | Fayl tizimi ulangan katalog (*mount point*) |
+
+<Eslatma>
+  Natijani odam o‘qishi uchun qulayroq ko‘rinishda (KB, MB, GB) olish uchun `df -h` deb yozing. `-h` — *human-readable* (“odam o‘qiy oladigan”) degani. Buyruq parametrlari haqida keyingi boblarda batafsil gaplashamiz.
+</Eslatma>
+
+Xuddi shunday, bo‘sh operativ xotira hajmini ko‘rsatish uchun `free` buyrug‘ini kiriting.
+
+<Terminal
+  session={`
+$ free
+             total       used       free     shared    buffers     cached
+Mem:        513712     503976       9736          0       5312     122916
+-/+ buffers/cache:     375748     137964
+Swap:      1052248     104712     947536
+`}
+/>
+
+<Tarif atama="Swap (almashinuv maydoni)" asl="swap">
+  Operativ xotira (RAM) yetishmay qolganda vaqtincha foydalanilmayotgan ma’lumotlar ko‘chiriladigan disk maydoni. U RAMdan ancha sekin ishlaydi, lekin tizimning xotira tugashi sababli to‘xtab qolishining oldini oladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Ish stoli va javon">
+  Operativ xotira — ish stolingiz: unda hozir ishlayotgan hujjatlaringiz yotadi va ularga qo‘l uzatish tez. Disk — xonadagi javon: sig‘imi katta, lekin undan biror narsa olish uchun turib borish kerak. Stol to‘lib qolsa, hozircha kerak bo‘lmagan qog‘ozlarni javonga qo‘yasiz — **swap** aynan shu javonning bir qismi.
+</HayotiyMisol>
+
+<YonLavha sarlavha="Parda ortidagi konsol" asl="The Console Behind the Curtain">
+
+Hatto birorta terminal emulyatori ishlamayotgan bo‘lsa ham, grafik ish stoli ortida bir nechta terminal seanslari ishlashda davom etadi. Bu seanslar <Atama en="virtual consoles">virtual konsollar</Atama> deb ataladi va ko‘pchilik Linux distributivlarida ularga <Klavish k="Ctrl+Alt+F1" /> dan <Klavish k="Ctrl+Alt+F6" /> gacha bo‘lgan tugmalar orqali kirish mumkin. Seansga kirilganda u login so‘rovini ko‘rsatadi, unga foydalanuvchi nomi va parolni kiritamiz. Bir virtual konsoldan boshqasiga o‘tish uchun <Klavish k="Alt+F1" /> … <Klavish k="Alt+F6" /> tugmalarini bosing. Ko‘pchilik tizimlarda grafik ish stoliga <Klavish k="Alt+F7" /> orqali qaytish mumkin.
+
+<Rasm izoh="1.4-rasm. Virtual konsollar orasida almashish (interaktiv)">
+  <VirtualConsoles />
+</Rasm>
+
+<Eslatma>
+  Zamonaviy distributivlarda (masalan, Ubuntu’ning yangi versiyalarida) grafik ish stoli ko‘pincha 1- yoki 2-konsolda ishlaydi, shuning uchun unga qaytish tugmasi <Klavish k="Ctrl+Alt+F1" /> yoki <Klavish k="Ctrl+Alt+F2" /> bo‘lishi mumkin.
+</Eslatma>
+
+</YonLavha>
+
+## Terminal seansini yakunlash
+
+Terminal seansini terminal emulyatori oynasini yopish, taklif satrida `exit` buyrug‘ini kiritish yoki <Klavish k="Ctrl+D" /> tugmalarini bosish orqali yakunlashimiz mumkin.
+
+<Terminal
+  session={`
+$ exit
+`}
+/>
+
+## Xulosa
+
+Ushbu bob bilan Linux buyruqlar qatori bo‘ylab sayohatimiz boshlandi: shell bilan tanishdik, buyruqlar qatoriga ilk nazar tashladik hamda terminal seansini qanday boshlash va yakunlash haqida qisqacha saboq oldik. Shuningdek, bir nechta oddiy buyruqlarni berishni va buyruqlar qatorini biroz tahrirlashni ham ko‘rdik. Unchalik qo‘rqinchli emas ekan-a?
+
+Keyingi bobda yana bir nechta buyruqlarni o‘rganamiz va Linux fayl tizimi bo‘ylab sayr qilamiz.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `date` | Joriy sana va vaqtni ko‘rsatadi |
+| `cal` | Joriy oy taqvimini ko‘rsatadi |
+| `df` | Disklardagi bo‘sh joy hajmini ko‘rsatadi |
+| `free` | Bo‘sh operativ xotira hajmini ko‘rsatadi |
+| `exit` | Terminal seansini yakunlaydi |
+
+### O‘zingizni tekshiring
+
+<Savol s="Shell va terminal emulyatori o‘rtasidagi farq nima?">
+  Terminal emulyatori — klaviatura kiritishini qabul qilib, matnni ekranda ko‘rsatuvchi grafik oyna dasturi. Shell (masalan, bash) esa shu matnni buyruq sifatida tahlil qilib, bajaruvchi dastur. Terminal — “oyna”, shell — “tarjimon”.
+</Savol>
+
+<Savol s="Taklif satri [me@linuxbox ~]# ko‘rinishida bo‘lsa, bu nimani anglatadi?">
+  Oxirgi belgi `#` bo‘lgani uchun seans superfoydalanuvchi (root) huquqlari bilan ishlamoqda. Bunday seansda buyruqlarni ayniqsa ehtiyotkorlik bilan berish kerak.
+</Savol>
+
+<Savol s="Nega terminalda nusxalash uchun Ctrl+C ishlamaydi?">
+  Chunki <Klavish k="Ctrl+C" /> shell uchun boshqa ma’noga ega — u ishlab turgan dasturni to‘xtatish signalini yuboradi. Bu kelishuv Windows paydo bo‘lishidan ancha oldin belgilangan.
+</Savol>
+
+<Savol s="Terminal seansini yakunlashning uch usulini ayting.">
+  Oynani yopish, `exit` buyrug‘ini kiritish yoki <Klavish k="Ctrl+D" /> tugmalarini bosish.
+</Savol>

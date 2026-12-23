@@ -1,26 +1,213 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Dizayn: "Qog‘oz va terminal".
+ * Yorug‘ rejim — iliq kitob qog‘ozi; qorong‘i rejim — fosfor-yashil terminal.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f1e7;
+  --surface: #fffdf8;
+  --surface-2: #efe8da;
+  --ink: #1d1b16;
+  --muted: #6b6457;
+  --border: #e1d7c5;
+  --accent: #1f7a4d;
+  --accent-soft: #dcefe3;
+  --amber: #a5670f;
+  --amber-soft: #f7e8cc;
+  --danger: #b42318;
+  --danger-soft: #fbe3e0;
+  --info: #1d5fa8;
+  --info-soft: #e0ecf8;
+}
+
+.dark {
+  --bg: #0d1110;
+  --surface: #141a18;
+  --surface-2: #1b2320;
+  --ink: #e4e8e2;
+  --muted: #8e9a93;
+  --border: #26302c;
+  --accent: #5ee39a;
+  --accent-soft: #143224;
+  --amber: #f2b84b;
+  --amber-soft: #33270f;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1714;
+  --info: #7cb7ff;
+  --info-soft: #132538;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-term: #0a0e0c;
+  --color-term-green: #5ee39a;
+  --color-term-text: #d6ddd8;
+  --font-serif: var(--font-serif-body);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* ---------- Bob matni (MDX) ---------- */
+.prose-book {
+  font-family: var(--font-serif-body), Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.8;
+}
+.prose-book > * + * {
+  margin-top: 1.15em;
+}
+.prose-book h2 {
+  font-family: var(--font-ui), sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 2.4em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 5rem;
+}
+.prose-book h3 {
+  font-family: var(--font-ui), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 650;
+  margin-top: 1.8em;
+  scroll-margin-top: 5rem;
+}
+.prose-book h2 + *,
+.prose-book h3 + * {
+  margin-top: 0.7em;
+}
+.prose-book a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-book strong {
+  font-weight: 700;
+}
+.prose-book ul:not(.not-prose *) {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.prose-book ol:not(.not-prose *) {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.prose-book li:not(.not-prose *) + li {
+  margin-top: 0.35em;
+}
+.prose-book li:not(.not-prose *)::marker {
+  color: var(--accent);
+}
+.prose-book blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1em;
+  color: var(--muted);
+  font-style: italic;
+}
+.prose-book :not(pre) > code {
+  font-family: var(--font-code), monospace;
+  font-size: 0.85em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.08em 0.35em;
+}
+.prose-book table {
+  width: 100%;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 0.95rem;
+  border-collapse: collapse;
+}
+.prose-book th,
+.prose-book td {
+  border: 1px solid var(--border);
+  padding: 0.5em 0.75em;
+  text-align: left;
+  vertical-align: top;
+}
+.prose-book th {
+  background: var(--surface-2);
+  font-weight: 650;
+}
+.prose-book hr {
+  border-color: var(--border);
+  margin: 2.5em 0;
+}
+
+/* rehype-pretty-code: kod bloklari */
+.prose-book figure[data-rehype-pretty-code-figure] pre {
+  font-family: var(--font-code), monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+}
+.prose-book pre code[data-line-numbers] {
+  counter-reset: line;
+}
+.prose-book pre code[data-line-numbers] > [data-line]::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: var(--muted);
+}
+.prose-book [data-rehype-pretty-code-title] {
+  font-family: var(--font-code), monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+.prose-book code[data-theme] span {
+  color: var(--shiki-light);
+}
+.dark .prose-book code[data-theme] span {
+  color: var(--shiki-dark);
+}
+
+/* Terminal kursori */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.cursor-blink {
+  animation: blink 1s step-end infinite;
 }

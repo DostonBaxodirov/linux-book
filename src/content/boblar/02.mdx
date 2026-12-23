@@ -1,0 +1,324 @@
+import FsExplorer from "@/components/animations/FsExplorer";
+import DrivesVsTree from "@/components/animations/DrivesVsTree";
+
+Linux tizimida (yozishni bilishdan tashqari) o‘rganishimiz kerak bo‘lgan birinchi narsa — fayl tizimi bo‘ylab qanday harakatlanish. Ushbu bobda quyidagi buyruqlar bilan tanishamiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `pwd` | Joriy ishchi katalog nomini chiqaradi (*print working directory*) |
+| `cd` | Katalogni o‘zgartiradi (*change directory*) |
+| `ls` | Katalog tarkibini ro‘yxat qilib ko‘rsatadi (*list*) |
+
+## Fayl tizimi daraxtini tushunish
+
+Windows kabi, Linux singari Unix’ga o‘xshash operatsion tizim ham o‘z fayllarini <Atama en="hierarchical directory structure">ierarxik katalog tuzilmasi</Atama> deb ataladigan tarzda tartibga soladi. Bu shuni anglatadiki, fayllar daraxtsimon shaklda joylashgan kataloglarga (boshqa tizimlarda ular ba’zan *jildlar* — *folders* deb ataladi) ajratilgan bo‘lib, kataloglar fayllarni va boshqa kataloglarni o‘z ichiga olishi mumkin. Fayl tizimidagi birinchi katalog <Atama en="root directory">ildiz katalog</Atama> deb ataladi. Ildiz katalogda fayllar va quyi kataloglar bor, ularning ichida yana fayllar va quyi kataloglar, va hokazo.
+
+<Tarif atama="Katalog" asl="directory">
+  Fayl tizimida boshqa fayllar va kataloglar haqidagi yozuvlarni saqlovchi maxsus fayl. Grafik interfeysda u “jild” (papka) ko‘rinishida tasvirlanadi. Katalog ichidagi katalog — *quyi katalog* (*subdirectory*), uni o‘z ichiga olgan katalog esa *ota katalog* (*parent directory*) deb ataladi.
+</Tarif>
+
+<Tarif atama="Ildiz katalog" asl="root directory">
+  Fayl tizimi daraxtining eng yuqori, boshlang‘ich katalogi. U `/` (to‘g‘ri chiziqcha, *slash*) belgisi bilan ifodalanadi. Tizimdagi barcha fayl va kataloglar to‘g‘ridan-to‘g‘ri yoki bilvosita shu katalog ichida joylashadi. Uni `root` foydalanuvchisining uy katalogi bo‘lgan `/root` bilan adashtirmang.
+</Tarif>
+
+<HayotiyMisol sarlavha="Oila shajarasi">
+  Fayl tizimi daraxti oila shajarasiga o‘xshaydi. Eng tepada bobokalon — ildiz katalog (`/`). Undan farzandlar tarqaladi (`home`, `usr`, `etc`), ulardan esa nevaralar (`home/me`, `usr/bin`). Har bir a’zoning bitta otasi bor (bu — *ota katalog*), lekin farzandlari ko‘p bo‘lishi mumkin. Biror kishini aniq topish uchun esa uning shajaradagi to‘liq yo‘lini aytish kifoya: “bobokalon → Usmon → Bahrom”.
+</HayotiyMisol>
+
+E’tibor bering: har bir saqlash qurilmasi uchun alohida fayl tizimi daraxtiga ega bo‘lgan Windows’dan farqli o‘laroq, Linux kabi Unix’ga o‘xshash tizimlarda kompyuterga nechta disk yoki saqlash qurilmasi ulanganidan qat’i nazar, **har doim yagona fayl tizimi daraxti** bo‘ladi. Saqlash qurilmalari daraxtning turli nuqtalariga <Atama en="system administrator">tizim ma’muri</Atama> — tizimga xizmat ko‘rsatish uchun mas’ul shaxs (yoki shaxslar) — xohishiga ko‘ra biriktiriladi, aniqrog‘i, **ulanadi** (*mount*).
+
+<Rasm izoh="2.1-rasm. Windows’da har bir qurilma alohida daraxt, Linux’da esa yagona daraxt (interaktiv)">
+  <DrivesVsTree />
+</Rasm>
+
+<Tarif atama="Ulash (mount)" asl="mount">
+  Saqlash qurilmasidagi (disk bo‘limi, fleshka, tarmoq diski) fayl tizimini umumiy daraxtdagi biror katalogga biriktirish amali. Bu katalog <em>ulanish nuqtasi</em> (*mount point*) deb ataladi: ulangandan so‘ng qurilmadagi fayllar aynan shu katalog ichida ko‘rinadi. Saqlash qurilmalari bilan ishlash 15-bobda batafsil ko‘rib chiqiladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Yagona ko‘chalar xaritasi">
+  Windows — har bir tumani uchun alohida xaritasi bo‘lgan shahar: “C tumani xaritasi”, “D tumani xaritasi”. Linux esa bitta umumiy shahar xaritasi: yangi mahalla qurilsa (fleshka ulansa), u alohida xarita bo‘lib qolmaydi, balki mavjud xaritadagi biror ko‘chaga (`/media/usb`) qo‘shiladi. Natijada istalgan joyga bitta manzil tizimi bilan borish mumkin.
+</HayotiyMisol>
+
+## Joriy ishchi katalog
+
+Ko‘pchiligimiz, ehtimol, fayl tizimi daraxtini tasvirlab beruvchi grafik fayl menejeri bilan tanishmiz. Daraxt odatda teskari ko‘rinishda — ildizi tepada, turli shoxlari esa pastga qarab tarqalgan holda ko‘rsatilishiga e’tibor bering.
+
+Biroq buyruqlar qatorida rasmlar yo‘q, shuning uchun fayl tizimi daraxti bo‘ylab harakatlanish uchun u haqda boshqacha fikrlashimiz kerak.
+
+Tasavvur qiling, fayl tizimi teskari daraxt shaklidagi labirint va biz uning o‘rtasida turibmiz. Istalgan paytda biz bitta katalog ichida bo‘lamiz: shu katalogdagi fayllarni, bizdan yuqoridagi katalogga olib boruvchi yo‘lni (u <Atama en="parent directory">ota katalog</Atama> deb ataladi) va bizdan pastdagi barcha quyi kataloglarni ko‘ra olamiz. Biz turgan katalog <Atama en="current working directory">joriy ishchi katalog</Atama> deb ataladi. Joriy ishchi katalogni ko‘rsatish uchun `pwd` (*print working directory* — “ishchi katalogni chiqar”) buyrug‘idan foydalanamiz.
+
+<Terminal
+  session={`
+$ pwd
+/home/me
+`}
+/>
+
+<Tarif atama="Joriy ishchi katalog" asl="current working directory">
+  Shell ayni paytda “turgan” katalog. Fayl nomi yoki yo‘l to‘liq ko‘rsatilmagan barcha buyruqlar shu katalogga nisbatan bajariladi. Har bir jarayonning o‘z joriy katalogi bo‘ladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Savdo markazidagi “Siz shu yerdasiz” belgisi">
+  Katta savdo markazidagi xarita yonida doim “📍 Siz shu yerdasiz” belgisi bo‘ladi. Busiz xarita foydasiz: qayerdan yo‘lga chiqayotganingizni bilmasangiz, kerakli do‘konga yo‘l topa olmaysiz. `pwd` buyrug‘i ana shu belgining vazifasini bajaradi — fayl tizimi “xaritasi”da hozir qayerda turganingizni aytadi.
+</HayotiyMisol>
+
+Tizimga birinchi marta kirganimizda (yoki terminal emulyatori seansini boshlaganimizda) joriy ishchi katalogimiz <Atama en="home directory">uy katalogimiz</Atama>ga o‘rnatiladi. Har bir foydalanuvchi hisobiga o‘zining uy katalogi beriladi va bu oddiy foydalanuvchiga fayl yozishga ruxsat berilgan **yagona joy**dir.
+
+<Eslatma>
+  Uy katalogi odatda `/home/foydalanuvchi_nomi` manzilida joylashadi va shell uni qisqacha `~` (tilda) belgisi bilan ifodalaydi. Shuning uchun taklif satrida `[me@linuxbox ~]$` ko‘rsak, biz uy katalogimizda turibmiz. (Aniqrog‘i, oddiy foydalanuvchi `/tmp` kabi vaqtinchalik kataloglarga ham yoza oladi, lekin shaxsiy fayllar uchun asosiy joy — uy katalogi.)
+</Eslatma>
+
+## Katalog tarkibini ko‘rish
+
+Joriy ishchi katalogdagi fayl va kataloglarni ro‘yxat qilib ko‘rsatish uchun `ls` buyrug‘idan foydalanamiz.
+
+<Terminal
+  session={`
+$ ls
+Desktop  Documents  Music  Pictures  Public  Templates  Videos
+`}
+/>
+
+Aslida, `ls` buyrug‘i yordamida faqat joriy ishchi katalogni emas, istalgan katalog tarkibini ko‘rish mumkin. Bundan tashqari, u yana ko‘plab qiziqarli ishlarni bajara oladi. 3-bobda `ls` bilan ko‘proq vaqt o‘tkazamiz.
+
+## Joriy ishchi katalogni o‘zgartirish
+
+Ishchi katalogimizni (daraxtsimon labirintda turgan joyimizni) o‘zgartirish uchun `cd` buyrug‘idan foydalanamiz. Buning uchun `cd` va undan keyin kerakli ishchi katalogning <Atama en="pathname">yo‘l nomi</Atama>ni yozamiz. Yo‘l nomi — kerakli katalogga yetib borish uchun daraxt shoxlari bo‘ylab bosib o‘tadigan yo‘limizdir. Yo‘l nomlarini ikki xil usulda ko‘rsatish mumkin: **absolyut yo‘l nomlari** yoki **nisbiy yo‘l nomlari** sifatida. Avval absolyut yo‘l nomlari bilan shug‘ullanamiz.
+
+<Tarif atama="Yo‘l nomi" asl="pathname, path">
+  Fayl yoki katalogning fayl tizimi daraxtidagi joylashuvini ifodalovchi, `/` belgisi bilan ajratilgan katalog nomlari ketma-ketligi. Masalan, `/home/me/Documents` — ildizdan boshlab `home`, so‘ng `me`, so‘ng `Documents` katalogiga boriladigan yo‘l.
+</Tarif>
+
+Quyidagi interaktiv daraxtda o‘zingiz sinab ko‘ring. Istalgan katalog ustiga bosing: terminalda unga o‘tish buyrug‘i bajariladi, pastda esa o‘sha joyga absolyut va nisbiy yo‘l bilan borish solishtiriladi.
+
+<Rasm izoh="2.2-rasm. Fayl tizimi daraxti va terminal: katalog ustiga bosing yoki tugmalardan foydalaning (interaktiv)">
+  <FsExplorer />
+</Rasm>
+
+### Absolyut yo‘l nomlari
+
+<Atama en="absolute pathname">Absolyut yo‘l nomi</Atama> ildiz katalogdan boshlanadi va kerakli katalog yoki faylgacha bo‘lgan yo‘l tugaguncha daraxt bo‘ylab shoxma-shox davom etadi. Masalan, tizimingizda tizim dasturlarining aksariyati o‘rnatilgan katalog bor. Bu katalogning yo‘l nomi — `/usr/bin`. Bu shuni anglatadiki, ildiz katalogdan (u yo‘l nomi boshidagi chiziqcha bilan ifodalanadi) boshlab `usr` nomli katalog bor va uning ichida `bin` nomli katalog joylashgan.
+
+<Terminal
+  session={`
+[me@linuxbox ~]$ cd /usr/bin
+[me@linuxbox bin]$ pwd
+/usr/bin
+[me@linuxbox bin]$ ls
+...Juda-juda ko‘p fayllar ro‘yxati...
+`}
+/>
+
+Endi joriy ishchi katalogni `/usr/bin` ga o‘zgartirganimizni va u fayllarga to‘la ekanini ko‘rib turibmiz. Taklif satri qanday o‘zgarganini payqadingizmi? Qulaylik uchun u odatda ishchi katalog nomini avtomatik ko‘rsatadigan qilib sozlanadi.
+
+<HayotiyMisol sarlavha="To‘liq pochta manzili">
+  Absolyut yo‘l — konvertga yoziladigan to‘liq pochta manzili: “O‘zbekiston, Toshkent shahri, Chilonzor tumani, Bunyodkor ko‘chasi, 12-uy”. Xat qayerdan jo‘natilishidan qat’i nazar, bu manzil har doim bitta joyni bildiradi. Absolyut yo‘l ham shunday: `/usr/bin` siz qaysi katalogda turganingizdan qat’i nazar, doim aynan bitta katalogni ko‘rsatadi.
+</HayotiyMisol>
+
+### Nisbiy yo‘l nomlari
+
+Absolyut yo‘l nomi ildiz katalogdan boshlanib, manzilga olib borsa, <Atama en="relative pathname">nisbiy yo‘l nomi</Atama> ishchi katalogdan boshlanadi. Buning uchun u fayl tizimi daraxtidagi nisbiy joylashuvlarni ifodalovchi bir nechta maxsus belgilardan foydalanadi. Bu maxsus belgilar — `.` (nuqta) va `..` (ikki nuqta).
+
+`.` belgisi ishchi katalogning o‘zini, `..` belgisi esa ishchi katalogning ota katalogini bildiradi.
+
+<Mermaid
+  izoh="2.3-rasm. Joriy katalog /usr/bin bo‘lganda nisbiy yo‘llar"
+  chart={`
+flowchart TB
+  R["/ (ildiz)<br/>../.."] --> U["usr<br/>.."]
+  R --> H["home<br/>../../home"]
+  U --> B["bin — joriy katalog<br/>."]
+  U --> L["lib<br/>../lib"]
+  U --> LO["local<br/>../local"]
+  style B fill:#1f7a4d,color:#fff,stroke:#1f7a4d
+`}
+/>
+
+Bu qanday ishlashini ko‘raylik. Ishchi katalogni yana `/usr/bin` ga o‘zgartiramiz.
+
+<Terminal
+  session={`
+[me@linuxbox ~]$ cd /usr/bin
+[me@linuxbox bin]$ pwd
+/usr/bin
+`}
+/>
+
+Endi ishchi katalogni `/usr/bin` ning ota katalogi, ya’ni `/usr` ga o‘zgartirmoqchimiz deylik. Buni ikki xil usulda qilish mumkin — yoki absolyut yo‘l nomi bilan:
+
+<Terminal
+  session={`
+[me@linuxbox bin]$ cd /usr
+[me@linuxbox usr]$ pwd
+/usr
+`}
+/>
+
+yoki nisbiy yo‘l nomi bilan:
+
+<Terminal
+  session={`
+[me@linuxbox bin]$ cd ..
+[me@linuxbox usr]$ pwd
+/usr
+`}
+/>
+
+Bir xil natija beruvchi ikki xil usul. Qaysi birini ishlatishimiz kerak? **Eng kam yozish talab qiladiganini!**
+
+Xuddi shunday, ishchi katalogni `/usr` dan `/usr/bin` ga ham ikki xil usulda o‘zgartirish mumkin — yoki absolyut yo‘l nomi bilan:
+
+<Terminal
+  session={`
+[me@linuxbox usr]$ cd /usr/bin
+[me@linuxbox bin]$ pwd
+/usr/bin
+`}
+/>
+
+yoki nisbiy yo‘l nomi bilan:
+
+<Terminal
+  session={`
+[me@linuxbox usr]$ cd ./bin
+[me@linuxbox bin]$ pwd
+/usr/bin
+`}
+/>
+
+Endi bu yerda muhim bir narsani ta’kidlash kerak. Deyarli barcha hollarda `./` qismini tushirib qoldirishimiz mumkin, chunki u nazarda tutiladi. Quyidagini yozish ham xuddi shu ishni bajaradi:
+
+<Terminal
+  session={`
+[me@linuxbox usr]$ cd bin
+[me@linuxbox bin]$
+`}
+/>
+
+Umuman olganda, agar biror narsaga yo‘l nomini ko‘rsatmasak, ishchi katalog nazarda tutiladi.
+
+<HayotiyMisol sarlavha="Yo‘l so‘ragan mehmonga javob">
+  Ko‘chada kimdir sizdan dorixonani so‘rasa, unga to‘liq pochta manzilini aytmaysiz. “Mana shu ko‘cha bo‘ylab to‘g‘ri yuring, ikkinchi burilishdan chapga” deysiz — ya’ni yo‘lni **turgan joyingizdan** boshlab tushuntirasiz. Nisbiy yo‘l ham shunday: `../lib` — “bir qadam orqaga (ota katalogga) qayting, keyin `lib` ga kiring”. Bu ko‘rsatma qisqa, lekin faqat siz turgan joyga nisbatan to‘g‘ri: boshqa joydan turib aytilsa, boshqa manzilga olib boradi.
+</HayotiyMisol>
+
+| | Absolyut yo‘l | Nisbiy yo‘l |
+| --- | --- | --- |
+| Qayerdan boshlanadi | Ildiz katalogdan (`/`) | Joriy ishchi katalogdan |
+| Birinchi belgi | Har doim `/` | `/` dan boshqa (`.`, `..` yoki katalog nomi) |
+| Ma’nosi | Qayerda turganingizga bog‘liq emas | Qayerda turganingizga bog‘liq |
+| Misol (`/usr/bin` dan `/usr/lib` ga) | `cd /usr/lib` | `cd ../lib` |
+
+<YonLavha sarlavha="Fayl nomlari haqida muhim faktlar" asl="Important Facts About Filenames">
+
+Linux tizimlarida fayllar Windows kabi boshqa tizimlardagiga o‘xshash tarzda nomlanadi, ammo ba’zi muhim farqlar bor.
+
+- **Nuqta belgisi bilan boshlanadigan fayl nomlari yashirin bo‘ladi.** Bu faqat shuni anglatadiki, `ls -a` deb yozmaguningizcha `ls` ularni ro‘yxatda ko‘rsatmaydi. Hisobingiz yaratilganda uy katalogingizga hisobingiz uchun sozlamalarni belgilovchi bir nechta yashirin fayllar joylashtirilgan. 11-bobda bu fayllarning ba’zilarini batafsil ko‘rib chiqamiz va muhitingizni qanday sozlash mumkinligini bilib olamiz. Bundan tashqari, ba’zi ilovalar o‘zlarining konfiguratsiya va sozlamalar fayllarini uy katalogingizga yashirin fayllar sifatida joylashtiradi.
+- **Linux’da, xuddi Unix’dagi kabi, fayl nomlari va buyruqlar katta-kichik harflarni farqlaydi** (*case sensitive*). `File1` va `file1` fayl nomlari ikki xil faylni bildiradi.
+- Linux ichida bo‘sh joy va tinish belgilari bo‘lgan uzun fayl nomlarini qo‘llab-quvvatlasa-da, o‘zingiz yaratadigan fayllar nomidagi tinish belgilarini nuqta, chiziqcha (`-`) va pastki chiziq (`_`) bilan cheklang. **Eng muhimi, fayl nomlarida bo‘sh joy ishlatmang.** Agar fayl nomidagi so‘zlar orasidagi bo‘sh joyni ifodalamoqchi bo‘lsangiz, pastki chiziq belgisidan foydalaning. Keyinchalik o‘zingizga rahmat aytasiz.
+- **Linux’da ba’zi boshqa operatsion tizimlardagi kabi “fayl kengaytmasi” tushunchasi yo‘q.** Fayllarni xohlaganingizcha nomlashingiz mumkin. Faylning mazmuni yoki vazifasi boshqa usullar bilan aniqlanadi. Unix’ga o‘xshash operatsion tizimlar faylning mazmuni yoki vazifasini aniqlash uchun fayl kengaytmalaridan foydalanmasa-da, ko‘plab amaliy dasturlar ulardan foydalanadi.
+
+</YonLavha>
+
+Yuqoridagi qoidalarni amalda ko‘raylik. Yashirin fayllar oddiy `ls` da ko‘rinmaydi, `ls -a` da esa paydo bo‘ladi:
+
+<Terminal
+  session={`
+$ cd
+$ ls
+Desktop  Documents  Music  Pictures  Public  Templates  Videos
+$ ls -a
+.   .bash_history  .bashrc  .config  Desktop    Music     Public     Videos
+..  .bash_logout   .cache   .profile Documents  Pictures  Templates
+`}
+/>
+
+Fayl nomlarini tanlashda quyidagi misollar yordam beradi:
+
+| Fayl nomi | Baho | Sababi |
+| --- | --- | --- |
+| `hisobot_2024.txt` | ✅ Yaxshi | Faqat harf, raqam, pastki chiziq va nuqta |
+| `oylik-reja.md` | ✅ Yaxshi | Chiziqcha ruxsat etilgan |
+| `mening hisobotim.txt` | ❌ Yomon | Bo‘sh joy — buyruqlarda nomni qo‘shtirnoqqa olish kerak bo‘ladi |
+| `narx$&!.txt` | ❌ Yomon | Shell uchun maxsus ma’noli belgilar |
+| `Hisobot.txt` va `hisobot.txt` | ⚠️ Ehtiyot bo‘ling | Linux’da bular ikki xil fayl |
+
+<Eslatma>
+  Fayl turini kengaytmaga qaramasdan aniqlash uchun `file` buyrug‘i bor — u faylning ichidagi ma’lumotga qarab turini aytadi. Bu buyruqni 3-bobda o‘rganamiz.
+</Eslatma>
+
+<HayotiyMisol sarlavha="Yashirin fayllar — shkaf ichidagi tortma">
+  Yashirin fayllar uydagi shkafning ichki tortmasiga o‘xshaydi: ularda kerakli narsalar (sozlamalar) saqlanadi, lekin kundalik hayotda ko‘z oldingizda turishi shart emas. Mehmon xonaga kirganda tartibli ko‘rinishi uchun ular yopiq turadi. `ls -a` esa tortmani ochib, ichida nima borligini ko‘rsatadi.
+</HayotiyMisol>
+
+## Foydali qisqartmalar
+
+2.1-jadvalda joriy ishchi katalogni tezda o‘zgartirishning ba’zi foydali usullari ko‘rsatilgan.
+
+**2.1-jadval. `cd` qisqartmalari**
+
+| Qisqartma | Natija |
+| --- | --- |
+| `cd` | Ishchi katalogni uy katalogingizga o‘zgartiradi. |
+| `cd -` | Ishchi katalogni avvalgi ishchi katalogga o‘zgartiradi. |
+| `cd ~foydalanuvchi_nomi` | Ishchi katalogni *foydalanuvchi_nomi* nomli foydalanuvchining uy katalogiga o‘zgartiradi. Masalan, `cd ~bob` yozilsa, “bob” foydalanuvchisining uy katalogiga o‘tiladi. |
+
+<Terminal
+  session={`
+[me@linuxbox ~]$ cd /usr/bin
+[me@linuxbox bin]$ cd
+[me@linuxbox ~]$ pwd
+/home/me
+[me@linuxbox ~]$ cd -
+/usr/bin
+[me@linuxbox bin]$ cd -
+/home/me
+[me@linuxbox ~]$
+`}
+/>
+
+<HayotiyMisol sarlavha="Televizor pultidagi “oldingi kanal” tugmasi">
+  `cd -` televizor pultidagi “oldingi kanal” (↩) tugmasiga o‘xshaydi: ikki kanal orasida u yoq-bu yoqqa tez almashish imkonini beradi. Ikki uzoq katalog orasida ishlayotganda uzun yo‘llarni qayta-qayta yozish o‘rniga, shunchaki `cd -` deyish kifoya. `cd` esa “uyga qaytish” tugmasi: qayerda bo‘lmang, bir buyruq bilan uy katalogiga qaytasiz.
+</HayotiyMisol>
+
+<Eslatma tur="maslahat">
+  Uzun katalog nomlarini to‘liq yozish shart emas: nomning bir necha harfini yozib, <Klavish k="Tab" /> tugmasini bosing — shell uni o‘zi to‘ldiradi. Masalan, `cd /usr/sh` yozib, <Klavish k="Tab" /> bossangiz, u `cd /usr/share/` ga aylanadi. Bu imkoniyat (*tab completion*) 8-bobda batafsil o‘rganiladi.
+</Eslatma>
+
+## Xulosa
+
+Ushbu bobda shell tizimning katalog tuzilmasiga qanday munosabatda bo‘lishi tushuntirildi. Biz absolyut va nisbiy yo‘l nomlari hamda shu tuzilma bo‘ylab harakatlanish uchun ishlatiladigan asosiy buyruqlar bilan tanishdik. Keyingi bobda bu bilimlardan foydalanib, zamonaviy Linux tizimi bo‘ylab sayohatga chiqamiz.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `pwd` | Joriy ishchi katalogni ko‘rsatadi |
+| `ls` | Katalog tarkibini ko‘rsatadi |
+| `ls -a` | Yashirin fayllar bilan birga barcha fayllarni ko‘rsatadi |
+| `cd yo‘l` | Ishchi katalogni ko‘rsatilgan katalogga o‘zgartiradi |
+| `cd ..` | Ota katalogga o‘tadi |
+| `cd` | Uy katalogiga qaytadi |
+| `cd -` | Avvalgi ishchi katalogga qaytadi |
+| `cd ~bob` | `bob` foydalanuvchisining uy katalogiga o‘tadi |
+
+### O‘zingizni tekshiring
+
+<Savol s="Linux’da fayl tizimi daraxti Windows’dagidan qanday farq qiladi?">
+  Windows’da har bir saqlash qurilmasi (`C:\`, `D:\`) alohida daraxtga ega. Linux’da esa qurilmalar soni qancha bo‘lishidan qat’i nazar, yagona daraxt bor va barcha qurilmalar unga biror katalogda ulanadi (*mount*).
+</Savol>
+
+<Savol s="/usr/bin va usr/bin yo‘llarining farqi nima?">
+  `/usr/bin` — absolyut yo‘l: ildiz katalogdan boshlanadi va qayerda turganingizdan qat’i nazar bitta katalogni bildiradi. `usr/bin` — nisbiy yo‘l: joriy ishchi katalog ichidagi `usr` katalogining `bin` quyi katalogini bildiradi (masalan, joriy katalog `/` bo‘lsa, ikkalasi bir joy; `/home/me` bo‘lsa — `/home/me/usr/bin`).
+</Savol>
+
+<Savol s="Joriy katalogingiz /home/me/Documents. /home/me/Music ga eng qisqa yo‘l bilan qanday o‘tasiz?">
+  `cd ../Music` — bir pog‘ona yuqoriga (`/home/me`) chiqib, `Music` ga kiramiz. Absolyut variant `cd /home/me/Music` ham ishlaydi, lekin uzunroq. `cd ~/Music` ham to‘g‘ri.
+</Savol>
+
+<Savol s="Nega ls buyrug‘i .bashrc faylini ko‘rsatmaydi va uni qanday ko‘rish mumkin?">
+  Nomi nuqta bilan boshlangani uchun u yashirin fayl hisoblanadi. Uni ko‘rish uchun `ls -a` buyrug‘idan foydalaniladi.
+</Savol>
+
+<Savol s="Hisobot.txt va hisobot.txt fayllari bitta katalogda bir vaqtda mavjud bo‘la oladimi?">
+  Ha. Linux fayl nomlarida katta va kichik harflarni farqlaydi, shuning uchun bular ikki xil fayl hisoblanadi.
+</Savol>
