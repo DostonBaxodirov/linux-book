@@ -64,7 +64,7 @@ export const chapters: Chapter[] = [
   c(2, 1, "Navigation", "Fayl tizimida harakatlanish", [39, 44], "done"),
   c(3, 1, "Exploring the System", "Tizimni o‘rganish", [45, 54], "done"),
   c(4, 1, "Manipulating Files and Directories", "Fayl va kataloglar bilan ishlash", [55, 70], "done"),
-  c(5, 1, "Working with Commands", "Buyruqlar bilan ishlash", [71, 80]),
+  c(5, 1, "Working with Commands", "Buyruqlar bilan ishlash", [71, 80], "done"),
   c(6, 1, "Redirection", "Yo‘naltirish", [81, 92]),
   c(7, 1, "Seeing the World as the Shell Sees It", "Dunyoga shell ko‘zi bilan qarash", [93, 104]),
   c(8, 1, "Advanced Keyboard Tricks", "Klaviatura bilan ilg‘or usullar", [105, 112]),
