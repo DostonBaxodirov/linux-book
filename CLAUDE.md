@@ -20,8 +20,8 @@
 ## Joriy holat
 
 - **Oxirgi yangilanish:** 2026-12-24
-- **Bosqich:** Kirish, 1–11-boblar to‘liq tarjima qilindi. II qism “Konfiguratsiya va muhit” (11–16) boshlandi.
-- **Keyingi vazifa:** 12-bob — “vi muharririga yengil kirish” (`docs/source/12.txt`, PDF 159–176): vi ni ishga tushirish va chiqish (`:q`, `:q!`), buyruq/kiritish rejimlari, saqlash (`:w`), kursor harakati (`h j k l`, `w b`, `0 ^ $`, `G`), matn qo‘shish (`a A o O`), o‘chirish (`x dd dw d$`), kesish/nusxalash/qo‘yish (`y p P`), qatorlarni birlashtirish (`J`), qidirish va almashtirish (`f`, `/`, `:%s/…/…/gc`), bir nechta fayl (`:bn`, `:e`, `:r`). Tavsiya: rejimlarni ko‘rsatuvchi interaktiv vi simulyatori (NanoLab uslubida, klaviatura bilan), harakat buyruqlari xaritasi, `:%s` qismlari uchun QatorTahlili, rejimlar o‘tishi uchun Mermaid.
+- **Bosqich:** Kirish, 1–12-boblar to‘liq tarjima qilindi. II qism “Konfiguratsiya va muhit” (11–16) davom etmoqda.
+- **Keyingi vazifa:** 13-bob — “Taklif satrini sozlash” (`docs/source/13.txt`, PDF 177–186): `PS1` tarkibi, ekranlangan maxsus belgilar (13-1 jadval: `\u`, `\h`, `\W`, `\t`…), muqobil prompt dizaynlari, ANSI ekranlash ketma-ketliklari bilan rang (13-2, 13-3 jadvallar), kursorni boshqarish (13-4), promptga soat qo‘shish, `.bashrc` da saqlash. Tavsiya: jonli `PS1` konstruktori (ekranlash kodlarini yozib natijani ko‘rish, ranglar bilan), ANSI kodlari palitrasi.
 - **Ochiq masalalar:** `npm run dev` da har bir bob sahifasida konsolga `Could not validate \`instant\`… module factory is not available` (client reference proxy, `environmentName: 'Prefetch'`) xatosi chiqadi — 03-bobda ham bor, ya’ni 4-bobga bog‘liq emas. Sahifa to‘g‘ri render bo‘ladi, `npm run build` toza. Loyihada `instant` sozlanmagan; Next 16.5 dev ichki tekshiruvi bo‘lishi mumkin — keyinroq `node_modules/next/dist/docs/` dan tekshirish kerak.
 
 ## Progress jadvali
@@ -42,7 +42,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 9 | Ruxsatlar | 113–130 | ✅ | ChmodLab (rwx bitlari + setuid/setgid/sticky, sakkizlik/simvolik, `chmod` argumentini qo‘llash, 9.3-jadval namunalari, fayl/katalog semantikasi), UmaskLab (fayl 666 / katalog 777 dan niqob bitlari), NumberBases (“Sakkizlik nima?” — 24 bitli rang 3/4 bitdan), QatorTahlili ×3 (`/etc/passwd` qatori, `su [-[l]] [user]`, `chown [owner][:[group]]`), Mermaid (su va sudo); kitobdagi 9-1, 9-2 GUI skrinshotlari o‘rniga matn/Eslatma; zamonaviy izohlar: `sudo`/`wheel` guruhi, `getent`, `chmod -R X`, `stat -c %a`, `umask -S`, `find -perm -4000`, `visudo`, `groupadd`/`usermod -aG`, pwquality, ACL/capabilities/SELinux |
 | 10 | Jarayonlar | 131–146 | ✅ | ProcessTree (yuklanishdan `ps` gacha ota/bola jarayonlar, 6 qadam), JobControlLab (xlogo, `&`, Ctrl-C/Ctrl-Z, `jobs`, `fg`/`bg`/`kill`, `ps`, `killall`, xlogo oynalari), SignalLab (kill → yadro → jarayon; KILL/STOP ushlab bo‘lmaydi; xlogo, muharrir, qaysar dastur, demon), QatorTahlili (top birinchi qatori), Mermaid (ish holatlari); kitobdagi 10-1 (xlogo) rasmi o‘rniga matn; zamonaviy izohlar: systemd PID 1, `ps -ef`/`--sort`, `pgrep`/`pkill`, `htop`/`btop`, load average va `nproc`, `x11-apps`/`sleep 1000`, `nohup`/`disown`/`tmux`, signal raqamlari arxitekturaga bog‘liq, Solaris `killall` xavfi, `shutdown +10`/`-c`, `systemctl poweroff` |
 | 11 | Muhit | 147–158 | ✅ | StartupFiles (login/non-login, Ubuntu/CentOS, uy katalogidagi fayllarni yoqib-o‘chirish — o‘qish tartibi), ExportLab (ota/bola shell, `export`, SHLVL, foo demo, `printenv`/`echo`), NanoLab (zaxira → nano → ^O/^X, “Save modified buffer?” → `source ~/.bashrc` → `ll`), QatorTahlili (`PATH=$PATH:$HOME/bin`); 11.1–11.4-jadvallar; zamonaviy izohlar: `declare -p`, `env VAR=… cmd`, `(set -o posix; set)`, Wayland/`WAYLAND_DISPLAY`, `VISUAL`/`EDITOR`, `shopt login_shell`, `/etc/bashrc` (Fedora), `~/.local/bin`, `export -n`/`unset`, `/etc/profile.d`, `environment.d`, GNOME Text Editor/micro, nano 5+ tugmalari, `ignoreboth`/`HISTFILESIZE`, `~/.bash_aliases`, `bash --norc`/`bash -n` |
-| 12 | vi muharririga yengil kirish | 159–176 | ⬜ | |
+| 12 | vi muharririga yengil kirish | 159–176 | ✅ | ViLab ×4 (to‘liq vi simulyatori: normal/insert/ex rejimlari, harakatlar + sonlar, `d`/`y` operatorlari, `p`/`P`, `J`, `u`/Ctrl-R, `f`/`;`, `/`/`n`, `:%s…/gc` tasdiqlash, `:w`/`:q`/`:wq`/`ZZ`, E37/E13/E486/E492 xatolari, `:buffers`/`:bn`/`:bp`/`:buffer`/`:e`/`:r`; klaviatura yoki tugmalar maydoni; har bir mashqda topshiriqlar ro‘yxati — `yangi`, `tahrir`, `qidiruv`, `fayllar`), VaqtChizigi (ed → vi → Vim → Neovim), Mermaid (rejimlar), QatorTahlili (`:%s/Line/line/g`); 12.1–12.6-jadvallar; zamonaviy izohlar: `vim-tiny`, `defaults.vim`, `vimtutor`, `.`/Ctrl-R/`e`/`cw`/`v`, `hlsearch`/`:noh`/`*`/`smartcase`, `:ls`/`:set hidden`/`:split`, `:x`/`ZQ`/`sudoedit`/`EDITOR` |
 | 13 | Taklif satrini sozlash | 177–186 | ⬜ | |
 | 14 | Paketlarni boshqarish | 187–196 | ⬜ | |
 | 15 | Saqlash qurilmalari | 197–212 | ⬜ | |
@@ -68,7 +68,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 35 | Massivlar | 469–478 | ⬜ | |
 | 36 | Ekzotika | 479–490 | ⬜ | |
 
-**Umumiy:** 11 / 36 bob (+ Kirish ✅)
+**Umumiy:** 12 / 36 bob (+ Kirish ✅)
 
 ## Sessiya ish tartibi (bitta bob uchun)
 
@@ -240,6 +240,14 @@ Har bir sessiya ishni tugatgach shu faylni yangilaydi:
 | backup copy | zaxira nusxa |
 | compound command | murakkab buyruq |
 | source (a file) | source (faylni joriy shellda o‘qish) |
+| line editor / visual editor | qator muharriri / vizual muharrir |
+| modal editor | rejimli muharrir |
+| command (normal) mode / insert mode | buyruq (normal) rejimi / kiritish rejimi |
+| ex command | ex buyrug‘i |
+| operator / motion | operator / harakat |
+| yank / paste buffer | nusxalash (yank) / qo‘yish buferi |
+| substitution | almashtirish |
+| buffer (vim) | bufer |
 
 ## Loyiha tuzilmasi
 
@@ -276,7 +284,7 @@ src/app/globals.css              dizayn tokenlari va .prose-book uslublari
 | `<QatorTahlili>` | Buyruq/natija satrini qismlarga ajratib tushuntirish (interaktiv) | `qismlar={[{ matn: "ls", nom: "buyruq", izoh: "..." }]}`, `prompt`, `izoh`; ranglar avtomatik, `rang` (0–6) ixtiyoriy |
 | `<Qatlamlar>` | Ustma-ust tizim qatlamlari | `qatlamlar={[{ nom, misol, urgu }]}`, `ramka="..."`, `tashqi={{ nom, misol }}`, `izoh` |
 
-Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida), `CommandResolver` (5-bob, shell buyruq nomini izlash tartibi, `type`/`which`, alias), `RedirectLab` (6-bob, standart oqimlar va yo‘naltirish operatorlari), `PipelineLab` (6-bob, konveyer bosqichlari konstruktori), `ExpansionLab` (7-bob, kengaytirish bosqichlari simulyatori; `boshlangich="echo *"`, `guruhlar={["qoshtirnoq"]}` — guruhlar: yol, tilda, arifmetik, qavs, parametr, buyruq, qoshtirnoq), `ReadlineLab` (8-bob, Readline tahrirlash tugmalari va kill-ring), `CompletionLab` (8-bob, Tab bilan to‘ldirish), `HistoryLab` (8-bob, Ctrl-R qidiruvi va `!` tarix kengaytirish), `ChmodLab` (9-bob, fayl rejimi bitlari va `chmod`), `UmaskLab` (9-bob, umask niqobi), `NumberBases` (9-bob, ikkilik/sakkizlik/o‘n oltilik), `ProcessTree` (10-bob, jarayonlar daraxti qadamma-qadam), `JobControlLab` (10-bob, ishlarni boshqarish simulyatori), `SignalLab` (10-bob, signallar yetkazilishi va dasturlar javobi), `StartupFiles` (11-bob, bash startup fayllarini o‘qish tartibi), `ExportLab` (11-bob, shell/muhit o‘zgaruvchilari va `export`, bola shell), `NanoLab` (11-bob, nano bilan `.bashrc` tahrirlash va `source`).
+Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida), `CommandResolver` (5-bob, shell buyruq nomini izlash tartibi, `type`/`which`, alias), `RedirectLab` (6-bob, standart oqimlar va yo‘naltirish operatorlari), `PipelineLab` (6-bob, konveyer bosqichlari konstruktori), `ExpansionLab` (7-bob, kengaytirish bosqichlari simulyatori; `boshlangich="echo *"`, `guruhlar={["qoshtirnoq"]}` — guruhlar: yol, tilda, arifmetik, qavs, parametr, buyruq, qoshtirnoq), `ReadlineLab` (8-bob, Readline tahrirlash tugmalari va kill-ring), `CompletionLab` (8-bob, Tab bilan to‘ldirish), `HistoryLab` (8-bob, Ctrl-R qidiruvi va `!` tarix kengaytirish), `ChmodLab` (9-bob, fayl rejimi bitlari va `chmod`), `UmaskLab` (9-bob, umask niqobi), `NumberBases` (9-bob, ikkilik/sakkizlik/o‘n oltilik), `ProcessTree` (10-bob, jarayonlar daraxti qadamma-qadam), `JobControlLab` (10-bob, ishlarni boshqarish simulyatori), `SignalLab` (10-bob, signallar yetkazilishi va dasturlar javobi), `StartupFiles` (11-bob, bash startup fayllarini o‘qish tartibi), `ExportLab` (11-bob, shell/muhit o‘zgaruvchilari va `export`, bola shell), `NanoLab` (11-bob, nano bilan `.bashrc` tahrirlash va `source`), `ViLab` (12-bob, vi simulyatori; `mashq="yangi" | "tahrir" | "qidiruv" | "fayllar"` — boshlang‘ich fayllar va topshiriqlar; tugmalar maydonida `<Esc>`, `<CR>`, `<BS>`, `<C-r>` tokenlari).
 
 Mermaid’da 6+ tugunli bir qatorli `flowchart LR` ham mayda chiqadi — `subgraph … direction LR` bilan ikki qatorga bo‘ling (07.mdx, 7.3-rasm). Mermaid `timeline` va tor vertikal `flowchart TB` diagrammalar mayda va o‘qilishi qiyin chiqadi — ularning o‘rniga `<VaqtChizigi>` / `<Qatlamlar>` ishlating.
 

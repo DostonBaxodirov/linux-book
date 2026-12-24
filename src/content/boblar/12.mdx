@@ -1,0 +1,780 @@
+import ViLab from "@/components/animations/ViLab";
+
+Nyu-Yorkka kelgan bir mehmon haqida eski hazil bor. U yo‘lovchidan shaharning mashhur klassik musiqa zaliga qanday borish mumkinligini so‘raydi.
+
+> **Mehmon:** Kechirasiz, Karnegi-Xollga qanday borsam bo‘ladi?
+>
+> **Yo‘lovchi:** Mashq qiling, mashq qiling, yana mashq qiling!
+
+Linux buyruqlar qatorini o‘rganish ham mohir pianinochi bo‘lish kabi bir kunda o‘zlashtiriladigan narsa emas. Buning uchun yillar davomida mashq qilish kerak. Ushbu bobda biz Unix an’anasining asosiy dasturlaridan biri bo‘lgan `vi` (“vi-ay” deb talaffuz qilinadi) matn muharririni tanishtiramiz. `vi` o‘zining qiyin foydalanuvchi interfeysi bilan biroz “mashhur”, lekin usta klaviatura oldiga o‘tirib “chalishni” boshlaganini ko‘rsak, haqiqatan ham buyuk san’atning guvohi bo‘lamiz. Bu bobda biz usta bo‘lib qolmaymiz, lekin bob oxirida `vi` da pianino o‘rganuvchilarning birinchi kuyi — “Chopsticks” darajasidagi oddiy narsalarni “chala” oladigan bo‘lamiz.
+
+## Nega vi ni o‘rganishimiz kerak?
+
+Grafik muharrirlar va `nano` kabi foydalanish oson matnli muharrirlar davrida nega `vi` ni o‘rganishimiz kerak? Buning uchta yaxshi sababi bor:
+
+- **`vi` deyarli har doim mavjud.** Agar grafik interfeysi bo‘lmagan tizim bilan, masalan, masofaviy server yoki X konfiguratsiyasi buzilgan lokal tizim bilan ishlayotgan bo‘lsak, bu hayotni qutqarishi mumkin. `nano` tobora ommalashib borayotgan bo‘lsa-da, hali hamma joyda emas. Unix tizimlarida dasturlar muvofiqligi standarti bo‘lgan <Atama en="POSIX">POSIX</Atama> `vi` mavjud bo‘lishini talab qiladi.
+- **`vi` yengil va tez.** Ko‘p vazifalar uchun grafik matn muharririni menyulardan izlab topib, uning bir necha megabaytlik kodi yuklanishini kutgandan ko‘ra `vi` ni ishga tushirish osonroq. Bundan tashqari, `vi` tez yozish uchun mo‘ljallangan. Ko‘rib chiqamizki, tajribali `vi` foydalanuvchisi tahrirlash paytida barmoqlarini klaviaturadan umuman uzmaydi.
+- **Boshqa Linux va Unix foydalanuvchilari bizni qo‘rqoq deb o‘ylashini istamaymiz.**
+
+Mayli, ehtimol, ikkita yaxshi sabab.
+
+## Qisqacha tarix
+
+`vi` ning birinchi versiyasini 1976-yilda Kaliforniya universiteti (Berkli) talabasi Bill Joy yozgan; u keyinchalik Sun Microsystems kompaniyasining asoschilaridan biri bo‘ldi. `vi` o‘z nomini “visual” (vizual, ko‘rinadigan) so‘zidan olgan, chunki u harakatlanuvchi kursorli video terminalda tahrirlash imkonini berish uchun yaratilgan edi. Vizual muharrirlardan oldin bir vaqtda faqat bitta matn qatori bilan ishlaydigan <Atama en="line editors">qator muharrirlari</Atama> bo‘lgan. O‘zgarish kiritish uchun qator muharririga ma’lum bir qatorga o‘tishni va qanday o‘zgarish qilishni — masalan, matn qo‘shish yoki o‘chirishni — aytamiz. Video terminallarning paydo bo‘lishi bilan (teletayplar kabi printerga asoslangan terminallar o‘rniga) vizual tahrirlash mumkin bo‘ldi. `vi` aslida o‘z ichiga `ex` deb ataladigan kuchli qator muharririni oladi va biz `vi` dan foydalanayotganda qator tahrirlash buyruqlarini ham ishlata olamiz.
+
+Ko‘pchilik Linux distributivlari haqiqiy `vi` ni o‘z ichiga olmaydi; buning o‘rniga ular Bram Molenaar tomonidan yozilgan, `vim` (“vi improved” — “yaxshilangan vi” so‘zlarining qisqartmasi) deb ataladigan takomillashgan o‘rinbosarni taqdim etadi. `vim` an’anaviy Unix `vi` siga nisbatan jiddiy yaxshilanish bo‘lib, Linux tizimlarida odatda `vi` nomiga simvolik havola (yoki alias) orqali bog‘langan bo‘ladi. Keyingi muhokamalarda bizda `vi` deb ataladigan, aslida esa `vim` bo‘lgan dastur bor deb hisoblaymiz.
+
+<VaqtChizigi
+  izoh="12.1-rasm. Qator muharriridan vim gacha (1976 va 1991-yildan keyingi voqealar — qo‘shimcha ma’lumot)"
+  voqealar={[
+    { sana: "1969–1971", sarlavha: "ed — qator muharriri", matn: "Ken Thompson Unix uchun ed ni yozadi: buyruq bilan qatorni tanlab, unga o‘zgarish kiritasiz, ekranda matn ko‘rinmaydi." },
+    { sana: "1976", sarlavha: "ex va vi", matn: "Berklida Bill Joy ed asosida ex qator muharririni, so‘ng uning vizual (visual) rejimini — vi ni yaratadi." },
+    { sana: "1991", sarlavha: "Vim", matn: "Bram Molenaar Amiga kompyuteri uchun Vim’ning birinchi ommaviy versiyasini chiqaradi; keyinchalik u deyarli barcha Linux distributivlarida vi o‘rnini egallaydi." },
+    { sana: "2014", sarlavha: "Neovim", matn: "Vim’dan ajralib chiqqan zamonaviy loyiha: Lua’da sozlash, o‘rnatilgan terminal, LSP qo‘llab-quvvatlashi." },
+    { sana: "2023", sarlavha: "Bram Molenaar vafot etadi", matn: "Vim’ni rivojlantirish hamjamiyat qo‘liga o‘tadi; Vim 9.1 (2024) uning xotirasiga bag‘ishlangan." },
+  ]}
+/>
+
+## vi ni ishga tushirish va to‘xtatish
+
+`vi` ni ishga tushirish uchun shunchaki quyidagini kiritamiz:
+
+<Terminal session={`
+$ vi
+`} />
+
+Quyidagiga o‘xshash ekran paydo bo‘lishi kerak:
+
+<Terminal animate={false} yakuniy={false} title="vi" session={`
+~
+~                              VIM - Vi Improved
+~
+~                            version 8.0.707
+~                       by Bram Moolenaar et al.
+~              Vim is open source and freely distributable
+~
+~                        Sponsor Vim development!
+~           type    :help sponsor<Enter>    for information
+~
+~           type    :q<Enter>                    to exit
+~           type    :help<Enter> or <F1>         for on-line help
+~           type    :help version8<Enter>        for version info
+~
+~                      Running in Vi compatible mode
+~           type    :set nocp<Enter>        for Vim defaults
+~           type    :help cp-default<Enter> for info on this
+~
+`} />
+
+<YonLavha sarlavha="Muvofiqlik rejimi" asl="Compatibility Mode">
+  Yuqoridagi ishga tushish ekranida “Running in Vi compatible mode” (vi bilan muvofiq rejimda ishlamoqda) degan matnni ko‘ramiz. Bu `vim` o‘zining kengaytirilgan xatti-harakati o‘rniga oddiy `vi` ga yaqinroq rejimda ishlashini bildiradi. Ushbu bob maqsadlari uchun biz `vim` ni kengaytirilgan xatti-harakati bilan ishlatmoqchimiz. Buning uchun bir nechta yo‘l bor. `vi` o‘rniga `vim` ni ishga tushirib ko‘ring. Agar bu ishlasa, `.bashrc` faylingizga `alias vi='vim'` qatorini qo‘shishni o‘ylab ko‘ring. Yoki `vim` konfiguratsiya fayliga qator qo‘shish uchun quyidagi buyruqdan foydalaning:
+
+```bash
+echo "set nocp" >> ~/.vimrc
+```
+
+  Turli Linux distributivlari `vim` ni turlicha paketlaydi. Ba’zi distributivlar sukut bo‘yicha `vim` ning faqat cheklangan imkoniyatlarni qo‘llab-quvvatlaydigan minimal versiyasini o‘rnatadi. Keyingi darslarni bajarayotganda ba’zi imkoniyatlar yo‘qligiga duch kelishingiz mumkin. Bunday holda `vim` ning to‘liq versiyasini o‘rnating.
+</YonLavha>
+
+<Eslatma>
+  Ubuntu va Debian’da sukut bo‘yicha aynan shunday minimal `vim-tiny` o‘rnatilgan bo‘ladi (u `-- INSERT --` yozuvini ham ko‘rsatmaydi va o‘q tugmalari bilan g‘alati ishlaydi). To‘liq versiya: `sudo apt install vim` (Fedora’da `sudo dnf install vim-enhanced`). Vim 8 dan boshlab `~/.vimrc` bo‘lmasa, `defaults.vim` avtomatik yuklanadi va muvofiqlik rejimi o‘chiriladi. Shuningdek, vim bilan birga keladigan `vimtutor` buyrug‘i — 30 daqiqalik interaktiv dars; bu bobdan keyin uni albatta sinab ko‘ring.
+</Eslatma>
+
+Avval `nano` da qilganimizdek, birinchi o‘rganadigan narsa — qanday chiqish. Chiqish uchun quyidagi buyruqni kiritamiz (e’tibor bering, ikki nuqta belgisi buyruqning bir qismi):
+
+```text
+:q
+```
+
+Shell taklif satri qaytishi kerak. Agar biror sababga ko‘ra `vi` chiqmasa (odatda faylga kiritilgan o‘zgarish hali saqlanmagani uchun), `vi` ga buyruqqa undov belgisini qo‘shib, chindan ham chiqmoqchi ekanimizni aytishimiz mumkin:
+
+```text
+:q!
+```
+
+<Eslatma tur="maslahat">
+  **Muallif maslahati.** Agar `vi` ichida “adashib” qolsangiz, yo‘lingizni topish uchun <Klavish k="Esc" /> tugmasini ikki marta bosib ko‘ring.
+</Eslatma>
+
+## Tahrirlash rejimlari
+
+Keling, `vi` ni yana ishga tushiraylik, bu safar unga mavjud bo‘lmagan fayl nomini beramiz. `vi` bilan yangi faylni shunday yaratamiz:
+
+<Terminal session={`
+$ rm -f foo.txt
+$ vi foo.txt
+`} />
+
+Hammasi yaxshi bo‘lsa, quyidagiga o‘xshash ekranni ko‘rishimiz kerak:
+
+<Terminal animate={false} yakuniy={false} title="vi foo.txt" session={`
+~
+~
+~
+~
+~
+~
+~
+~
+"foo.txt" [New File]
+`} />
+
+Qator boshidagi tilda belgilari (`~`) o‘sha qatorda matn yo‘qligini bildiradi. Bu faylimiz bo‘sh ekanini ko‘rsatadi. **Hozircha hech narsa yozmang!**
+
+`vi` haqida bilish kerak bo‘lgan ikkinchi eng muhim narsa (chiqishni o‘rganganimizdan keyin) — `vi` <Atama en="modal editor">rejimli muharrir</Atama> ekani. `vi` ishga tushganda u <Atama en="command mode">buyruq rejimi</Atama>da boshlanadi. Bu rejimda deyarli har bir tugma buyruq hisoblanadi, shuning uchun agar yozishni boshlasak, `vi` deyarli “aqldan ozib”, katta tartibsizlik qilib qo‘yadi.
+
+<Tarif atama="Rejimli muharrir" asl="modal editor">
+  Bir xil tugma joriy rejimga qarab turli ma’noga ega bo‘ladigan muharrir. `vi` da buyruq rejimida `d` — “o‘chirish” buyrug‘i, kiritish rejimida esa shunchaki “d” harfi. Rejimlar orasida o‘tish: `i`, `a`, `o` va boshqalar — kiritish rejimiga, <Klavish k="Esc" /> — buyruq rejimiga, `:` — ex buyrug‘ini yozishga.
+</Tarif>
+
+<HayotiyMisol sarlavha="Fortepiano pedali va avtomobil uzatmasi">
+  Avtomobilda gaz pedali bir xil, lekin uzatma “D” da turganda mashina oldinga, “R” da esa orqaga yuradi. Uzatmani bilmasdan pedalni bossangiz, kutilmagan natija olasiz. `vi` dagi rejimlar ham shunday: tugmalar o‘sha-o‘sha, ularning ma’nosini rejim belgilaydi. Shuning uchun tajribali foydalanuvchilar har doim “hozir qaysi uzatmadaman?” deb o‘ylaydi — va shubha tug‘ilsa, <Klavish k="Esc" /> ni bosib, “neytral” — buyruq rejimiga qaytadi.
+</HayotiyMisol>
+
+<Mermaid
+  izoh="12.2-rasm. vi rejimlari va ular orasidagi o‘tishlar"
+  chart={`flowchart LR
+  B["Buyruq rejimi<br/>(normal)"] -->|"i a A o O"| K["Kiritish rejimi<br/>-- INSERT --"]
+  K -->|"Esc"| B
+  B -->|": yoki /"| E["Ex buyruq satri<br/>:w :q :%s"]
+  E -->|"Enter / Esc"| B`}
+/>
+
+### Kiritish rejimiga o‘tish
+
+Faylimizga matn qo‘shish uchun avval <Atama en="insert mode">kiritish rejimi</Atama>ga o‘tishimiz kerak. Buning uchun `i` tugmasini bosamiz. Shundan keyin, agar `vim` odatdagi kengaytirilgan rejimda ishlayotgan bo‘lsa, ekranning pastida quyidagini ko‘rishimiz kerak (`vi` bilan muvofiq rejimda bu chiqmaydi):
+
+```text
+-- INSERT --
+```
+
+Endi matn kiritishimiz mumkin. Buni sinab ko‘ring:
+
+```text
+The quick brown fox jumped over the lazy dog.
+```
+
+Kiritish rejimidan chiqib, buyruq rejimiga qaytish uchun <Klavish k="Esc" /> tugmasini bosing.
+
+### Ishimizni saqlash
+
+Faylimizga kiritgan o‘zgarishni saqlash uchun buyruq rejimida turib <Atama en="ex command">ex buyrug‘i</Atama>ni kiritishimiz kerak. Buni `:` tugmasini bosib osongina qilish mumkin. Shundan keyin ekranning pastida ikki nuqta belgisi paydo bo‘lishi kerak:
+
+```text
+:
+```
+
+O‘zgartirilgan faylimizni yozish uchun ikki nuqtadan keyin `w` ni yozamiz va <Klavish k="Enter" /> ni bosamiz:
+
+```text
+:w
+```
+
+Fayl qattiq diskka yoziladi va ekranning pastida quyidagiga o‘xshash tasdiq xabarini olishimiz kerak:
+
+```text
+"foo.txt" [New] 1L, 46C written
+```
+
+<Eslatma tur="maslahat">
+  **Muallif maslahati.** Agar `vim` hujjatlarini o‘qisangiz, (chalkashtiruvchi tarzda) buyruq rejimi <Atama en="normal mode">normal rejim</Atama>, ex buyruqlari esa <Atama en="command mode">buyruq rejimi</Atama> deb atalishini payqaysiz. Ehtiyot bo‘ling.
+</Eslatma>
+
+<Rasm izoh="12.3-rasm. vi simulyatori — birinchi fayl: ekranni bosing va klaviaturadan yozing (yoki pastdagi maydonga tugmalarni kiriting: <Esc>, <CR>). Rejim yuqori o‘ng burchakda ko‘rsatiladi">
+  <ViLab mashq="yangi" />
+</Rasm>
+
+## Kursorni harakatlantirish
+
+Buyruq rejimida `vi` ko‘plab harakat buyruqlarini taklif qiladi, ularning ba’zilari `less` bilan umumiy. 12.1-jadvalda ularning bir qismi keltirilgan.
+
+**12.1-jadval.** Kursorni harakatlantirish tugmalari
+
+| Tugma | Kursorni qayerga siljitadi |
+| --- | --- |
+| `l` yoki o‘ngga strelka | Bir belgi o‘ngga. |
+| `h` yoki chapga strelka | Bir belgi chapga. |
+| `j` yoki pastga strelka | Bir qator pastga. |
+| `k` yoki yuqoriga strelka | Bir qator yuqoriga. |
+| `0` (nol) | Joriy qator boshiga. |
+| `^` | Joriy qatordagi birinchi bo‘sh bo‘lmagan (probel emas) belgiga. |
+| `$` | Joriy qator oxiriga. |
+| `w` | Keyingi so‘z yoki tinish belgisining boshiga. |
+| `W` | Keyingi so‘z boshiga, tinish belgilarini e’tiborsiz qoldirib. |
+| `b` | Oldingi so‘z yoki tinish belgisining boshiga. |
+| `B` | Oldingi so‘z boshiga, tinish belgilarini e’tiborsiz qoldirib. |
+| <Klavish k="Ctrl+F" /> yoki Page Down | Bir sahifa pastga. |
+| <Klavish k="Ctrl+B" /> yoki Page Up | Bir sahifa yuqoriga. |
+| `sonG` | Ko‘rsatilgan raqamli qatorga. Masalan, `1G` faylning birinchi qatoriga o‘tadi. |
+| `G` | Faylning oxirgi qatoriga. |
+
+Nega kursorni harakatlantirish uchun `h`, `j`, `k` va `l` tugmalari ishlatiladi? `vi` dastlab yozilganda hamma video terminallarda ham strelka tugmalari bo‘lmagan, tajribali mashinistlar esa barmoqlarini klaviaturadan uzmasdan, oddiy tugmalar yordamida kursorni harakatlantira olardi.
+
+<HayotiyMisol sarlavha="Barmoqlar “uyda”">
+  O‘n barmoq bilan yozishni o‘rganganlar biladi: o‘ng qo‘l barmoqlari doim J, K, L va ; tugmalari ustida turadi. `h j k l` aynan shu “uy qatori”da — kursorni siljitish uchun qo‘lni strelkalar yoki sichqonchaga cho‘zish shart emas. Bu soniyaning bir qismini tejaydi, lekin kuniga minglab harakatda bu sezilarli vaqt va qulaylik beradi.
+</HayotiyMisol>
+
+`vi` dagi ko‘plab buyruqlar oldiga, 12.1-jadvaldagi `G` buyrug‘i kabi, son qo‘yish mumkin. Buyruq oldiga son qo‘yib, buyruq necha marta bajarilishini belgilashimiz mumkin. Masalan, `5j` buyrug‘i kursorni besh qator pastga siljitadi.
+
+## Asosiy tahrirlash
+
+Tahrirlashning aksariyati bir nechta asosiy amallardan iborat: matn kiritish, matnni o‘chirish va matnni kesib-qo‘yish orqali ko‘chirish. `vi`, albatta, bu amallarning barchasini o‘ziga xos usulda qo‘llab-quvvatlaydi. `vi` cheklangan ko‘rinishdagi bekor qilish (undo) imkoniyatini ham beradi. Agar buyruq rejimida `u` tugmasini bossak, `vi` siz kiritgan oxirgi o‘zgarishni bekor qiladi. Bu asosiy tahrirlash buyruqlarini sinab ko‘rayotganimizda juda qo‘l keladi.
+
+### Matn qo‘shish
+
+`vi` da kiritish rejimiga o‘tishning bir necha usuli bor. Biz matn kiritish uchun `i` buyrug‘idan allaqachon foydalandik.
+
+Keling, bir lahzaga `foo.txt` faylimizga qaytaylik.
+
+```text
+The quick brown fox jumped over the lazy dog.
+```
+
+Agar bu gapning oxiriga matn qo‘shmoqchi bo‘lsak, `i` buyrug‘i buni qila olmasligini bilib olamiz, chunki kursorni qator oxiridan narida siljita olmaymiz. `vi` matnni oxiriga qo‘shish uchun mantiqan `a` (append — qo‘shish) deb nomlangan buyruqni taqdim etadi. Agar kursorni qator oxiriga olib borib `a` ni yozsak, kursor qator oxiridan o‘tadi va `vi` kiritish rejimiga kiradi. Bu bizga yana matn qo‘shish imkonini beradi.
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+```
+
+Kiritish rejimidan chiqish uchun <Klavish k="Esc" /> tugmasini bosishni unutmang.
+
+Biz deyarli har doim matnni qator oxiriga qo‘shmoqchi bo‘lganimiz uchun `vi` joriy qator oxiriga o‘tib, matn qo‘shishni boshlash uchun qisqa yo‘lni taklif qiladi. Bu `A` buyrug‘i. Keling, uni sinab ko‘rib, faylimizga yana bir necha qator qo‘shaylik.
+
+Avval `0` (nol) buyrug‘i yordamida kursorni qator boshiga olib boramiz. Endi `A` ni yozamiz va quyidagi matn qatorlarini qo‘shamiz:
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+```
+
+Yana kiritish rejimidan chiqish uchun <Klavish k="Esc" /> ni bosing.
+
+Ko‘rib turganimizdek, `A` buyrug‘i foydaliroq, chunki u kiritish rejimini boshlashdan oldin kursorni qator oxiriga olib boradi.
+
+### Qatorni ochish
+
+Matn kiritishning yana bir usuli — qatorni “ochish”. Bu ikki mavjud qator orasiga bo‘sh qator qo‘shadi va kiritish rejimiga o‘tadi. Uning 12.2-jadvalda ko‘rsatilgan ikki varianti bor.
+
+**12.2-jadval.** Qatorni ochish tugmalari
+
+| Buyruq | Qayerda qator ochadi |
+| --- | --- |
+| `o` | Joriy qatorning pastida |
+| `O` | Joriy qatorning tepasida |
+
+Buni quyidagicha namoyish qilishimiz mumkin: kursorni 3-qatorga qo‘ying va `o` ni yozing.
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+
+Line 4
+Line 5
+```
+
+Uchinchi qatorning pastida yangi qator ochildi va biz kiritish rejimiga o‘tdik. <Klavish k="Esc" /> tugmasini bosib, kiritish rejimidan chiqing. O‘zgarishimizni bekor qilish uchun `u` ni bosing.
+
+Kursor tepasida qator ochish uchun `O` ni yozing.
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+
+Line 3
+Line 4
+Line 5
+```
+
+<Klavish k="Esc" /> ni bosib kiritish rejimidan chiqing va `u` ni yozib, o‘zgarishimizni bekor qiling.
+
+### Matnni o‘chirish
+
+Kutganimizdek, `vi` matnni o‘chirishning turli usullarini taklif qiladi va ularning barchasi ikki tugmadan birini o‘z ichiga oladi. Birinchisi, `x` buyrug‘i kursor turgan joydagi belgini o‘chiradi. `x` oldidan nechta belgi o‘chirilishini ko‘rsatuvchi son qo‘yilishi mumkin. `d` buyrug‘i esa umumiyroq maqsadli. `x` kabi uning oldidan ham o‘chirish necha marta bajarilishini ko‘rsatuvchi son qo‘yilishi mumkin. Bundan tashqari, `d` dan keyin har doim o‘chiriladigan qism hajmini belgilaydigan harakat buyrug‘i keladi. 12.3-jadvalda ba’zi misollar keltirilgan.
+
+**12.3-jadval.** Matnni o‘chirish buyruqlari
+
+| Buyruq | Nimani o‘chiradi |
+| --- | --- |
+| `x` | Joriy belgini |
+| `3x` | Joriy belgini va undan keyingi ikki belgini |
+| `dd` | Joriy qatorni |
+| `5dd` | Joriy qatorni va undan keyingi to‘rt qatorni |
+| `dW` | Kursorning joriy o‘rnidan keyingi so‘z boshigacha |
+| `d$` | Kursorning joriy o‘rnidan joriy qator oxirigacha |
+| `d0` | Kursorning joriy o‘rnidan qator boshigacha |
+| `d^` | Kursorning joriy o‘rnidan qatordagi birinchi bo‘sh bo‘lmagan belgigacha |
+| `dG` | Joriy qatordan fayl oxirigacha |
+| `d20G` | Joriy qatordan faylning yigirmanchi qatorigacha |
+
+<Tarif atama="Operator va harakat" asl="operator + motion">
+  `vi` buyruqlarining “grammatikasi”: `d` (o‘chirish) yoki `y` (nusxalash) — fe’l (<Atama en="operator">operator</Atama>), undan keyingi harakat buyrug‘i (`W`, `$`, `0`, `G`…) — u qamrab oladigan masofa. Shuning uchun yangi buyruqlarni yodlash shart emas: harakatlarni bilsangiz, `d` va `y` bilan har qanday birikmani o‘zingiz tuza olasiz. Operator ikki marta yozilsa (`dd`, `yy`) — butun qator nazarda tutiladi.
+</Tarif>
+
+Kursorni matnimizning birinchi qatoridagi “It” so‘ziga qo‘ying. Gapning qolgan qismi o‘chib ketguncha `x` tugmasini qayta-qayta bosing. So‘ng o‘chirish bekor bo‘lguncha `u` tugmasini qayta-qayta bosing.
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Haqiqiy `vi` faqat bir darajali bekor qilishni qo‘llab-quvvatlaydi. `vim` esa ko‘p darajalini qo‘llab-quvvatlaydi.
+</Eslatma>
+
+Keling, o‘chirishni yana bir bor, bu safar `d` buyrug‘i yordamida sinab ko‘raylik. Yana kursorni “It” so‘ziga olib boring va so‘zni o‘chirish uchun `dW` ni yozing.
+
+```text
+The quick brown fox jumped over the lazy dog. was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+```
+
+Kursor o‘rnidan qator oxirigacha o‘chirish uchun `d$` ni yozing.
+
+```text
+The quick brown fox jumped over the lazy dog.
+Line 2
+Line 3
+Line 4
+Line 5
+```
+
+Joriy qatordan fayl oxirigacha o‘chirish uchun `dG` ni yozing.
+
+```text
+~
+~
+~
+~
+~
+```
+
+O‘chirishni bekor qilish uchun `u` ni uch marta yozing.
+
+### Matnni kesish, nusxalash va qo‘yish
+
+`d` buyrug‘i matnni nafaqat o‘chiradi, balki uni “kesadi” ham. Har safar `d` buyrug‘idan foydalanganimizda o‘chirilgan qism <Atama en="paste buffer">qo‘yish buferi</Atama>ga (buni almashuv buferi — clipboard deb tasavvur qiling) nusxalanadi va keyinchalik uni `p` buyrug‘i bilan chaqirib, bufer tarkibini kursordan oldin yoki keyin qo‘yishimiz mumkin.
+
+`y` buyrug‘i matnni “<Atama en="yank">tortib olish</Atama>” (nusxalash) uchun, `d` buyrug‘i matnni kesish uchun ishlatilgani kabi, deyarli xuddi shunday ishlatiladi. 12.4-jadvalda `y` buyrug‘ini turli harakat buyruqlari bilan birlashtirishga misollar keltirilgan.
+
+**12.4-jadval.** Nusxalash (yank) buyruqlari
+
+| Buyruq | Nimani nusxalaydi |
+| --- | --- |
+| `yy` | Joriy qatorni |
+| `5yy` | Joriy qatorni va undan keyingi to‘rt qatorni |
+| `yW` | Kursorning joriy o‘rnidan keyingi so‘z boshigacha |
+| `y$` | Kursorning joriy o‘rnidan joriy qator oxirigacha |
+| `y0` | Kursorning joriy o‘rnidan qator boshigacha |
+| `y^` | Kursorning joriy o‘rnidan qatordagi birinchi bo‘sh bo‘lmagan belgigacha |
+| `yG` | Joriy qatordan fayl oxirigacha |
+| `y20G` | Joriy qatordan faylning yigirmanchi qatorigacha |
+
+Keling, nusxalash va qo‘yishni sinab ko‘raylik. Kursorni matnning birinchi qatoriga qo‘ying va joriy qatorni nusxalash uchun `yy` ni yozing. So‘ng kursorni oxirgi qatorga olib boring (`G`) va qatorni joriy qatorning pastiga qo‘yish uchun `p` ni yozing.
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+The quick brown fox jumped over the lazy dog. It was cool.
+```
+
+Avvalgidek, `u` buyrug‘i o‘zgarishimizni bekor qiladi. Kursor hali ham faylning oxirgi qatorida turgan holda, matnni joriy qatorning tepasiga qo‘yish uchun `P` ni yozing.
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 5
+```
+
+12.4-jadvaldagi boshqa `y` buyruqlarini ham sinab ko‘ring va `p` hamda `P` buyruqlarining xatti-harakati bilan tanishing. Tugatgach, faylni asl holiga qaytaring.
+
+### Qatorlarni birlashtirish
+
+`vi` qator tushunchasiga nisbatan ancha qat’iy. Odatda kursorni qator oxiriga olib borib, uni pastdagi qator bilan birlashtirish uchun qator oxiri belgisini o‘chirib bo‘lmaydi. Shu sababli `vi` qatorlarni birlashtirish uchun maxsus buyruq — `J` ni taqdim etadi (uni kursorni harakatlantiradigan `j` bilan adashtirmang).
+
+Agar kursorni 3-qatorga qo‘yib, `J` buyrug‘ini yozsak, quyidagicha bo‘ladi:
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3 Line 4
+Line 5
+```
+
+<Rasm izoh="12.4-rasm. Asosiy tahrirlash mashqi: kitobdagi barcha qadamlarni simulyatorda takrorlang — bajarilgan topshiriqlar ✓ bilan belgilanadi. Xato qilsangiz, u bilan qaytaring">
+  <ViLab mashq="tahrir" />
+</Rasm>
+
+<Eslatma tur="maslahat">
+  Kitobda tilga olinmagan, lekin kundalik ishda juda foydali bir nechta buyruq: `.` (nuqta) — oxirgi o‘zgartirishni takrorlaydi (masalan, `dW` dan keyin har bir `.` yana bir so‘zni o‘chiradi); <Klavish k="Ctrl+R" /> — bekor qilinganni qaytaradi (redo; simulyatorda ham ishlaydi, lekin brauzer bu tugmani sahifani yangilash uchun ushlab qolishi mumkin — maydonga `<C-r>` yozing); `e` — so‘z oxiriga o‘tish; `cw` — so‘zni o‘chirib, darhol kiritish rejimiga o‘tish; `v` / `V` — belgilar / qatorlar bo‘yicha vizual belgilash, so‘ng `d` yoki `y`.
+</Eslatma>
+
+## Qidirish va almashtirish
+
+`vi` kursorni qidiruv natijalari asosida joylarga ko‘chira oladi. U buni bitta qatorda ham, butun fayl bo‘ylab ham qila oladi. Shuningdek, matnni foydalanuvchi tasdig‘i bilan yoki tasdiqsiz almashtira oladi.
+
+### Qator ichida qidirish
+
+`f` buyrug‘i qatorni qidiradi va kursorni ko‘rsatilgan belgining keyingi uchrashgan joyiga ko‘chiradi. Masalan, `fa` buyrug‘i kursorni joriy qatordagi “a” belgisining keyingi uchrashgan joyiga ko‘chiradi. Qator ichida belgini qidirgandan keyin qidiruvni nuqtali vergul (`;`) yozib takrorlash mumkin.
+
+### Butun fayl bo‘ylab qidirish
+
+Kursorni so‘z yoki iboraning keyingi uchrashgan joyiga ko‘chirish uchun `/` buyrug‘idan foydalaniladi. Bu avvalroq `less` dasturida o‘rganganimiz kabi ishlaydi. `/` buyrug‘ini yozganingizda ekranning pastida `/` paydo bo‘ladi. So‘ng qidiriladigan so‘z yoki iborani yozib, <Klavish k="Enter" /> ni bosing. Kursor qidiruv satri bo‘lgan keyingi joyga ko‘chadi. Qidiruvni avvalgi qidiruv satri bilan `n` buyrug‘i orqali takrorlash mumkin. Mana misol:
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+```
+
+Kursorni faylning birinchi qatoriga qo‘ying. Quyidagini yozing va <Klavish k="Enter" /> ni bosing:
+
+```text
+/Line
+```
+
+Kursor 2-qatorga ko‘chadi. Keyin `n` ni yozing — kursor 3-qatorga ko‘chadi. `n` buyrug‘ini takrorlash kursorni moslik qolmaguncha fayl bo‘ylab pastga ko‘chiraveradi. Hozircha qidiruv shablonlari sifatida faqat so‘z va iboralardan foydalangan bo‘lsak-da, `vi` murakkab matn shablonlarini ifodalashning kuchli usuli bo‘lgan <Atama en="regular expressions">muntazam ifodalar</Atama>dan foydalanishga ham imkon beradi. Muntazam ifodalarni 19-bobda to‘liq ko‘rib chiqamiz.
+
+### Global qidirish va almashtirish
+
+`vi` qatorlar oralig‘ida yoki butun fayl bo‘ylab qidirish va almashtirish amallarini (`vi` da bu <Atama en="substitution">almashtirish</Atama> deb ataladi) bajarish uchun ex buyrug‘idan foydalanadi. Butun faylda `Line` so‘zini `line` ga o‘zgartirish uchun quyidagi buyruqni kiritamiz:
+
+```text
+:%s/Line/line/g
+```
+
+Keling, bu buyruqni alohida qismlarga ajratib, har biri nima qilishini ko‘rib chiqaylik (12.5-jadvalga qarang).
+
+**12.5-jadval.** Global qidirish va almashtirish sintaksisiga misol
+
+| Qism | Ma’nosi |
+| --- | --- |
+| `:` | Ikki nuqta belgisi ex buyrug‘ini boshlaydi. |
+| `%` | Amal bajariladigan qatorlar oralig‘ini belgilaydi. `%` — birinchi qatordan oxirgi qatorgacha degan ma’noni bildiruvchi qisqa yozuv. Muqobil ravishda oraliq `1,5` (faylimiz besh qatorli bo‘lgani uchun) yoki “1-qatordan fayldagi oxirgi qatorgacha” degan ma’noni bildiruvchi `1,$` ko‘rinishida ham berilishi mumkin edi. Agar qatorlar oralig‘i ko‘rsatilmasa, amal faqat joriy qatorda bajariladi. |
+| `s` | Amalni belgilaydi. Bu holda — almashtirish (qidirish va almashtirish). |
+| `/Line/line/` | Qidiruv shablonini va almashtiriladigan matnni belgilaydi. |
+| `g` | “Global” degani, ya’ni qidirish va almashtirish qatordagi qidiruv satrining har bir uchrashgan joyida bajariladi. Agar ko‘rsatilmasa, har bir qatorda qidiruv satrining faqat birinchi uchrashgan joyi almashtiriladi. |
+
+<QatorTahlili
+  izoh="12.5-rasm. :%s/Line/line/g buyrug‘ining qismlari (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: ":", nom: "ex buyrug‘i", izoh: "Buyruq rejimida : bosilganda pastda buyruq satri ochiladi — bu ex qator muharririning buyrug‘i." },
+    { matn: "%", nom: "oraliq", izoh: "Barcha qatorlar (1,$ ning qisqa yozuvi). Boshqa misollar: 1,5 — 1–5-qatorlar, .,$ — joriy qatordan oxirigacha. Yozilmasa — faqat joriy qator." },
+    { matn: "s", nom: "amal", izoh: "substitute — almashtirish." },
+    { matn: "/Line", nom: "shablon", izoh: "Qidiriladigan matn yoki muntazam ifoda. Ajratuvchi sifatida / ishlatiladi." },
+    { matn: "/line/", nom: "almashtirish", izoh: "Topilgan matn o‘rniga qo‘yiladigan satr." },
+    { matn: "g", nom: "bayroqlar", izoh: "g — qatordagi barcha moslarni almashtirish; c — har birini tasdiqlash; ikkalasini birga yozish mumkin: gc." },
+  ]}
+/>
+
+Qidirish va almashtirish buyrug‘imiz bajarilgandan keyin faylimiz quyidagicha ko‘rinadi:
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+line 2
+line 3
+line 4
+line 5
+```
+
+Almashtirish buyrug‘ini foydalanuvchi tasdig‘i bilan ham ko‘rsatishimiz mumkin. Buning uchun buyruq oxiriga `c` qo‘shiladi. Mana misol:
+
+```text
+:%s/line/Line/gc
+```
+
+Bu buyruq faylimizni avvalgi ko‘rinishiga qaytaradi; biroq har bir almashtirishdan oldin `vi` to‘xtab, quyidagi xabar bilan almashtirishni tasdiqlashimizni so‘raydi:
+
+```text
+replace with Line (y/n/a/q/l/^E/^Y)?
+```
+
+Qavslar ichidagi har bir belgi 12.6-jadvalda tasvirlanganidek mumkin bo‘lgan tanlovdir.
+
+**12.6-jadval.** Almashtirishni tasdiqlash tugmalari
+
+| Tugma | Harakat |
+| --- | --- |
+| `y` | Almashtirishni bajaradi. |
+| `n` | Shablonning shu uchrashgan joyini o‘tkazib yuboradi. |
+| `a` | Almashtirishni shu va shablonning keyingi barcha uchrashgan joylarida bajaradi. |
+| `q` yoki <Klavish k="Esc" /> | Almashtirishni to‘xtatadi. |
+| `l` | Shu almashtirishni bajaradi, so‘ng to‘xtaydi. “Last” (oxirgi) so‘zining qisqartmasi. |
+| <Klavish k="Ctrl+E" />, <Klavish k="Ctrl+Y" /> | Mos ravishda pastga va yuqoriga aylantiradi. Taklif qilingan almashtirish kontekstini ko‘rish uchun foydali. |
+
+Agar `y` ni yozsangiz, almashtirish bajariladi. `n` esa `vi` ning shu uchrashgan joyni o‘tkazib yuborib, keyingisiga o‘tishiga sabab bo‘ladi.
+
+<Rasm izoh="12.6-rasm. Qidiruv va almashtirish mashqi: f va ;, /Line va n, :%s/…/…/g va c bayrog‘i bilan tasdiqlash (moslik sariq rang bilan belgilanadi)">
+  <ViLab mashq="qidiruv" />
+</Rasm>
+
+<Eslatma>
+  Zamonaviy vim’da qidiruv natijalari odatda yoritib ko‘rsatiladi (`:set hlsearch`), yoritishni olib tashlash — `:noh`. `?` — orqaga qidirish, `N` — `n` ning teskarisi, `*` — kursor ostidagi so‘zni qidirish. `:set ignorecase smartcase` qidiruvni katta-kichik harflarga befarq qiladi (agar shablonda katta harf bo‘lmasa). Neovim’da esa `:%s` natijasi yozish jarayonida jonli ko‘rsatiladi (`inccommand` parametri).
+</Eslatma>
+
+## Bir nechta faylni tahrirlash
+
+Ko‘pincha bir vaqtning o‘zida bir nechta faylni tahrirlash foydali bo‘ladi. Siz bir nechta faylga o‘zgarishlar kiritishingiz yoki bir fayldagi kontentni boshqasiga nusxalashingiz kerak bo‘lishi mumkin. `vi` bilan buyruqlar qatorida bir nechta faylni ko‘rsatib, ularni tahrirlash uchun ochishimiz mumkin.
+
+```text
+vi file1 file2 file3 ...
+```
+
+Keling, mavjud `vi` seansimizdan chiqib, tahrirlash uchun yangi fayl yarataylik. O‘zgartirilgan matnimizni saqlab `vi` dan chiqish uchun `:wq` ni yozing. Keyin uy katalogimizda tajriba o‘tkazish uchun qo‘shimcha fayl yaratamiz. Faylni `ls` buyrug‘ining natijasini yozib olish orqali yaratamiz.
+
+<Terminal session={`
+$ ls -l /usr/bin > ls-output.txt
+`} />
+
+Keling, eski faylimiz va yangisini `vi` bilan tahrirlaylik.
+
+<Terminal session={`
+$ vi foo.txt ls-output.txt
+`} />
+
+`vi` ishga tushadi va ekranda birinchi faylni ko‘ramiz.
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+```
+
+### Fayllar orasida o‘tish
+
+Bir fayldan keyingisiga o‘tish uchun quyidagi ex buyrug‘idan foydalaning:
+
+```text
+:bn
+```
+
+Oldingi faylga qaytish uchun quyidagidan foydalaning:
+
+```text
+:bp
+```
+
+Bir fayldan boshqasiga o‘ta olsak-da, `vi` joriy faylda saqlanmagan o‘zgarishlar bo‘lsa, fayl almashtirishga yo‘l qo‘ymaydigan qoidani qo‘llaydi. `vi` ni faylni almashtirishga va o‘zgarishlaringizdan voz kechishga majburlash uchun buyruqqa undov belgisini (`!`) qo‘shing.
+
+Yuqorida tasvirlangan almashtirish usulidan tashqari, `vim` (va `vi` ning ba’zi versiyalari) bir nechta fayl bilan ishlashni osonlashtiradigan ba’zi ex buyruqlarini taqdim etadi. Tahrirlanayotgan fayllar ro‘yxatini `:buffers` buyrug‘i bilan ko‘rishimiz mumkin. Bunda ekranning pastida fayllar ro‘yxati chiqadi.
+
+```text
+:buffers
+  1 %a   "foo.txt"                      line 1
+  2      "ls-output.txt"                line 0
+Press ENTER or type command to continue
+```
+
+<Tarif atama="Bufer" asl="buffer">
+  vim xotirasida ochilgan fayl nusxasi. Siz diskdagi faylni emas, aynan buferni tahrirlaysiz; `:w` bufer tarkibini diskka yozadi. `:buffers` ro‘yxatidagi `%` — joriy bufer, `#` — oldingi (alternativ) bufer, `a` — ekranda faol, `+` — saqlanmagan o‘zgarishlar bor.
+</Tarif>
+
+Boshqa buferga (faylga) o‘tish uchun `:buffer` va undan keyin tahrirlamoqchi bo‘lgan bufer raqamini yozing. Masalan, `foo.txt` faylini saqlovchi 1-buferdan `ls-output.txt` faylini saqlovchi 2-buferga o‘tish uchun quyidagini yozamiz:
+
+```text
+:buffer 2
+```
+
+Endi ekranda ikkinchi fayl ko‘rsatiladi. Buferlarni almashtirishning yana bir usuli — yuqorida tilga olingan `:bn` (“buffer next” — keyingi bufer) va `:bp` (“buffer previous” — oldingi bufer) buyruqlaridan foydalanish.
+
+### Tahrirlash uchun qo‘shimcha fayllarni ochish
+
+Joriy tahrirlash seansimizga fayllar qo‘shish ham mumkin. `:e` ex buyrug‘i (“edit” — tahrirlash so‘zining qisqartmasi) va undan keyin fayl nomi qo‘shimcha faylni ochadi. Keling, joriy tahrirlash seansimizni tugatib, buyruqlar qatoriga qaytaylik.
+
+`vi` ni yana faqat bitta fayl bilan ishga tushiring.
+
+<Terminal session={`
+$ vi foo.txt
+`} />
+
+Ikkinchi faylimizni qo‘shish uchun quyidagini kiriting:
+
+```text
+:e ls-output.txt
+```
+
+U ekranda paydo bo‘lishi kerak. Birinchi fayl hali ham mavjud, buni tekshirishimiz mumkin.
+
+```text
+:buffers
+  1 #    "foo.txt"                      line 1
+  2 %a   "ls-output.txt"                line 0
+Press ENTER or type command to continue
+```
+
+### Bir fayldagi kontentni boshqasiga nusxalash
+
+Ko‘pincha bir nechta faylni tahrirlayotganda bir fayl qismini tahrirlayotgan boshqa faylimizga nusxalashni istaymiz. Buni avval ishlatgan odatiy nusxalash va qo‘yish buyruqlari yordamida osongina qilish mumkin. Buni quyidagicha namoyish qilishimiz mumkin. Avval, ikki faylimizdan foydalanib, quyidagini kiritib 1-buferga (`foo.txt`) o‘ting:
+
+```text
+:buffer 1
+```
+
+Bu buyruq bizga quyidagini berishi kerak:
+
+```text
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+```
+
+So‘ng kursorni birinchi qatorga olib boring va qatorni nusxalash (yank) uchun `yy` ni yozing.
+
+Quyidagini kiritib, ikkinchi buferga o‘ting:
+
+```text
+:buffer 2
+```
+
+Endi ekranda quyidagiga o‘xshash fayllar ro‘yxati bo‘ladi (bu yerda faqat bir qismi ko‘rsatilgan):
+
+```text
+total 343700
+-rwxr-xr-x 1 root root        31316 2017-12-05 08:58 [
+-rwxr-xr-x 1 root root         8240 2017-12-09 13:39 411toppm
+-rwxr-xr-x 1 root root       111276 2018-01-31 13:36 a2p
+-rwxr-xr-x 1 root root        25368 2017-10-06 20:16 a52dec
+-rwxr-xr-x 1 root root        11532 2017-05-04 17:43 aafire
+-rwxr-xr-x 1 root root         7292 2017-05-04 17:43 aainfo
+```
+
+Kursorni birinchi qatorga olib boring va `p` buyrug‘ini yozib, oldingi fayldan nusxalagan qatorimizni qo‘ying.
+
+```text
+total 343700
+The quick brown fox jumped over the lazy dog. It was cool.
+-rwxr-xr-x 1 root root        31316 2017-12-05 08:58 [
+-rwxr-xr-x 1 root root         8240 2017-12-09 13:39 411toppm
+-rwxr-xr-x 1 root root       111276 2018-01-31 13:36 a2p
+-rwxr-xr-x 1 root root        25368 2017-10-06 20:16 a52dec
+-rwxr-xr-x 1 root root        11532 2017-05-04 17:43 aafire
+-rwxr-xr-x 1 root root         7292 2017-05-04 17:43 aainfo
+```
+
+### Butun faylni boshqasiga qo‘shish
+
+Butun faylni tahrirlayotgan faylimizga qo‘shish ham mumkin. Buni amalda ko‘rish uchun `vi` seansimizni tugatib, faqat bitta fayl bilan yangisini boshlaylik.
+
+<Terminal session={`
+$ vi ls-output.txt
+`} />
+
+Fayllar ro‘yxatimizni yana ko‘ramiz.
+
+```text
+total 343700
+-rwxr-xr-x 1 root root        31316 2017-12-05 08:58 [
+-rwxr-xr-x 1 root root         8240 2017-12-09 13:39 411toppm
+-rwxr-xr-x 1 root root       111276 2018-01-31 13:36 a2p
+-rwxr-xr-x 1 root root        25368 2017-10-06 20:16 a52dec
+-rwxr-xr-x 1 root root        11532 2017-05-04 17:43 aafire
+-rwxr-xr-x 1 root root         7292 2017-05-04 17:43 aainfo
+```
+
+Kursorni uchinchi qatorga olib boring va quyidagi ex buyrug‘ini kiriting:
+
+```text
+:r foo.txt
+```
+
+`:r` buyrug‘i (“read” — o‘qish so‘zining qisqartmasi) ko‘rsatilgan faylni kursor o‘rnining pastiga qo‘shadi. Endi ekranimiz quyidagicha ko‘rinishi kerak:
+
+```text
+total 343700
+-rwxr-xr-x 1 root root        31316 2017-12-05 08:58 [
+-rwxr-xr-x 1 root root         8240 2017-12-09 13:39 411toppm
+The quick brown fox jumped over the lazy dog. It was cool.
+Line 2
+Line 3
+Line 4
+Line 5
+-rwxr-xr-x 1 root root       111276 2018-01-31 13:36 a2p
+-rwxr-xr-x 1 root root        25368 2017-10-06 20:16 a52dec
+-rwxr-xr-x 1 root root        11532 2017-05-04 17:43 aafire
+-rwxr-xr-x 1 root root         7292 2017-05-04 17:43 aainfo
+```
+
+<Rasm izoh="12.7-rasm. Bir nechta fayl: vi foo.txt ls-output.txt seansi — :buffers, :bn/:bp, :buffer N, buferlar orasida yy/p, :r va :e bilan ishlang (yuqoridagi yorliqlar ochiq buferlarni ko‘rsatadi)">
+  <ViLab mashq="fayllar" />
+</Rasm>
+
+<Eslatma>
+  `:ls` — `:buffers` ning qisqa sinonimi; `:b nom` bufer nomining bir qismi bilan ham o‘tadi (`:b ls` + <Klavish k="Tab" />). Saqlanmagan buferdan `!` siz o‘tishga ruxsat berish uchun `:set hidden` yoziladi (Neovim’da sukut bo‘yicha yoqilgan). Ekranni bo‘lib, ikki faylni yonma-yon ko‘rish ham mumkin: `:split fayl` / `:vsplit fayl`, oynalar orasida o‘tish — <Klavish k="Ctrl+W" /> keyin `w`.
+</Eslatma>
+
+## Ishimizni saqlash
+
+`vi` dagi boshqa hamma narsa kabi, tahrirlangan fayllarni saqlashning ham bir necha usuli bor. Biz `:w` ex buyrug‘ini allaqachon ko‘rib chiqdik, lekin foydali bo‘lishi mumkin bo‘lgan boshqalari ham bor.
+
+Buyruq rejimida `ZZ` yozilsa, joriy fayl saqlanadi va `vi` dan chiqiladi. Xuddi shunday, `:wq` ex buyrug‘i `:w` va `:q` buyruqlarini birlashtirib, faylni ham saqlaydi, ham chiqadi.
+
+`:w` buyrug‘i ixtiyoriy fayl nomini ham olishi mumkin. Bu “Boshqacha saqlash” (Save As) kabi ishlaydi. Masalan, agar `foo.txt` ni tahrirlayotgan bo‘lsak va uning `foo1.txt` deb nomlangan muqobil versiyasini saqlamoqchi bo‘lsak, quyidagini kiritamiz:
+
+```text
+:w foo1.txt
+```
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Bu buyruq faylni yangi nom bilan saqlasa-da, siz tahrirlayotgan fayl nomini o‘zgartirmaydi. Tahrirlashni davom ettirsangiz, `foo1.txt` ni emas, hali ham `foo.txt` ni tahrirlayotgan bo‘lasiz.
+</Eslatma>
+
+<Eslatma>
+  `:x` ham `:wq` kabi ishlaydi, lekin faylni faqat o‘zgarish bo‘lsa yozadi (fayl vaqt belgisi bekorga yangilanmaydi). `ZQ` — `:q!` ning qisqa shakli. Root huquqi talab qiladigan faylni oddiy foydalanuvchi sifatida ochib qo‘ygan bo‘lsangiz: `:w !sudo tee %`; lekin to‘g‘ri yo‘l — tizim fayllarini boshidanoq `sudoedit /etc/fayl` bilan tahrirlash. Ko‘pgina buyruqlar (`git commit`, `crontab -e`, `visudo`) muharrirni `EDITOR` o‘zgaruvchisidan oladi — 11-bobda ko‘rganimizdek, uni `.bashrc` da `export EDITOR=vim` qilib belgilash mumkin.
+</Eslatma>
+
+## Xulosa
+
+Shu asosiy ko‘nikmalar to‘plami bilan biz endi odatiy Linux tizimini yuritish uchun zarur bo‘lgan matn tahrirlash ishlarining aksariyatini bajara olamiz. `vim` dan muntazam foydalanishni o‘rganish uzoq muddatda o‘zini oqlaydi. `vi` uslubidagi muharrirlar Unix madaniyatiga shu qadar chuqur singib ketganki, biz uning dizaynidan ta’sirlangan ko‘plab boshqa dasturlarni ko‘ramiz. `less` bu ta’sirning yaxshi namunasidir.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `vi fayl`, `vi f1 f2` | vi ni fayl(lar) bilan ishga tushirish |
+| `:q`, `:q!` | Chiqish / o‘zgarishlarni saqlamay chiqish |
+| `i`, `a`, `A`, `o`, `O` | Kiritish rejimiga o‘tish (kursor oldi, keyini, qator oxiri, pastda/tepada yangi qator) |
+| <Klavish k="Esc" /> | Buyruq rejimiga qaytish |
+| `:w`, `:w fayl`, `:wq`, `ZZ` | Saqlash / boshqa nom bilan saqlash / saqlab chiqish |
+| `h j k l`, `0 ^ $`, `w W b B`, `G`, `sonG` | Kursorni harakatlantirish |
+| `x`, `dd`, `dW`, `d$`, `d0`, `dG` | O‘chirish (kesish) |
+| `yy`, `yW`, `y$`, `p`, `P` | Nusxalash va qo‘yish |
+| `J`, `u` | Qatorlarni birlashtirish / bekor qilish |
+| `fx`, `;`, `/matn`, `n` | Qator ichida va butun faylda qidirish |
+| `:%s/eski/yangi/g`, `…/gc` | Almashtirish (tasdiq bilan) |
+| `:buffers`, `:buffer N`, `:bn`, `:bp` | Buferlar ro‘yxati va ular orasida o‘tish |
+| `:e fayl`, `:r fayl` | Qo‘shimcha faylni ochish / faylni joriy faylga qo‘shish |
+
+### O‘zingizni tekshiring
+
+<Savol s="vi da adashib qoldingiz: ekranda nima bo‘layotganini tushunmayapsiz va fayldagi o‘zgarishlar kerak emas. Qanday qilib chiqasiz?">
+  <Klavish k="Esc" /> ni bir-ikki marta bosib buyruq rejimiga qaytasiz, so‘ng `:q!` va <Klavish k="Enter" />. `!` o‘zgarishlar saqlanmaganiga qaramay chiqishga majburlaydi.
+</Savol>
+
+<Savol s="i va a buyruqlarining farqi nimada? A chi?">
+  `i` matnni kursor turgan belgidan oldin, `a` esa undan keyin kiritadi (shuning uchun qator oxiriga faqat `a` bilan qo‘shish mumkin). `A` avval kursorni qator oxiriga olib boradi, so‘ng kiritish rejimiga o‘tadi.
+</Savol>
+
+<Savol s="5dd, d$ va dG buyruqlari nimalarni o‘chiradi?">
+  `5dd` — joriy qator va undan keyingi to‘rt qatorni (jami 5 qator); `d$` — kursordan joriy qator oxirigacha; `dG` — joriy qatordan fayl oxirigacha. Har biri `d` operatori va harakat buyrug‘ining birikmasi.
+</Savol>
+
+<Savol s="Fayldagi barcha “cat” so‘zlarini “dog” ga, lekin har birini oldindan ko‘rib tasdiqlagan holda almashtirish uchun qanday buyruq yozasiz?">
+  `:%s/cat/dog/gc` — `%` barcha qatorlar, `g` qatordagi barcha uchrashuvlar, `c` har biri uchun tasdiq so‘rash (`y` — almashtirish, `n` — o‘tkazib yuborish, `a` — qolganlarini ham, `q` — to‘xtatish).
+</Savol>
+
+<Savol s="foo.txt ni tahrirlayotib :w foo1.txt buyrug‘ini bajardingiz va tahrirlashni davom ettirdingiz. Endi :w desangiz, qaysi faylga yoziladi?">
+  `foo.txt` ga. `:w foo1.txt` faqat joriy holatning nusxasini yangi nom bilan saqlaydi, tahrirlanayotgan bufer nomini o‘zgartirmaydi.
+</Savol>
