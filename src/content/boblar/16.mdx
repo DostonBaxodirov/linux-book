@@ -1,0 +1,590 @@
+import NetPathLab from "@/components/animations/NetPathLab";
+import SshLab from "@/components/animations/SshLab";
+
+Tarmoq haqida gap ketganda Linux bilan qilib bo‘lmaydigan narsa, ehtimol, yo‘q. Linux har xil tarmoq tizimlari va qurilmalarini qurish uchun ishlatiladi: <Atama en="firewall">tarmoqlararo ekranlar (firewall)</Atama>, <Atama en="router">marshrutizatorlar (router)</Atama>, nom serverlari, tarmoqqa ulangan xotira (NAS) qutilari va hokazo, va hokazo.
+
+Tarmoq mavzusi qanchalik keng bo‘lsa, uni sozlash va boshqarish uchun ishlatiladigan buyruqlar soni ham shunchalik ko‘p. Biz e’tiborimizni eng ko‘p ishlatiladigan bir nechtasiga qaratamiz. Ko‘rib chiqish uchun tanlangan buyruqlar orasida tarmoqlarni kuzatish uchun ishlatiladiganlari va fayllarni uzatish uchun ishlatiladiganlari bor. Bundan tashqari, masofaviy tizimga kirish uchun ishlatiladigan `ssh` dasturini o‘rganamiz. Bu bobda quyidagi buyruqlar ko‘rib chiqiladi:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `ping` | Tarmoqdagi hostlarga ICMP ECHO_REQUEST yuboradi |
+| `traceroute` | Paketlarning tarmoq hostigacha bosib o‘tgan yo‘lini chiqaradi |
+| `ip` | Marshrutlash, qurilmalar, siyosatga asoslangan marshrutlash va tunnellarni ko‘rsatadi va boshqaradi |
+| `netstat` | Tarmoq ulanishlari, marshrutlash jadvallari, interfeys statistikasi, maskarad ulanishlari va multicast a’zoliklarini chiqaradi |
+| `ftp` | Internet orqali fayl uzatish dasturi |
+| `wget` | Interaktiv bo‘lmagan tarmoq yuklab oluvchisi |
+| `ssh` | OpenSSH SSH mijozi (masofaviy tizimga kirish dasturi) |
+
+Tarmoq bo‘yicha ozgina boshlang‘ich bilimingiz bor deb faraz qilamiz. Internet asrida kompyuterdan foydalanadigan har bir kishi tarmoq tushunchalari haqida asosiy tasavvurga ega bo‘lishi kerak. Ushbu bobdan to‘liq foydalanish uchun quyidagi atamalar bilan tanish bo‘lishimiz kerak:
+
+- Internet Protocol (IP) manzili;
+- host va domen nomi;
+- Uniform Resource Identifier (URI — resursning yagona identifikatori).
+
+<Tarif atama="IP manzil, host va domen nomi" asl="IP address / host name / domain name">
+  IP manzil — tarmoqdagi har bir qurilmaning raqamli manzili, masalan `192.168.1.14` (IPv4: 0–255 oralig‘idagi to‘rtta son) yoki `fe80::ae22:bff:fe52:cf84` (IPv6). Host — tarmoqqa ulangan istalgan kompyuter yoki qurilma. Odamlar raqamlarni eslab qolishi qiyin bo‘lgani uchun hostlarga nom beriladi: `linuxcommand.org` — domen nomi, uni IP manzilga DNS (Domain Name System — domen nomlari tizimi) aylantiradi. `192.168.x.x`, `10.x.x.x` kabi manzillar faqat lokal tarmoq ichida ishlatiladi.
+</Tarif>
+
+<Tarif atama="URI" asl="Uniform Resource Identifier">
+  Resursning to‘liq manzili: protokol, host va yo‘ldan iborat satr. Masalan, `http://linuxcommand.org/index.php` da `http` — protokol, `linuxcommand.org` — host, `/index.php` — server ichidagi yo‘l. Xuddi shu shaklda `ftp://`, `sftp://` va `ssh://` URI’lari ham bo‘ladi. Brauzer manzil satriga yoziladigan “URL” — URI’ning eng keng tarqalgan turi.
+</Tarif>
+
+<Eslatma>
+  **Muallif eslatmasi.** Biz ko‘rib chiqadigan ba’zi buyruqlar (distributivingizga qarab) distributiv repozitoriylaridan qo‘shimcha paketlar o‘rnatishni talab qilishi mumkin, ba’zilari esa bajarish uchun superfoydalanuvchi huquqlarini talab qilishi mumkin.
+</Eslatma>
+
+## Tarmoqni tekshirish va kuzatish
+
+Hatto tizim ma’muri bo‘lmasangiz ham, tarmoqning unumdorligi va ishlashini tekshirish ko‘pincha foydali bo‘ladi.
+
+### ping
+
+Eng oddiy tarmoq buyrug‘i — `ping`. `ping` buyrug‘i ko‘rsatilgan hostga <Atama en="ICMP ECHO_REQUEST">ICMP ECHO_REQUEST</Atama> deb ataladigan maxsus tarmoq paketini yuboradi. Bu paketni qabul qilgan ko‘pgina tarmoq qurilmalari unga javob qaytaradi va shu tariqa tarmoq ulanishini tekshirish mumkin bo‘ladi.
+
+<Eslatma>
+  **Muallif eslatmasi.** Ko‘pgina tarmoq qurilmalarini (jumladan, Linux hostlarini) bu paketlarni e’tiborsiz qoldiradigan qilib sozlash mumkin. Bu odatda xavfsizlik maqsadida, hostni potensial hujumchidan qisman yashirish uchun qilinadi. Tarmoqlararo ekranlarni ICMP trafigini bloklaydigan qilib sozlash ham keng tarqalgan.
+</Eslatma>
+
+Masalan, `linuxcommand.org` ga (sevimli saytlarimizdan biri) yeta olishimizni tekshirish uchun `ping` dan quyidagicha foydalanishimiz mumkin:
+
+<Terminal yakuniy={false} session={`
+$ ping linuxcommand.org
+`} />
+
+Ishga tushgach, `ping` uzib qo‘yilmaguncha ma’lum oraliqda (sukut bo‘yicha bir soniya) paketlar yuborishda davom etadi.
+
+<Terminal session={`
+$ ping linuxcommand.org
+PING linuxcommand.org (66.35.250.210) 56(84) bytes of data.
+64 bytes from vhost.sourceforge.net (66.35.250.210): icmp_seq=1 ttl=43 time=107 ms
+64 bytes from vhost.sourceforge.net (66.35.250.210): icmp_seq=2 ttl=43 time=108 ms
+64 bytes from vhost.sourceforge.net (66.35.250.210): icmp_seq=3 ttl=43 time=106 ms
+64 bytes from vhost.sourceforge.net (66.35.250.210): icmp_seq=4 ttl=43 time=106 ms
+64 bytes from vhost.sourceforge.net (66.35.250.210): icmp_seq=5 ttl=43 time=105 ms
+64 bytes from vhost.sourceforge.net (66.35.250.210): icmp_seq=6 ttl=43 time=107 ms
+
+--- linuxcommand.org ping statistics ---
+6 packets transmitted, 6 received, 0% packet loss, time 6010ms
+rtt min/avg/max/mdev = 105.647/107.052/108.118/0.824 ms
+`} />
+
+<Klavish k="Ctrl+C" /> bosilib uzilgandan keyin (bu misolda oltinchi paketdan so‘ng) `ping` unumdorlik statistikasini chiqaradi. To‘g‘ri ishlayotgan tarmoqda paket yo‘qotish 0 foiz bo‘ladi. Muvaffaqiyatli “ping” tarmoq elementlari (tarmoq kartalari, kabellar, marshrutlash va shlyuzlar) umuman olganda yaxshi ishlayotganini ko‘rsatadi.
+
+<QatorTahlili
+  izoh="16.1-rasm. ping javobi qatorining tuzilishi (qismlar ustiga bosing)"
+  prompt=""
+  qismlar={[
+    { matn: "64 bytes", nom: "hajm", izoh: "Qaytgan javob paketining hajmi: 56 bayt ma’lumot + 8 bayt ICMP sarlavhasi." },
+    { matn: "from vhost.sourceforge.net (66.35.250.210):", nom: "kimdan", izoh: "Javob bergan host nomi va IP manzili. linuxcommand.org aslida shu serverda joylashgan." },
+    { matn: "icmp_seq=1", nom: "tartib raqami", izoh: "Paketning tartib raqami. Raqamlar orasida bo‘shliq bo‘lsa (1, 2, 4…) — o‘sha paket yo‘qolgan." },
+    { matn: "ttl=43", nom: "TTL", izoh: "Time To Live: javob paketida qolgan “umr”. Har bir marshrutizator uni 1 ga kamaytiradi; boshlang‘ich qiymat (odatda 64) dan qancha hop o‘tganini taxmin qilish mumkin." },
+    { matn: "time=107 ms", nom: "borib-kelish vaqti", izoh: "Round-trip time (RTT): paketning u yerga borib, qaytib kelishi uchun ketgan vaqt." },
+  ]}
+/>
+
+<HayotiyMisol sarlavha="Tog‘da “ey!” deb baqirish">
+  `ping` — tog‘ga qarab “ey!” deb baqirib, aks-sadoni kutishga o‘xshaydi. Aks-sado qaytdi — demak, oradagi yo‘l ochiq, qancha vaqtda qaytganidan esa masofani taxmin qilasiz. Aks-sado qaytmasa, ikki sabab bo‘lishi mumkin: yo yo‘l to‘silgan, yo narigi tomondagi qoya tovushni “yutib” yuboradi (ICMP’ni bloklaydigan firewall). Shuning uchun javob kelmasligi har doim ham “host ishlamayapti” degani emas.
+</HayotiyMisol>
+
+### traceroute
+
+`traceroute` dasturi (ba’zi tizimlarda uning o‘rniga shunga o‘xshash `tracepath` dasturi ishlatiladi) tarmoq trafigi lokal tizimdan ko‘rsatilgan hostgacha yetib borishi uchun bosib o‘tadigan barcha <Atama en="hops">“hop”lar</Atama>ni (oraliq bosqichlarni) sanab beradi. Masalan, `slashdot.org` ga yetib borish uchun qaysi yo‘ldan o‘tilishini ko‘rish uchun quyidagini bajaramiz:
+
+<Terminal yakuniy={false} session={`
+$ traceroute slashdot.org
+`} />
+
+Natija quyidagicha ko‘rinadi:
+
+```text
+traceroute to slashdot.org (216.34.181.45), 30 hops max, 40 byte packets
+ 1 ipcop.localdomain (192.168.1.1) 1.066 ms 1.366 ms 1.720 ms
+ 2 * * *
+ 3 ge-4-13-ur01.rockville.md.bad.comcast.net (68.87.130.9) 14.622 ms 14.885 ms 15.169 ms
+ 4 po-30-ur02.rockville.md.bad.comcast.net (68.87.129.154) 17.634 ms 17.626 ms 17.899 ms
+ 5 po-60-ur03.rockville.md.bad.comcast.net (68.87.129.158) 15.992 ms 15.983 ms 16.256 ms
+ 6 po-30-ar01.howardcounty.md.bad.comcast.net (68.87.136.5) 22.835 ms 14.233 ms 14.405 ms
+ 7 po-10-ar02.whitemarsh.md.bad.comcast.net (68.87.129.34) 16.154 ms 13.600 ms 18.867 ms
+ 8 te-0-3-0-1-cr01.philadelphia.pa.ibone.comcast.net (68.86.90.77) 21.951 ms 21.073 ms 21.557 ms
+ 9 pos-0-8-0-0-cr01.newyork.ny.ibone.comcast.net (68.86.85.10) 22.917 ms 21.884 ms 22.126 ms
+10 204.70.144.1 (204.70.144.1) 43.110 ms 21.248 ms 21.264 ms
+11 cr1-pos-0-7-3-1.newyork.savvis.net (204.70.195.93) 21.857 ms cr2-pos-0-0-3-1.newyork.savvis.net (204.70.204.238) 19.556 ms cr1-pos-0-7-3-1.newyork.savvis.net (204.70.195.93) 19.634 ms
+12 cr2-pos-0-7-3-0.chicago.savvis.net (204.70.192.109) 41.586 ms 42.843 ms cr2-tengig-0-0-2-0.chicago.savvis.net (204.70.196.242) 43.115 ms
+13 hr2-tengigabitethernet-12-1.elkgrovech3.savvis.net (204.70.195.122) 44.215 ms 41.833 ms 45.658 ms
+14 csr1-ve241.elkgrovech3.savvis.net (216.64.194.42) 46.840 ms 43.372 ms 47.041 ms
+15 64.27.160.194 (64.27.160.194) 56.137 ms 55.887 ms 52.810 ms
+16 slashdot.org (216.34.181.45) 42.727 ms 42.016 ms 41.437 ms
+```
+
+Natijada sinov tizimimizdan `slashdot.org` ga ulanish uchun 16 ta marshrutizatordan o‘tish kerakligini ko‘ramiz. O‘zini tanitadigan ma’lumot bergan marshrutizatorlar uchun ularning host nomlari, IP manzillari va unumdorlik ma’lumotlarini ko‘ramiz; unumdorlik ma’lumotlari lokal tizimdan marshrutizatorgacha borib-kelish vaqtining uchta namunasini o‘z ichiga oladi. O‘zini tanitadigan ma’lumot bermaydigan marshrutizatorlar uchun (marshrutizator sozlamasi, tarmoq tirbandligi, tarmoqlararo ekranlar va hokazo sababli) 2-hop qatoridagi kabi yulduzchalarni ko‘ramiz. Marshrutlash ma’lumotlari bloklangan hollarda `traceroute` buyrug‘iga `-T` yoki `-I` parametrini qo‘shib, ba’zan bu muammoni yengib o‘tishimiz mumkin.
+
+<Tarif atama="TTL va traceroute qanday ishlaydi" asl="Time To Live">
+  Har bir IP paketida TTL (“yashash vaqti”) degan hisoblagich bor: har bir marshrutizator uni 1 ga kamaytiradi, 0 ga tushganda paketni tashlab yuboradi va jo‘natuvchiga “ICMP Time exceeded” xabarini qaytaradi. Bu paketlar tarmoqda abadiy aylanib qolmasligi uchun o‘ylab topilgan. `traceroute` bundan ayyorona foydalanadi: avval TTL=1 bilan paket yuboradi (birinchi marshrutizator javob beradi), keyin TTL=2 (ikkinchisi javob beradi) va hokazo — manzilga yetguncha. Har bir hop uchun uchtadan paket yuboriladi, shuning uchun qatorda uchta vaqt bor.
+</Tarif>
+
+<Rasm izoh="16.2-rasm. ping va traceroute laboratoriyasi: paketlar marshrutizatorlar orqali qanday yurishini kuzating. traceroute’da TTL har hopda kamayadi; 2-hopni “jim” qilib, * * * qayerdan kelishini, serverda ICMP’ni bloklab, ping 100% yo‘qotish ko‘rsatishini sinang">
+  <NetPathLab />
+</Rasm>
+
+<Eslatma>
+  Ba’zi distributivlarda `traceroute` sukut bo‘yicha o‘rnatilmagan (`sudo apt install traceroute`); `tracepath` esa odatda bor va superfoydalanuvchi huquqini talab qilmaydi. `ping` ham, `traceroute` ham yaxshi birlashmasi — `mtr`: u marshrutni doimiy yangilanadigan jadval ko‘rinishida, har bir hop uchun yo‘qotish foizi bilan ko‘rsatadi. `ping -c 4 host` — 4 ta paketdan keyin o‘zi to‘xtaydi (Ctrl-C shart emas); skriptlarda aynan shunday ishlatiladi.
+</Eslatma>
+
+### ip
+
+`ip` dasturi — zamonaviy Linux yadrolarida mavjud bo‘lgan tarmoq imkoniyatlarining to‘liq to‘plamidan foydalanadigan ko‘p maqsadli tarmoqni sozlash vositasi. U avvalgi va hozir eskirgan (deprecated) `ifconfig` dasturining o‘rnini bosadi. `ip` yordamida tizimning <Atama en="network interfaces">tarmoq interfeyslari</Atama> va <Atama en="routing table">marshrutlash jadvali</Atama>ni tekshirishimiz mumkin.
+
+<Terminal session={`
+$ ip a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    link/ether ac:22:0b:52:cf:84 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.1.14/24 brd 192.168.1.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::ae22:bff:fe52:cf84/64 scope link
+       valid_lft forever preferred_lft forever
+`} />
+
+Yuqoridagi misolda sinov tizimimizda ikkita tarmoq interfeysi borligini ko‘ramiz. Birinchisi `lo` deb ataladi — bu <Atama en="loopback interface">loopback interfeysi</Atama>, tizim “o‘zi bilan gaplashish” uchun ishlatadigan virtual interfeys. Ikkinchisi `eth0` deb ataladi — bu Ethernet interfeysi.
+
+Oddiy tarmoq diagnostikasini o‘tkazayotganda e’tibor berish kerak bo‘lgan muhim narsalar: har bir interfeysning birinchi qatorida tarmoq interfeysi yoqilganini bildiruvchi `UP` so‘zining borligi va uchinchi qatordagi `inet` maydonida yaroqli IP manzilning mavjudligi. <Atama en="DHCP">DHCP</Atama> (Dynamic Host Configuration Protocol — xostni dinamik sozlash protokoli) ishlatadigan tizimlarda bu maydondagi yaroqli IP manzil DHCP ishlayotganini tasdiqlaydi.
+
+<QatorTahlili
+  izoh="16.3-rasm. ip a natijasidagi inet qatori (qismlar ustiga bosing)"
+  prompt=""
+  qismlar={[
+    { matn: "inet", nom: "protokol", izoh: "IPv4 manzil (inet6 — IPv6)." },
+    { matn: "192.168.1.14", nom: "IP manzil", izoh: "Shu interfeysga berilgan manzil. DHCP tizimida bu manzil borligi — DHCP ishlayotganining belgisi." },
+    { matn: "/24", nom: "tarmoq niqobi (prefiks)", izoh: "Manzilning birinchi 24 biti tarmoqni bildiradi: 192.168.1.0 – 192.168.1.255 bitta lokal tarmoq. Eski yozuvda — 255.255.255.0." },
+    { matn: "brd 192.168.1.255", nom: "broadcast", izoh: "Tarmoqdagi barcha hostlarga birdaniga yuborish manzili." },
+    { matn: "scope global", nom: "ko‘lam", izoh: "global — boshqa tarmoqlarga chiqishda ishlatiladi; host (lo) yoki link (fe80::) — faqat lokal." },
+    { matn: "eth0", nom: "interfeys", izoh: "Manzil qaysi interfeysga tegishli. Zamonaviy tizimlarda nomlar enp3s0 (simli), wlp2s0 (Wi-Fi) ko‘rinishida bo‘ladi." },
+  ]}
+/>
+
+<Eslatma>
+  Foydali `ip` buyruqlari: `ip -br a` (har interfeys bitta qatorda — eng qulay qisqa ko‘rinish), `ip link` (faqat interfeyslar holati), `ip route` yoki `ip r` (marshrutlash jadvali — `netstat -r` ning zamonaviy o‘rinbosari), `ip neigh` (lokal tarmoqdagi qo‘shnilar, ARP jadvali). Wi-Fi va tarmoq ulanishlarini boshqarish uchun ko‘pgina ish stoli tizimlarida `nmcli` (NetworkManager) ishlatiladi. `ip` buyrug‘i `iproute2` paketida.
+</Eslatma>
+
+### netstat
+
+`netstat` dasturi turli tarmoq sozlamalari va statistikasini tekshirish uchun ishlatiladi. Uning ko‘plab parametrlari yordamida tarmoq sozlamalarimizning turli xususiyatlarini ko‘rishimiz mumkin. `-ie` parametri yordamida tizimimizdagi tarmoq interfeyslarini tekshirishimiz mumkin.
+
+<Terminal session={`
+$ netstat -ie
+eth0      Link encap:Ethernet  HWaddr 00:1d:09:9b:99:67
+          inet addr:192.168.1.2  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::21d:9ff:fe9b:9967/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:238488 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:403217 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:100
+          RX bytes:153098921 (146.0 MB)  TX bytes:261035246 (248.9 MB)
+          Memory:fdfc0000-fdfe0000
+
+lo        Link encap:Local Loopback
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:16436  Metric:1
+          RX packets:2208 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:2208 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0
+          RX bytes:111490 (108.8 KB)  TX bytes:111490 (108.8 KB)
+`} />
+
+`-r` parametri yadroning tarmoq marshrutlash jadvalini ko‘rsatadi. U tarmoq paketlarni bir tarmoqdan boshqasiga yuborish uchun qanday sozlanganini ko‘rsatadi:
+
+<Terminal session={`
+$ netstat -r
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface
+192.168.1.0     *               255.255.255.0   U         0 0          0 eth0
+default         192.168.1.1     0.0.0.0         UG        0 0          0 eth0
+`} />
+
+Bu oddiy misolda tarmoqlararo ekran/marshrutizator ortida turgan <Atama en="local area network (LAN)">lokal tarmoq (LAN)</Atama>dagi mijoz kompyuter uchun odatiy marshrutlash jadvalini ko‘ramiz. Ro‘yxatning birinchi qatori `192.168.1.0` manzilini ko‘rsatadi. Nol bilan tugaydigan IP manzillar alohida hostlarni emas, tarmoqlarni bildiradi, shuning uchun bu manzil LAN’dagi istalgan hostni anglatadi. Keyingi `Gateway` maydoni joriy hostdan manzil tarmog‘iga borish uchun ishlatiladigan <Atama en="gateway">shlyuz</Atama> (marshrutizator) nomi yoki IP manzili. Bu maydondagi yulduzcha shlyuz kerak emasligini bildiradi.
+
+Oxirgi qatorda `default` manzili bor. Bu jadvalda boshqacha sanab o‘tilmagan istalgan tarmoqqa mo‘ljallangan trafikni anglatadi. Misolimizda shlyuz `192.168.1.1` manzilli marshrutizator sifatida belgilanganini ko‘ramiz; u, ehtimol, bu trafik bilan nima qilishni biladi.
+
+<Mermaid
+  izoh="16.4-rasm. Yadro marshrutlash jadvalidan qanday foydalanadi"
+  chart={`flowchart TB
+  P["Yuborilayotgan paket<br/>manzil: X"] --> Q{"X 192.168.1.0/24<br/>tarmog‘idami?"}
+  Q -- "ha (1-qator, Gateway *)" --> D["To‘g‘ridan-to‘g‘ri eth0 orqali<br/>LAN’dagi hostga"]
+  Q -- "yo‘q (default qatori)" --> G["Shlyuz 192.168.1.1 ga<br/>(uy marshrutizatori)"]
+  G --> I["Internet: keyingi marshrutizatorlar<br/>(traceroute ko‘rsatadigan hop’lar)"]`}
+/>
+
+<HayotiyMisol sarlavha="Ko‘p qavatli uydagi pochta">
+  Marshrutlash jadvali — ko‘p qavatli uy qorovulining daftari. Xat shu uydagi xonadonga bo‘lsa (`192.168.1.0`), qorovul uni o‘zi eshigiga olib boradi — vositachi kerak emas (`*`). Boshqa har qanday manzilga (`default`) yozilgan xatni esa u burchakdagi pochta bo‘limiga (`192.168.1.1`) topshiradi: “qayerga yuborishni o‘zlari bilishadi”. Pochta bo‘limi ham xatni keyingi bo‘limga uzatadi — `traceroute` aynan shu bo‘limlar zanjirini ko‘rsatadi.
+</HayotiyMisol>
+
+`ip` singari `netstat` dasturining ham ko‘plab parametrlari bor, biz esa faqat bir-ikkitasini ko‘rib chiqdik. To‘liq ro‘yxat uchun `ip` va `netstat` man sahifalarini ko‘ring.
+
+<Eslatma>
+  `netstat` va `ifconfig` eski `net-tools` paketiga tegishli bo‘lib, ko‘pgina zamonaviy distributivlarda sukut bo‘yicha o‘rnatilmaydi. Ularning o‘rniga: `ip -s link` (`netstat -ie` dagi RX/TX statistikasi), `ip route` (`netstat -r`) va `ss` (ochiq ulanishlar va tinglayotgan portlar: `ss -tulpn` — qaysi dastur qaysi portni tinglayotgani; `netstat -tulpn` ning o‘rinbosari).
+</Eslatma>
+
+## Tarmoq orqali fayllarni uzatish
+
+Agar tarmoq orqali fayllarni ko‘chira olmasak, undan nima foyda? Ma’lumotlarni tarmoq orqali ko‘chiradigan dasturlar ko‘p. Hozir ulardan ikkitasini, keyingi bo‘limlarda esa yana bir nechtasini ko‘rib chiqamiz.
+
+### ftp
+
+Haqiqiy “klassik” dasturlardan biri bo‘lgan `ftp` o‘z nomini o‘zi ishlatadigan <Atama en="File Transfer Protocol">File Transfer Protocol</Atama> (fayl uzatish protokoli) dan olgan. FTP bir vaqtlar Internet orqali fayllarni yuklab olishning eng keng tarqalgan usuli edi. Ko‘pchilik, balki barcha veb-brauzerlar uni qo‘llab-quvvatlaydi va siz ko‘pincha `ftp://` protokoli bilan boshlanadigan URI’larni ko‘rasiz.
+
+Veb-brauzerlar paydo bo‘lishidan oldin `ftp` dasturi bor edi. `ftp` FTP serverlari — tarmoq orqali yuklanadigan va yuklab olinadigan fayllarni saqlaydigan mashinalar bilan aloqa qilish uchun ishlatiladi.
+
+FTP (asl ko‘rinishida) xavfsiz emas, chunki u hisob nomlari va parollarni <Atama en="cleartext">ochiq matn</Atama>da yuboradi. Bu ular shifrlanmaganini va tarmoqni “hidlayotgan” (sniffing) har qanday kishi ularni ko‘ra olishini anglatadi. Shu sababli Internet orqali amalga oshiriladigan deyarli barcha FTP almashinuvi <Atama en="anonymous FTP server">anonim FTP serverlari</Atama> orqali bajariladi. Anonim server har kimga “anonymous” login nomi va ma’nosiz parol bilan kirishga ruxsat beradi.
+
+Quyidagi misolda `ftp` dasturi bilan odatiy seansni ko‘rsatamiz: `fileserver` anonim FTP serverining `/pub/cd_images/ubuntu-18.04` katalogida joylashgan Ubuntu ISO tasvirini yuklab olamiz.
+
+<Terminal session={`
+$ ftp fileserver
+Connected to fileserver.localdomain.
+220 (vsFTPd 2.0.1)
+Name (fileserver:me): anonymous
+331 Please specify the password.
+Password:
+230 Login successful.
+Remote system type is UNIX.
+Using binary mode to transfer files.
+ftp> cd pub/cd_images/ubuntu-18.04
+250 Directory successfully changed.
+ftp> ls
+200 PORT command successful. Consider using PASV.
+150 Here comes the directory listing.
+-rw-rw-r--    1 500      500       733079552 Apr 25 03:53 ubuntu-18.04-desktop-amd64.iso
+226 Directory send OK.
+ftp> lcd Desktop
+Local directory now /home/me/Desktop
+ftp> get ubuntu-18.04-desktop-amd64.iso
+local: ubuntu-18.04-desktop-amd64.iso remote: ubuntu-18.04-desktop-amd64.iso
+200 PORT command successful. Consider using PASV.
+150 Opening BINARY mode data connection for ubuntu-18.04-desktop-amd64.iso (733079552 bytes).
+226 File send OK.
+733079552 bytes received in 68.56 secs (10441.5 kB/s)
+ftp> bye
+`} />
+
+16.1-jadvalda shu seans davomida kiritilgan buyruqlar tushuntirilgan.
+
+**16.1-jadval.** Interaktiv `ftp` buyruqlariga misollar
+
+| Buyruq | Ma’nosi |
+| --- | --- |
+| `ftp fileserver` | `ftp` dasturini chaqirish va uni `fileserver` FTP serveriga ulash. |
+| `anonymous` | Login nomi. Login so‘rovidan keyin parol so‘rovi chiqadi. Ba’zi serverlar bo‘sh parolni qabul qiladi; boshqalari elektron pochta manzili ko‘rinishidagi parolni talab qiladi. Bunday holda `user@example.com` kabi biror narsani sinab ko‘ring. |
+| `cd pub/cd_images/ubuntu-18.04` | Masofaviy tizimda kerakli faylni o‘z ichiga olgan katalogga o‘tish. E’tibor bering, aksariyat anonim FTP serverlarida ommaviy yuklab olish uchun fayllar `pub` katalogi ostida biror joyda bo‘ladi. |
+| `ls` | Masofaviy tizimdagi katalog tarkibini ro‘yxat qilish. |
+| `lcd Desktop` | Lokal tizimdagi katalogni `~/Desktop` ga o‘zgartirish. Misolda `ftp` dasturi ishchi katalog `~` bo‘lganida chaqirilgan edi. Bu buyruq ishchi katalogni `~/Desktop` ga o‘zgartiradi. |
+| `get ubuntu-18.04-desktop-amd64.iso` | Masofaviy tizimga `ubuntu-18.04-desktop-amd64.iso` faylini lokal tizimga uzatishni buyurish. Lokal tizimdagi ishchi katalog `~/Desktop` ga o‘zgartirilgani uchun fayl o‘sha yerga yuklab olinadi. |
+| `bye` | Masofaviy serverdan chiqish va `ftp` dasturi seansini tugatish. `quit` va `exit` buyruqlarini ham ishlatish mumkin. |
+
+`ftp>` taklif satrida `help` kiritilsa, qo‘llab-quvvatlanadigan buyruqlar ro‘yxati chiqadi. Yetarli ruxsatlar berilgan serverda `ftp` yordamida ko‘plab oddiy fayl boshqaruvi vazifalarini bajarish mumkin. Bu noqulay, lekin ishlaydi.
+
+<Eslatma>
+  Diqqat qiling: `cd`/`ls` masofaviy tizimda, `lcd` esa lokal tizimda ishlaydi — `l` harfi “local” degani. Xuddi shu qoida `sftp` da ham amal qiladi (`lls`, `lpwd` ham bor). Bugun ommaviy FTP serverlari deyarli yo‘qolib ketdi: Chrome va Firefox 2021-yilda FTP qo‘llab-quvvatlashini olib tashlagan, distributivlar esa fayllarni HTTPS orqali tarqatadi.
+</Eslatma>
+
+<YonLavha sarlavha="lftp — yaxshiroq ftp" asl="lftp—a Better ftp">
+  `ftp` yagona buyruqlar qatori FTP mijozi emas. Aslida ular ko‘p. Ulardan yaxshiroq (va mashhurroq) biri — Aleksandr Lukyanov yaratgan `lftp`. U an’anaviy `ftp` dasturiga juda o‘xshab ishlaydi, lekin ko‘plab qo‘shimcha qulayliklarga ega, jumladan: bir nechta protokolni qo‘llab-quvvatlash (shu jumladan HTTP), muvaffaqiyatsiz yuklab olishlarni avtomatik qayta urinish, orqa fon jarayonlari, yo‘l nomlarini Tab bilan to‘ldirish va boshqa ko‘p narsalar.
+</YonLavha>
+
+### wget
+
+Fayllarni yuklab olish uchun yana bir mashhur buyruqlar qatori dasturi — `wget`. U ham veb, ham FTP saytlaridan kontent yuklab olish uchun foydali. Bitta fayl, bir nechta fayl va hatto butun saytlarni yuklab olish mumkin. `linuxcommand.org` ning birinchi sahifasini yuklab olish uchun quyidagini bajarishimiz mumkin:
+
+<Terminal session={`
+$ wget http://linuxcommand.org/index.php
+--11:02:51--  http://linuxcommand.org/index.php
+           => \`index.php'
+Resolving linuxcommand.org... 66.35.250.210
+Connecting to linuxcommand.org|66.35.250.210|:80... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: unspecified [text/html]
+
+    [ <=>                                 ] 3,120         --.--K/s
+
+11:02:51 (161.75 MB/s) - \`index.php' saved [3120]
+`} />
+
+Dasturning ko‘plab parametrlari `wget` ga rekursiv yuklab olish, fayllarni orqa fonda yuklab olish (tizimdan chiqib ketsangiz ham yuklab olish davom etadi) va qisman yuklab olingan faylni oxirigacha yuklab olish imkonini beradi. Bu imkoniyatlar uning o‘rtachadan yaxshiroq man sahifasida yaxshi hujjatlashtirilgan.
+
+<Eslatma>
+  Eng ko‘p ishlatiladigan `wget` parametrlari: `-c` (uzilgan yuklab olishni davom ettirish), `-b` (orqa fonda), `-O nom` (boshqa nom bilan saqlash), `-r -np` (katalogni rekursiv, yuqoriga chiqmasdan). `wget` ning ko‘p qirrali “qarindoshi” — `curl`: u sukut bo‘yicha natijani ekranga chiqaradi (`curl -O url` — faylga), API’lar bilan ishlashda (`curl -X POST …`) va konveyerlarda keng qo‘llaniladi. Bugun deyarli barcha saytlar `https://` dan foydalanadi.
+</Eslatma>
+
+## Masofaviy hostlar bilan xavfsiz aloqa
+
+Ko‘p yillar davomida Unix’ga o‘xshash operatsion tizimlar tarmoq orqali masofadan boshqarish imkoniyatiga ega bo‘lgan. Dastlabki kunlarda, Internet keng tarqalishidan oldin, masofaviy hostlarga kirish uchun bir nechta mashhur dasturlar ishlatilgan. Bular `rlogin` va `telnet` dasturlari edi. Biroq bu dasturlarda ham `ftp` dasturidagi o‘sha halokatli kamchilik bor: ular barcha aloqalarini (jumladan, login nomlari va parollarni) ochiq matnda uzatadi. Bu ularni Internet asrida foydalanish uchun mutlaqo yaroqsiz qiladi.
+
+### ssh
+
+Bu muammoni hal qilish uchun <Atama en="Secure Shell (SSH)">Secure Shell (SSH)</Atama> deb ataladigan yangi protokol ishlab chiqildi. SSH masofaviy host bilan xavfsiz aloqaning ikki asosiy muammosini hal qiladi:
+
+- U masofaviy host o‘zi aytgan host ekanini tasdiqlaydi (<Atama en="authentication">autentifikatsiya</Atama>) va shu bilan <Atama en="man-in-the-middle attack">“o‘rtadagi odam” hujumlari</Atama> deb ataladigan hujumlarning oldini oladi.
+- U lokal va masofaviy hostlar orasidagi barcha aloqani <Atama en="encryption">shifrlaydi</Atama>.
+
+SSH ikki qismdan iborat. Masofaviy hostda kiruvchi ulanishlarni (sukut bo‘yicha 22-portda) tinglaydigan SSH serveri ishlaydi, lokal tizimda esa masofaviy server bilan aloqa qilish uchun SSH mijozi ishlatiladi.
+
+<Tarif atama="Port" asl="port">
+  Bitta hostda bir vaqtning o‘zida ko‘plab tarmoq xizmatlari ishlashi mumkin; ularni ajratish uchun har bir xizmat o‘z port raqamini (0–65535) tinglaydi. IP manzil — uyning manzili bo‘lsa, port — xonadon raqami. Ma’lum xizmatlarning odatiy portlari: 22 — SSH, 21 — FTP, 23 — telnet, 80 — HTTP, 443 — HTTPS. `wget` natijasidagi `|66.35.250.210|:80` — aynan 80-portga ulanish.
+</Tarif>
+
+Ko‘pgina Linux distributivlari OpenBSD loyihasidan olingan, OpenSSH deb ataladigan SSH implementatsiyasini taqdim etadi. Ba’zi distributivlar sukut bo‘yicha ham mijoz, ham server paketlarini o‘z ichiga oladi (masalan, Red Hat), boshqalari esa (Ubuntu kabi) faqat mijozni taqdim etadi. Tizim masofaviy ulanishlarni qabul qila olishi uchun unda OpenSSH-server paketi o‘rnatilgan, sozlangan va ishlab turgan bo‘lishi, shuningdek (agar tizimda tarmoqlararo ekran ishlayotgan bo‘lsa yoki u tarmoqlararo ekran ortida bo‘lsa) TCP 22-portiga kiruvchi tarmoq ulanishlariga ruxsat berilishi kerak.
+
+<Eslatma tur="maslahat">
+  **Muallif maslahati.** Agar ulanish uchun masofaviy tizimingiz bo‘lmasa-yu, bu misollarni sinab ko‘rmoqchi bo‘lsangiz, tizimingizda OpenSSH-server paketi o‘rnatilganiga ishonch hosil qiling va masofaviy host nomi sifatida `localhost` dan foydalaning. Shunda kompyuteringiz o‘zi bilan tarmoq ulanishlarini yaratadi.
+</Eslatma>
+
+<Eslatma>
+  Ubuntu/Debian’da server: `sudo apt install openssh-server`, so‘ng `systemctl status ssh` (Fedora’da xizmat nomi `sshd`: `sudo systemctl enable --now sshd`). Firewall yoqilgan bo‘lsa — `sudo ufw allow ssh` yoki `sudo firewall-cmd --add-service=ssh --permanent`.
+</Eslatma>
+
+Masofaviy SSH serverlariga ulanish uchun ishlatiladigan SSH mijoz dasturi o‘z nomiga mos ravishda `ssh` deb ataladi. `remote-sys` nomli masofaviy hostga ulanish uchun `ssh` mijoz dasturidan quyidagicha foydalanamiz:
+
+<Terminal yakuniy={false} session={`
+$ ssh remote-sys
+The authenticity of host 'remote-sys (192.168.1.4)' can't be established.
+RSA key fingerprint is 41:ed:7a:df:23:19:bf:3c:a5:17:bc:61:b3:7f:d9:bb.
+Are you sure you want to continue connecting (yes/no)?
+`} />
+
+Ulanishga birinchi marta urinilganda masofaviy hostning haqiqiyligini aniqlab bo‘lmasligini bildiruvchi xabar chiqadi. Buning sababi — mijoz dasturi bu masofaviy hostni ilgari hech qachon ko‘rmagan. Masofaviy hostning hisob ma’lumotlarini qabul qilish uchun so‘rov chiqqanda `yes` ni kiriting. Ulanish o‘rnatilgandan keyin foydalanuvchidan parol so‘raladi.
+
+```text
+Warning: Permanently added 'remote-sys,192.168.1.4' (RSA) to the list of known hosts.
+me@remote-sys's password:
+```
+
+Parol muvaffaqiyatli kiritilgandan keyin masofaviy tizimning shell taklif satrini olamiz.
+
+```text
+Last login: Sat Aug 25 13:00:48 2018
+[me@remote-sys ~]$
+```
+
+Masofaviy shell seansi foydalanuvchi masofaviy shell taklif satrida `exit` buyrug‘ini kiritib, masofaviy ulanishni yopmaguncha davom etadi. Shu paytda lokal shell seansi davom etadi va lokal shell taklif satri qayta paydo bo‘ladi.
+
+Masofaviy tizimlarga boshqa foydalanuvchi nomi bilan ulanish ham mumkin. Masalan, agar lokal foydalanuvchi `me` ning masofaviy tizimda `bob` nomli hisobi bo‘lsa, `me` foydalanuvchisi masofaviy tizimdagi `bob` hisobiga quyidagicha kirishi mumkin:
+
+```text
+[me@linuxbox ~]$ ssh bob@remote-sys
+bob@remote-sys's password:
+Last login: Sat Aug 25 13:03:21 2018
+[bob@remote-sys ~]$
+```
+
+Avval aytilganidek, `ssh` masofaviy hostning haqiqiyligini tekshiradi. Agar masofaviy host autentifikatsiyadan muvaffaqiyatli o‘tmasa, quyidagi xabar chiqadi:
+
+<Terminal session={`
+$ ssh remote-sys
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that the RSA host key has just been changed.
+The fingerprint for the RSA key sent by the remote host is
+41:ed:7a:df:23:19:bf:3c:a5:17:bc:61:b3:7f:d9:bb.
+Please contact your system administrator.
+Add correct host key in /home/me/.ssh/known_hosts to get rid of this message.
+Offending key in /home/me/.ssh/known_hosts:1
+RSA host key for remote-sys has changed and you have requested strict checking.
+Host key verification failed.
+`} />
+
+Bu xabar ikki mumkin bo‘lgan vaziyatdan biri sabab chiqadi. Birinchidan, hujumchi “o‘rtadagi odam” hujumini amalga oshirishga urinayotgan bo‘lishi mumkin. Bu kam uchraydi, chunki `ssh` foydalanuvchini bundan ogohlantirishini hamma biladi. Ehtimolroq sabab — masofaviy tizim qandaydir tarzda o‘zgartirilgan; masalan, uning operatsion tizimi yoki SSH serveri qayta o‘rnatilgan. Biroq xavfsizlik manfaatlari yo‘lida birinchi ehtimolni ham darhol rad etmaslik kerak. Bu xabar chiqqanda har doim masofaviy tizim ma’muri bilan tekshirib ko‘ring.
+
+Xabar zararsiz sabab bilan chiqqani aniqlangandan keyin muammoni mijoz tomonida tuzatish xavfsiz. Buning uchun matn muharriri (ehtimol `vim`) yordamida eskirgan kalitni `~/.ssh/known_hosts` faylidan olib tashlash kerak. Yuqoridagi namunaviy xabarda quyidagini ko‘ramiz:
+
+```text
+Offending key in /home/me/.ssh/known_hosts:1
+```
+
+Bu `known_hosts` faylining birinchi qatorida muammoli kalit borligini anglatadi. Bu qatorni fayldan o‘chiring, shunda `ssh` dasturi masofaviy tizimdan yangi autentifikatsiya ma’lumotlarini qabul qila oladi.
+
+<Tarif atama="Host kaliti va known_hosts" asl="host key / known_hosts">
+  Har bir SSH serverida o‘ziga xos kriptografik kalitlar jufti — host kaliti bor; uning qisqa “barmoq izi” (fingerprint) kitobdagi `41:ed:7a:…` kabi ko‘rinadi. Birinchi ulanishda `ssh` bu kalitni `~/.ssh/known_hosts` fayliga yozib qo‘yadi. Keyingi har bir ulanishda server kalitini daftardagi yozuv bilan solishtiradi: mos kelmasa, qarshisidagi kompyuter — boshqa mashina (qayta o‘rnatilgan server yoki o‘rtaga tushib olgan hujumchi). Bu usul TOFU (Trust On First Use — birinchi foydalanishda ishonish) deb ataladi: shuning uchun birinchi `yes` ni o‘ylab bosish kerak.
+</Tarif>
+
+<HayotiyMisol sarlavha="Doimiy mijozni tanigan sotuvchi">
+  Bozordagi tanish sotuvchingizga birinchi marta borganingizda uning yuzini eslab qolasiz (`yes` → `known_hosts`). Keyingi safar boshqa odam peshtaxta ortida turib “men o‘shaman” desa, darhol shubhalanasiz: balki do‘konni boshqa egasi sotib olgandir (server qayta o‘rnatilgan), balki firibgardir (o‘rtadagi odam). Haqiqatni bilish uchun bozor ma’muriga murojaat qilasiz. `telnet` esa yuzga umuman qaramaydigan xaridorga o‘xshaydi: peshtaxta ortida kim turganidan qat’i nazar, pulni beraveradi.
+</HayotiyMisol>
+
+<Rasm izoh="16.5-rasm. ssh laboratoriyasi: birinchi ulanishda host kalitini qabul qiling, parol kiriting, masofaviy buyruqlarni bajaring. So‘ng “server qayta o‘rnatildi” yoki “hujumchi o‘rtaga tushdi” tugmasi bilan ogohlantirishni ko‘ring, known_hosts dagi muammoli qatorni o‘chiring. Sniffer oynasida telnet va ssh trafigini solishtiring">
+  <SshLab />
+</Rasm>
+
+<Eslatma>
+  Eskirgan kalitni muharrirsiz o‘chirishning zamonaviy usuli: `ssh-keygen -R remote-sys`. Bugungi OpenSSH barmoq izini MD5 o‘rniga SHA256 ko‘rinishida chiqaradi (`ED25519 key fingerprint is SHA256:…`), `known_hosts` dagi host nomlari esa ko‘pincha xeshlangan bo‘ladi. Serverning haqiqiy barmoq izini ma’murdan oldindan bilib olib, birinchi ulanishda solishtirish eng to‘g‘ri yo‘l.
+</Eslatma>
+
+Masofaviy tizimda shell seansini ochishdan tashqari `ssh` masofaviy tizimda bitta buyruqni bajarish imkonini ham beradi. Masalan, `remote-sys` nomli masofaviy hostda `free` buyrug‘ini bajarib, natijani lokal tizimda ko‘rish uchun quyidagidan foydalaning:
+
+<Terminal session={`
+$ ssh remote-sys free
+me@twin4's password:
+             total       used       free     shared    buffers     cached
+Mem:        775536     507184     268352          0     110068     154596
+-/+ buffers/cache:     242520     533016
+Swap:      1572856          0    1572856
+`} />
+
+Bu usuldan qiziqroq tarzda ham foydalanish mumkin. Masalan, quyidagi misolda biz masofaviy tizimda `ls` ni bajarib, natijani lokal tizimdagi faylga yo‘naltiramiz:
+
+<Terminal session={`
+$ ssh remote-sys 'ls *' > dirlist.txt
+me@twin4's password:
+`} />
+
+Yuqoridagi buyruqda yagona qo‘shtirnoqlar ishlatilganiga e’tibor bering. Bu yo‘l nomini kengaytirish lokal mashinada emas, masofaviy tizimda bajarilishini istaganimiz uchun qilingan. Xuddi shunday, agar natijani masofaviy mashinadagi faylga yo‘naltirmoqchi bo‘lganimizda, yo‘naltirish operatori va fayl nomini yagona qo‘shtirnoq ichiga joylashtirishimiz mumkin edi.
+
+<Terminal yakuniy={false} session={`
+$ ssh remote-sys 'ls * > dirlist.txt'
+`} />
+
+<Mermaid
+  izoh="16.6-rasm. Qo‘shtirnoq kengaytirish va yo‘naltirish qaysi mashinada bajarilishini belgilaydi"
+  chart={`flowchart TB
+  subgraph A["ssh remote-sys 'ls *' > dirlist.txt"]
+    A1["Lokal bash: qo‘shtirnoq ichiga tegmaydi,<br/>> dirlist.txt ni o‘zi bajaradi"] --> A2["remote-sys: ls * ni kengaytiradi<br/>va bajaradi"]
+    A2 --> A3["Natija tarmoq orqali qaytadi →<br/>lokal dirlist.txt"]
+  end
+  subgraph B["ssh remote-sys 'ls * > dirlist.txt'"]
+    B1["Lokal bash: butun satrni<br/>o‘zgarishsiz uzatadi"] --> B2["remote-sys: ls * > dirlist.txt<br/>fayl masofaviy mashinada qoladi"]
+  end`}
+/>
+
+<Eslatma>
+  Qo‘shtirnoqsiz `ssh remote-sys ls *` yozilsa, `*` ni **lokal** bash kengaytirib yuboradi — masofaviy mashinaga lokal katalogdagi fayl nomlari ketadi (7-bobdagi kengaytirish tartibini eslang). Kitobdagi `me@twin4's password:` — muallifning haqiqiy kompyuter nomi qolib ketgan, ma’nosi `me@remote-sys's password:` bilan bir xil.
+</Eslatma>
+
+<YonLavha sarlavha="SSH orqali tunnel" asl="Tunneling with SSH">
+  SSH orqali masofaviy host bilan ulanish o‘rnatganingizda sodir bo‘ladigan narsalardan biri — lokal va masofaviy tizimlar orasida shifrlangan <Atama en="tunnel">tunnel</Atama> yaratilishi. Odatda bu tunnel lokal tizimda kiritilgan buyruqlarni masofaviy tizimga xavfsiz uzatish va natijalarni xavfsiz qaytarish uchun ishlatiladi. Bu asosiy vazifadan tashqari SSH protokoli tarmoq trafigining ko‘pchilik turlarini shifrlangan tunnel orqali yuborish imkonini beradi va lokal hamda masofaviy tizimlar orasida o‘ziga xos <Atama en="virtual private network (VPN)">virtual xususiy tarmoq (VPN)</Atama> yaratadi.
+
+  Ehtimol, bu imkoniyatning eng keng tarqalgan qo‘llanilishi — X Window tizimi trafigini uzatish. X serveri ishlayotgan tizimda (ya’ni GUI ko‘rsatayotgan mashinada) masofaviy tizimda X mijoz dasturini (grafik ilovani) ishga tushirib, uning oynasini lokal tizimda ko‘rish mumkin. Buni qilish oson; mana misol. Aytaylik, biz X serveri ishlayotgan `linuxbox` nomli Linux tizimi oldida o‘tiribmiz va `remote-sys` nomli masofaviy tizimda `xload` dasturini ishga tushirib, uning grafik natijasini lokal tizimimizda ko‘rmoqchimiz. Buni quyidagicha qilishimiz mumkin:
+
+  ```text
+  [me@linuxbox ~]$ ssh -X remote-sys
+  me@remote-sys's password:
+  Last login: Mon Sep 10 13:23:11 2018
+  [me@remote-sys ~]$ xload
+  ```
+
+  Masofaviy tizimda `xload` buyrug‘i bajarilgandan keyin uning oynasi lokal tizimda paydo bo‘ladi. Ba’zi tizimlarda buning uchun `-X` parametri o‘rniga `-Y` parametrini ishlatish kerak bo‘lishi mumkin.
+</YonLavha>
+
+<Eslatma>
+  Tunnelning boshqa keng tarqalgan qo‘llanilishi — port yo‘naltirish: `ssh -L 8080:localhost:80 remote-sys` dan keyin brauzerda `http://localhost:8080` ochilsa, so‘rov shifrlangan tunnel orqali masofaviy mashinaning 80-portiga boradi. `ssh -D 1080 remote-sys` esa oddiy SOCKS proksi yaratadi. Wayland seanslarida X oynalari XWayland orqali ishlaydi, shuning uchun `ssh -X` hali ham ishlaydi.
+</Eslatma>
+
+### scp va sftp
+
+OpenSSH paketi tarmoq orqali fayllarni nusxalash uchun SSH bilan shifrlangan tunneldan foydalana oladigan yana ikkita dasturni o‘z ichiga oladi. Birinchisi — `scp` (secure copy — xavfsiz nusxalash) — fayllarni nusxalash uchun tanish `cp` dasturiga juda o‘xshab ishlatiladi. Eng sezilarli farqi shundaki, manba yoki maqsad yo‘l nomlari oldidan masofaviy host nomi va ikki nuqta belgisi yozilishi mumkin. Masalan, agar `document.txt` nomli hujjatni `remote-sys` masofaviy tizimidagi uy katalogimizdan lokal tizimimizdagi joriy ishchi katalogga nusxalamoqchi bo‘lsak, quyidagini bajarishimiz mumkin:
+
+<Terminal session={`
+$ scp remote-sys:document.txt .
+me@remote-sys's password:
+document.txt                                  100% 5581     5.5KB/s   00:00
+`} />
+
+`ssh` dagi kabi, agar kerakli masofaviy host hisob nomi lokal tizimdagi nom bilan mos kelmasa, masofaviy host nomi boshiga foydalanuvchi nomini qo‘shishingiz mumkin.
+
+<Terminal yakuniy={false} session={`
+$ scp bob@remote-sys:document.txt .
+`} />
+
+<QatorTahlili
+  izoh="16.7-rasm. scp manzilining tuzilishi (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "scp", nom: "buyruq", izoh: "cp ga o‘xshaydi, lekin SSH tunneli orqali ishlaydi." },
+    { matn: "bob@", nom: "foydalanuvchi", izoh: "Masofaviy tizimdagi hisob nomi. Yozilmasa — lokal foydalanuvchi nomi (me) ishlatiladi." },
+    { matn: "remote-sys:", nom: "host va ikki nuqta", izoh: "Ikki nuqta — “bu yo‘l masofaviy mashinada” degan belgi. Ikki nuqtasiz remote-sys oddiy lokal fayl nomi deb tushuniladi!" },
+    { matn: "document.txt", nom: "masofaviy yo‘l", izoh: "Nisbiy yo‘l masofaviy foydalanuvchining uy katalogidan boshlab hisoblanadi; /etc/hosts kabi absolyut yo‘l ham bo‘ladi." },
+    { matn: ".", nom: "lokal maqsad", izoh: "Joriy ishchi katalog. Teskari yo‘nalish: scp fayl.txt remote-sys:backup/ — lokal fayl masofaviy tizimga ketadi." },
+  ]}
+/>
+
+SSH bilan fayl nusxalovchi ikkinchi dastur — `sftp`; nomidan ko‘rinib turibdiki, u `ftp` dasturining xavfsiz o‘rinbosari. `sftp` biz avvalroq ishlatgan asl `ftp` dasturiga juda o‘xshab ishlaydi; biroq hamma narsani ochiq matnda uzatish o‘rniga u SSH bilan shifrlangan tunneldan foydalanadi. `sftp` an’anaviy `ftp` dan muhim ustunlikka ega: u masofaviy hostda FTP serveri ishlashini talab qilmaydi. Unga faqat SSH serveri kerak. Bu SSH mijozi bilan ulanish mumkin bo‘lgan istalgan masofaviy mashinadan FTP’ga o‘xshash server sifatida foydalanish mumkinligini anglatadi. Mana namunaviy seans:
+
+<Terminal session={`
+$ sftp remote-sys
+Connecting to remote-sys...
+me@remote-sys's password:
+sftp> ls
+ubuntu-8.04-desktop-i386.iso
+sftp> lcd Desktop
+sftp> get ubuntu-8.04-desktop-i386.iso
+Fetching /home/me/ubuntu-8.04-desktop-i386.iso to ubuntu-8.04-desktop-i386.iso
+/home/me/ubuntu-8.04-desktop-i386.iso 100%  699MB   7.4MB/s   01:35
+sftp> bye
+`} />
+
+<Eslatma tur="maslahat">
+  **Muallif maslahati.** SFTP protokoli Linux distributivlaridagi ko‘plab grafik fayl menejerlari tomonidan qo‘llab-quvvatlanadi. GNOME yoki KDE’da manzil satriga `sftp://` bilan boshlanadigan URI kiritib, SSH serveri ishlayotgan masofaviy tizimda saqlangan fayllar bilan ishlashimiz mumkin.
+</Eslatma>
+
+<Eslatma>
+  Har safar parol kiritmaslik uchun kalit bilan kirish ishlatiladi: `ssh-keygen -t ed25519` bilan kalitlar jufti yaratiladi, `ssh-copy-id remote-sys` ochiq kalitni serverdagi `~/.ssh/authorized_keys` ga qo‘shadi — shundan keyin `ssh`, `scp`, `sftp` parol so‘ramaydi (yoki faqat kalit paroli so‘raladi). Tez-tez ishlatiladigan ulanishlar `~/.ssh/config` faylida qisqa nom bilan yoziladi. Ko‘p faylni yoki katalogni sinxronlash uchun `rsync -av katalog/ remote-sys:katalog/` (18-bobda) `scp` dan qulayroq: faqat o‘zgargan qismlarni uzatadi.
+</Eslatma>
+
+<YonLavha sarlavha="Windows uchun SSH mijozi?" asl="An SSH Client for Windows?">
+  Aytaylik, siz Windows kompyuteri oldida o‘tiribsiz, lekin Linux serveringizga kirib, jiddiy ish qilishingiz kerak; nima qilasiz? Albatta, Windows kompyuteringiz uchun SSH mijoz dasturini olasiz! Ular bir nechta. Eng mashhuri, ehtimol, Saymon Tatem va uning jamoasi yaratgan PuTTY. PuTTY dasturi terminal oynasini ko‘rsatadi va Windows foydalanuvchisiga masofaviy hostda SSH (yoki telnet) seansini ochish imkonini beradi. Dastur `scp` va `sftp` dasturlarining analoglarini ham taqdim etadi.
+
+  PuTTY’ni [www.chiark.greenend.org.uk/~sgtatham/putty/](https://www.chiark.greenend.org.uk/~sgtatham/putty/) manzilidan olish mumkin.
+</YonLavha>
+
+<Eslatma>
+  Windows 10 (1809) va Windows 11’da OpenSSH mijozi o‘rnatilgan holda keladi: PowerShell yoki Windows Terminal’da to‘g‘ridan-to‘g‘ri `ssh`, `scp`, `sftp` ishlaydi. WSL ichida esa oddiy Linux `ssh` ishlatiladi.
+</Eslatma>
+
+## Xulosa
+
+Ushbu bobda ko‘pgina Linux tizimlarida mavjud bo‘lgan tarmoq vositalari sohasini ko‘zdan kechirdik. Linux serverlar va tarmoq qurilmalarida juda keng qo‘llanilgani uchun qo‘shimcha dasturiy ta’minot o‘rnatib qo‘shish mumkin bo‘lgan vositalar yana ko‘p. Ammo asosiy vositalar to‘plami bilan ham tarmoqqa oid ko‘plab foydali vazifalarni bajarish mumkin.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `ping host` | Host javob berayotganini va borib-kelish vaqtini tekshirish (Ctrl-C — to‘xtatish va statistika) |
+| `traceroute host` (`tracepath`) | Hostgacha bo‘lgan hop’lar (marshrutizatorlar) zanjiri; `-T`/`-I` — bloklangan hollarda |
+| `ip a` | Tarmoq interfeyslari va IP manzillar (`UP`, `inet`) |
+| `netstat -ie` | Interfeyslar va ularning statistikasi |
+| `netstat -r` | Yadro marshrutlash jadvali (`default` — shlyuz) |
+| `ftp host` (`cd`, `ls`, `lcd`, `get`, `bye`) | FTP serveri bilan interaktiv seans (ochiq matn!) |
+| `lftp host` | Qulayroq FTP mijozi |
+| `wget url` | Faylni (yoki butun saytni) yuklab olish |
+| `ssh [user@]host [buyruq]` | Masofaviy tizimga xavfsiz kirish yoki unda bitta buyruq bajarish |
+| `ssh -X host` | X ilovalari oynasini SSH tunneli orqali lokal ko‘rsatish |
+| `~/.ssh/known_hosts` | Tanish hostlar kalitlari ro‘yxati |
+| `scp [user@]host:fayl .` | SSH orqali fayl nusxalash |
+| `sftp host` | `ftp` ning SSH orqali xavfsiz o‘rinbosari |
+
+### O‘zingizni tekshiring
+
+<Savol s="ping 100% packet loss ko‘rsatdi, lekin brauzerda o‘sha sayt ochilyapti. Bu qanday bo‘lishi mumkin?">
+  Ko‘p serverlar va tarmoqlararo ekranlar xavfsizlik maqsadida ICMP ECHO_REQUEST paketlarini e’tiborsiz qoldiradi yoki bloklaydi. Veb-sayt esa boshqa protokol va portda (TCP 80/443) ishlaydi. Demak, ping javob bermasligi host yoki tarmoq ishlamayotganini anglatmaydi.
+</Savol>
+
+<Savol s="traceroute natijasidagi “ 2  * * *” qatori nimani bildiradi va nega qatorlarda uchtadan vaqt bor?">
+  2-hopdagi marshrutizator TTL tugagan paketlarga “Time exceeded” javobini qaytarmadi (sozlamasi, tirbandlik yoki firewall sababli), shuning uchun har uchala urinish yulduzcha bilan belgilandi. Trafik u orqali baribir o‘tadi — keyingi hop’lar ko‘rinib turibdi. `traceroute` har bir hopga uchtadan paket yuboradi, shuning uchun har qatorda borib-kelish vaqtining uchta namunasi bor.
+</Savol>
+
+<Savol s={`netstat -r natijasida “default  192.168.1.1  0.0.0.0  UG” qatori nima uchun kerak?`}>
+  Jadvalda alohida sanab o‘tilmagan har qanday tarmoqqa (masalan, butun Internetga) yuboriladigan paketlar `192.168.1.1` shlyuziga (marshrutizatorga) topshiriladi. `U` — marshrut faol, `G` — shlyuz orqali. Bu qator bo‘lmasa, kompyuter faqat o‘z lokal tarmog‘idagi hostlar bilan gaplasha oladi.
+</Savol>
+
+<Savol s="Nega telnet va ftp bugun Internet orqali ishlatilmaydi, SSH qaysi ikki muammoni hal qiladi?">
+  `telnet`, `rlogin` va `ftp` barcha ma’lumotlarni, jumladan login va parolni, ochiq matnda uzatadi — tarmoqni tinglayotgan har kim ularni ko‘radi. SSH (1) masofaviy host o‘zi aytgan host ekanini host kaliti orqali tekshiradi (o‘rtadagi odam hujumiga qarshi) va (2) butun aloqani shifrlaydi.
+</Savol>
+
+<Savol s={`ssh remote-sys 'ls *' > dirlist.txt buyrug‘ida dirlist.txt qaysi mashinada paydo bo‘ladi? Qo‘shtirnoqlar olib tashlansa nima o‘zgaradi?`}>
+  `> dirlist.txt` qo‘shtirnoqdan tashqarida, shuning uchun yo‘naltirishni lokal bash bajaradi — fayl lokal mashinada paydo bo‘ladi; `ls *` esa masofaviy tizimda kengaytiriladi va bajariladi. Qo‘shtirnoqsiz yozilsa, `*` ni lokal bash kengaytiradi va masofaviy `ls` ga lokal katalogdagi fayl nomlari uzatiladi — natija noto‘g‘ri yoki xato bo‘ladi.
+</Savol>

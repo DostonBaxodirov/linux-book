@@ -77,7 +77,7 @@ export const chapters: Chapter[] = [
   // III qism
   c(14, 3, "Package Management", "Paketlarni boshqarish", [187, 196], "done"),
   c(15, 3, "Storage Media", "Saqlash qurilmalari", [197, 212], "done"),
-  c(16, 3, "Networking", "Tarmoq bilan ishlash", [213, 226]),
+  c(16, 3, "Networking", "Tarmoq bilan ishlash", [213, 226], "done"),
   c(17, 3, "Searching for Files", "Fayllarni qidirish", [227, 240]),
   c(18, 3, "Archiving and Backup", "Arxivlash va zaxira nusxa", [241, 256]),
   c(19, 3, "Regular Expressions", "Muntazam ifodalar", [257, 276]),
