@@ -1,0 +1,510 @@
+import StartupFiles from "@/components/animations/StartupFiles";
+import ExportLab from "@/components/animations/ExportLab";
+import NanoLab from "@/components/animations/NanoLab";
+
+Avvalroq aytib o‘tganimizdek, shell seans davomida <Atama en="environment">muhit</Atama> deb ataladigan ma’lumotlar to‘plamini saqlab turadi. Dasturlar muhitda saqlangan ma’lumotlardan tizim konfiguratsiyasi haqidagi faktlarni aniqlash uchun foydalanadi. Ko‘pchilik dasturlar o‘z sozlamalarini konfiguratsiya fayllarida saqlasa-da, ba’zi dasturlar o‘z xatti-harakatini moslashtirish uchun muhitda saqlangan qiymatlarni ham izlaydi. Buni bilgan holda, muhitdan shell bilan ishlash tajribamizni o‘zimizga moslashtirish uchun foydalanishimiz mumkin.
+
+<Tarif atama="Muhit" asl="environment">
+  Shell (va u ishga tushirgan har bir jarayon) o‘zi bilan olib yuradigan “nom=qiymat” ko‘rinishidagi o‘zgaruvchilar to‘plami. Dasturlar undan foydalanuvchi nomi, uy katalogi, til, buyruqlar qidiriladigan kataloglar ro‘yxati kabi ma’lumotlarni oladi.
+</Tarif>
+
+Bu bobda quyidagi buyruqlar bilan ishlaymiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `printenv` | Muhitning bir qismini yoki hammasini chiqaradi |
+| `set` | Shell parametrlarini o‘rnatadi |
+| `export` | Muhitni keyinchalik ishga tushiriladigan dasturlarga eksport qiladi |
+| `alias` | Buyruq uchun alias (taxallus) yaratadi |
+
+## Muhitda nima saqlanadi?
+
+Shell muhitda ikki asosiy turdagi ma’lumotni saqlaydi, garchi bash’da bu turlarni bir-biridan deyarli farqlab bo‘lmasa ham. Bular — <Atama en="environment variables">muhit o‘zgaruvchilari</Atama> va <Atama en="shell variables">shell o‘zgaruvchilari</Atama>. Shell o‘zgaruvchilari — bash tomonidan joylashtirilgan ma’lumot bo‘laklari, muhit o‘zgaruvchilari esa qolgan hamma narsa. O‘zgaruvchilardan tashqari shell ba’zi dasturiy ma’lumotlarni, ya’ni aliaslar va shell funksiyalarini ham saqlaydi. Aliaslarni 5-bobda ko‘rib chiqqan edik, shell funksiyalarini (ular shell skriptlari bilan bog‘liq) esa kitobning IV qismida o‘rganamiz.
+
+<Tarif atama="Muhit o‘zgaruvchisi va shell o‘zgaruvchisi" asl="environment variable / shell variable">
+  Shell o‘zgaruvchisi faqat joriy shell ichida mavjud. Muhit o‘zgaruvchisi esa — <em>eksport qilingan</em> o‘zgaruvchi: shell yangi dastur (bola jarayon) ishga tushirganda uning nusxasini o‘sha dasturga beradi. Shell o‘zgaruvchisini muhit o‘zgaruvchisiga aylantiruvchi buyruq — `export`.
+</Tarif>
+
+<HayotiyMisol sarlavha="Ish stoli va xodim papkasi">
+  Tasavvur qiling, siz ofisda ishlaysiz. Stolingizdagi qog‘ozlarning bir qismi faqat o‘zingiz uchun — qoralamalar, eslatmalar (shell o‘zgaruvchilari). Boshqa qismi esa “xodim papkasi”ga solingan: yangi topshiriqni yordamchiga berganingizda shu papkaning nusxasi ham unga qo‘shib beriladi (muhit o‘zgaruvchilari). Qog‘ozni papkaga solish — `export`. Yordamchi o‘z nusxasiga nima yozsa ham, sizning stolingizdagi asl papka o‘zgarmaydi.
+</HayotiyMisol>
+
+### Muhitni ko‘zdan kechirish
+
+Muhitda nima saqlanayotganini ko‘rish uchun bash’ning ichki buyrug‘i `set` dan yoki `printenv` dasturidan foydalanish mumkin. `set` buyrug‘i ham shell, ham muhit o‘zgaruvchilarini ko‘rsatadi, `printenv` esa faqat keyingilarini. Muhit tarkibi ro‘yxati ancha uzun bo‘lgani uchun har ikkala buyruqning natijasini `less` ga konveyer orqali uzatgan ma’qul.
+
+<Terminal session={`
+$ printenv | less
+`} />
+
+Shunday qilsak, taxminan quyidagiga o‘xshash natija olishimiz kerak:
+
+<Terminal animate={false} yakuniy={false} title="printenv | less" session={`
+USER=me
+PAGER=less
+LSCOLORS=Gxfxcxdxbxegedabagacad
+XDG_CONFIG_DIRS=/etc/xdg/xdg-ubuntu:/usr/share/upstart/xdg:/etc/xdg
+PATH=/home/me/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games
+DESKTOP_SESSION=ubuntu
+QT_IM_MODULE=ibus
+QT_QPA_PLATFORMTHEME=appmenu-qt5
+JOB=dbus
+PWD=/home/me
+XMODIFIERS=@im=ibus
+GNOME_KEYRING_PID=1850
+LANG=en_US.UTF-8
+GDM_LANG=en_US
+MANDATORY_PATH=/usr/share/gconf/ubuntu.mandatory.path
+MASTER_HOST=linuxbox
+IM_CONFIG_PHASE=1
+COMPIZ_CONFIG_PROFILE=ubuntu
+GDMSESSION=ubuntu
+SESSIONTYPE=gnome-session
+XDG_SEAT=seat0
+HOME=/home/me
+SHLVL=2
+LANGUAGE=en_US
+GNOME_DESKTOP_SESSION_ID=this-is-deprecated
+LESS=-R
+LOGNAME=me
+COMPIZ_BIN_PATH=/usr/bin/
+LC_CTYPE=en_US.UTF-8
+XDG_DATA_DIRS=/usr/share/ubuntu:/usr/share/gnome:/usr/local/share/:/usr/share/
+QT4_IM_MODULE=xim
+DBUS_SESSION_BUS_ADDRESS=unix:abstract=/tmp/dbus-IwaesmWaT0
+LESSOPEN=| /usr/bin/lesspipe %s
+INSTANCE=
+`} />
+
+Biz muhit o‘zgaruvchilari va ularning qiymatlari ro‘yxatini ko‘ryapmiz. Masalan, `USER` degan o‘zgaruvchi bor, uning qiymati — `me`. `printenv` buyrug‘i ma’lum bir o‘zgaruvchining qiymatini ham chiqarib bera oladi.
+
+<Terminal session={`
+$ printenv USER
+me
+`} />
+
+`set` buyrug‘i parametr va argumentlarsiz ishlatilganda shell va muhit o‘zgaruvchilarini, shuningdek aniqlangan barcha shell funksiyalarini ko‘rsatadi. `printenv` dan farqli o‘laroq, uning natijasi xushmuomalalik bilan alifbo tartibida saralangan bo‘ladi.
+
+<Terminal session={`
+$ set | less
+`} />
+
+O‘zgaruvchi qiymatini `echo` buyrug‘i yordamida ham ko‘rish mumkin, masalan:
+
+<Terminal session={`
+$ echo $HOME
+/home/me
+`} />
+
+Muhitning `set` ham, `printenv` ham ko‘rsatmaydigan bir elementi bor — bu aliaslar. Ularni ko‘rish uchun `alias` buyrug‘ini argumentlarsiz kiriting.
+
+<Terminal session={`
+$ alias
+alias l.='ls -d .* --color=tty'
+alias ll='ls -l --color=tty'
+alias ls='ls --color=tty'
+alias vi='vim'
+alias which='alias | /usr/bin/which --tty-only --read-alias --show-dot --show-tilde'
+`} />
+
+<Eslatma tur="maslahat">
+  Zamonaviy bash’da o‘zgaruvchining turini aniq ko‘rish uchun `declare -p nom` qulay: eksport qilingan o‘zgaruvchi `declare -x foo="..."`, oddiy shell o‘zgaruvchisi esa `declare -- foo="..."` ko‘rinishida chiqadi. Argumentsiz `env` buyrug‘i ham `printenv` kabi muhitni chiqaradi; bundan tashqari `env VAR=qiymat buyruq` shaklida bitta dasturni o‘zgartirilgan muhit bilan ishga tushirish mumkin (masalan, `LANG=C ls --help` — yordamni inglizcha chiqaradi). `set | less` natijasining oxirida shell funksiyalarining to‘liq matni ham chiqadi — Ubuntu’da bash-completion tufayli u minglab qatordan iborat bo‘lishi mumkin; faqat o‘zgaruvchilarni ko‘rish uchun `set -o posix; set` (alohida subshell’da: `(set -o posix; set)`) dan foydalaning.
+</Eslatma>
+
+### Ba’zi qiziqarli o‘zgaruvchilar
+
+Muhitda anchagina o‘zgaruvchi bor, va sizning muhitingiz bu yerda keltirilganidan farq qilsa ham, muhitingizda 11.1-jadvaldagi o‘zgaruvchilarni ko‘rishingiz ehtimoli katta.
+
+**11.1-jadval.** Muhit o‘zgaruvchilari
+
+| O‘zgaruvchi | Tarkibi |
+| --- | --- |
+| `DISPLAY` | Grafik muhitda ishlayotgan bo‘lsangiz, displeyingiz nomi. Odatda bu `:0` — X server yaratgan birinchi displey. |
+| `EDITOR` | Matnni tahrirlash uchun ishlatiladigan dastur nomi. |
+| `SHELL` | Shell dasturingiz nomi. |
+| `HOME` | Uy katalogingizning yo‘l nomi. |
+| `LANG` | Tilingizning belgilar to‘plami va saralash (collation) tartibini belgilaydi. |
+| `OLDPWD` | Oldingi ishchi katalog. |
+| `PAGER` | Natijani sahifalab ko‘rsatish uchun ishlatiladigan dastur nomi. Ko‘pincha `/usr/bin/less` ga o‘rnatiladi. |
+| `PATH` | Bajariladigan dastur nomini kiritganingizda qidiriladigan kataloglarning ikki nuqta (`:`) bilan ajratilgan ro‘yxati. |
+| `PS1` | “Prompt string 1” (1-taklif satri) degani. U shell taklif satrining tarkibini belgilaydi. Keyinroq ko‘rib chiqamizki, uni keng ko‘lamda moslashtirish mumkin. |
+| `PWD` | Joriy ishchi katalog. |
+| `TERM` | Terminal turingiz nomi. Unix’ga o‘xshash tizimlar ko‘plab terminal protokollarini qo‘llab-quvvatlaydi; bu o‘zgaruvchi terminal emulyatoringiz bilan ishlatiladigan protokolni belgilaydi. |
+| `TZ` | Vaqt mintaqangizni belgilaydi. Ko‘pchilik Unix’ga o‘xshash tizimlar kompyuterning ichki soatini Muvofiqlashtirilgan umumjahon vaqtida (UTC) yuritadi va so‘ng shu o‘zgaruvchida ko‘rsatilgan siljishni qo‘llab, mahalliy vaqtni ko‘rsatadi. |
+| `USER` | Foydalanuvchi nomingiz. |
+
+Bu qiymatlarning ba’zilari yo‘q bo‘lsa, xavotir olmang. Ular distributivga qarab farq qiladi.
+
+<Eslatma>
+  Wayland seanslarida (hozirgi Ubuntu va Fedora’da sukut bo‘yicha) `DISPLAY` bilan bir qatorda `WAYLAND_DISPLAY` (masalan, `wayland-0`) va `XDG_SESSION_TYPE=wayland` ham bo‘ladi; `DISPLAY` esa eski X11 dasturlari uchun XWayland orqali saqlanadi. `TZ` ko‘pincha umuman o‘rnatilmagan bo‘ladi — tizim vaqt mintaqasini `/etc/localtime` dan oladi (`timedatectl` bilan ko‘ring). Ko‘pgina dasturlar (`git commit`, `crontab -e`, `sudoedit`) muharrirni avval `VISUAL`, keyin `EDITOR` o‘zgaruvchisidan izlaydi.
+</Eslatma>
+
+## Muhit qanday o‘rnatiladi?
+
+Tizimga kirganimizda bash dasturi ishga tushadi va barcha foydalanuvchilar uchun umumiy bo‘lgan sukut bo‘yicha muhitni belgilaydigan bir qator konfiguratsiya skriptlarini — <Atama en="startup files">ishga tushirish (startup) fayllari</Atama>ni o‘qiydi. Undan keyin uy katalogimizdagi shaxsiy muhitimizni belgilaydigan boshqa startup fayllar o‘qiladi. Aniq ketma-ketlik ishga tushirilayotgan shell seansining turiga bog‘liq. Ikki turi bor:
+
+- **Login shell seansi.** Bunda bizdan foydalanuvchi nomi va parol so‘raladi. Masalan, virtual konsol seansini boshlaganimizda shunday bo‘ladi.
+- **Non-login shell seansi.** Odatda grafik interfeysda terminal seansini ishga tushirganimizda yuz beradi.
+
+<Tarif atama="Login shell va non-login shell" asl="login shell / non-login shell">
+  Login shell — foydalanuvchi tizimga kirish (autentifikatsiya) jarayonida ishga tushiriladigan birinchi shell; u muhitni noldan quradi. Non-login shell — allaqachon kirgan foydalanuvchi uchun ochiladigan qo‘shimcha shell; u muhitni ota jarayondan meros qilib oladi va faqat `.bashrc` turkumidagi fayllarni o‘qiydi.
+</Tarif>
+
+Login shell’lar 11.2-jadvalda ko‘rsatilganidek bir yoki bir nechta startup faylni o‘qiydi.
+
+**11.2-jadval.** Login shell seanslari uchun startup fayllar
+
+| Fayl | Tarkibi |
+| --- | --- |
+| `/etc/profile` | Barcha foydalanuvchilarga tegishli global konfiguratsiya skripti. |
+| `~/.bash_profile` | Foydalanuvchining shaxsiy startup fayli. Global konfiguratsiya skriptidagi sozlamalarni kengaytirish yoki qayta belgilash uchun ishlatilishi mumkin. |
+| `~/.bash_login` | Agar `~/.bash_profile` topilmasa, bash shu skriptni o‘qishga urinadi. |
+| `~/.profile` | Agar `~/.bash_profile` ham, `~/.bash_login` ham topilmasa, bash shu faylni o‘qishga urinadi. Bu Ubuntu kabi Debian asosidagi distributivlarda sukut bo‘yicha qabul qilingan. |
+
+Non-login shell seanslari 11.3-jadvaldagi startup fayllarni o‘qiydi.
+
+**11.3-jadval.** Non-login shell seanslari uchun startup fayllar
+
+| Fayl | Tarkibi |
+| --- | --- |
+| `/etc/bash.bashrc` | Barcha foydalanuvchilarga tegishli global konfiguratsiya skripti. |
+| `~/.bashrc` | Foydalanuvchining shaxsiy startup fayli. Global konfiguratsiya skriptidagi sozlamalarni kengaytirish yoki qayta belgilash uchun ishlatilishi mumkin. |
+
+11.3-jadvaldagi startup fayllarni o‘qishdan tashqari, non-login shell’lar muhitni o‘zining ota jarayonidan, odatda login shell’dan, meros qilib oladi.
+
+<Rasm izoh="11.1-rasm. bash qaysi startup fayllarni qaysi tartibda o‘qiydi: seans turini va distributivni tanlang, uy katalogidagi fayllarni yoqib-o‘chirib ko‘ring">
+  <StartupFiles />
+</Rasm>
+
+Bu startup fayllardan qaysilari o‘rnatilganini ko‘zdan kechiring. Esda tuting: ro‘yxatdagi fayl nomlarining aksariyati nuqta bilan boshlangani (ya’ni ular yashirin bo‘lgani) uchun `ls` dan `-a` parametri bilan foydalanishimiz kerak bo‘ladi.
+
+Oddiy foydalanuvchi nuqtai nazaridan `~/.bashrc` fayli, ehtimol, eng muhim startup fayldir, chunki u deyarli har doim o‘qiladi. Non-login shell’lar uni sukut bo‘yicha o‘qiydi, login shell’lar uchun startup fayllarning aksariyati esa `~/.bashrc` faylini ham o‘qiydigan qilib yozilgan.
+
+<HayotiyMisol sarlavha="Mehmonxonaga joylashish">
+  Login shell — mehmonxonaga birinchi marta kelib, qabulxonada pasport ko‘rsatib joylashishga o‘xshaydi: sizga xona kaliti, qoidalar varaqasi (`/etc/profile`) va shaxsiy buyurtmalaringiz (`~/.bash_profile`) beriladi. Non-login shell esa allaqachon joylashgan mehmonning yana bir xonaga o‘tishi kabi: hujjatlar qayta tekshirilmaydi, mehmon o‘zidagi narsalarni (muhitni) olib o‘tadi, xonada faqat kundalik qulayliklar (`~/.bashrc`) tayyorlab qo‘yiladi. Shuning uchun har kuni kerak bo‘ladigan sozlamalarni `~/.bashrc` ga yozish kerak — u ikkala holatda ham ishlaydi.
+</HayotiyMisol>
+
+<Eslatma>
+  Shell login yoki non-login ekanini `shopt login_shell` buyrug‘i bilan tekshirish mumkin (`on` / `off`), yoki `echo $0` bilan: login shell nomi oldida chiziqcha bo‘ladi (`-bash`). Fedora, CentOS va RHEL’da global `bashrc` fayli `/etc/bash.bashrc` emas, `/etc/bashrc` deb ataladi va uni bash avtomatik o‘qimaydi — uni foydalanuvchining `~/.bashrc` fayli o‘qiydi (pastdagi nano misolida aynan shu qatorlarni ko‘rasiz). Shuningdek, ko‘pgina distributivlarda grafik terminal emulyatorlari ham login shell emas, lekin macOS’ning Terminal ilovasi har bir oynada login shell ochadi.
+</Eslatma>
+
+### Startup faylda nima bor?
+
+Odatiy `.bash_profile` ichiga nazar tashlasak (CentOS 6 tizimidan olingan), u taxminan quyidagicha ko‘rinadi:
+
+```bash
+# .bash_profile
+
+# Get the aliases and functions
+if [ -f ~/.bashrc ]; then
+        . ~/.bashrc
+fi
+
+# User specific environment and startup programs
+
+PATH=$PATH:$HOME/bin
+export PATH
+```
+
+`#` bilan boshlanadigan qatorlar — <Atama en="comments">izohlar</Atama>, ularni shell o‘qimaydi. Ular odamlar o‘qishi qulay bo‘lishi uchun yozilgan. Birinchi qiziqarli narsa to‘rtinchi qatorda, quyidagi kodda yuz beradi:
+
+```bash
+if [ -f ~/.bashrc ]; then
+        . ~/.bashrc
+fi
+```
+
+Bu `if` <Atama en="compound command">murakkab buyrug‘i</Atama> deb ataladi. Uni IV qismda shell skriptlariga yetib kelganimizda to‘liq ko‘rib chiqamiz, hozircha esa uning tarjimasi:
+
+```text
+Agar "~/.bashrc" fayli mavjud bo‘lsa, u holda
+        "~/.bashrc" faylini o‘qi.
+```
+
+Ko‘rib turganimizdek, login shell `.bashrc` tarkibini aynan shu kod bo‘lagi orqali oladi. Startup faylimizdagi keyingi narsa `PATH` o‘zgaruvchisiga tegishli.
+
+Shell buyruqlar qatoriga kiritgan buyruqlarimizni qayerdan topishini bilasizmi? Masalan, `ls` ni kiritganimizda shell `/bin/ls` ni (`ls` buyrug‘ining to‘liq yo‘l nomini) topish uchun butun kompyuterni qidirmaydi; aksincha, u `PATH` o‘zgaruvchisida saqlangan kataloglar ro‘yxatini qidiradi.
+
+`PATH` o‘zgaruvchisi ko‘pincha (lekin distributivga qarab har doim emas) `/etc/profile` startup fayli tomonidan quyidagi kod bilan o‘rnatiladi:
+
+```bash
+PATH=$PATH:$HOME/bin
+```
+
+`PATH` ro‘yxat oxiriga `$HOME/bin` katalogini qo‘shish orqali o‘zgartiriladi. Bu — 7-bobda tanishgan parametr kengaytirishining misoli.
+
+<QatorTahlili
+  izoh="11.2-rasm. PATH=$PATH:$HOME/bin qatori qanday tuzilgan (qismlar ustiga bosing)"
+  prompt=""
+  qismlar={[
+    { matn: "PATH", nom: "o‘zgaruvchi nomi", izoh: "Qiymat beriladigan o‘zgaruvchi. Tenglik belgisi atrofida probel bo‘lmasligi shart: PATH = ... yozilsa, shell PATH nomli buyruqni izlaydi." },
+    { matn: "=", nom: "qiymat berish", izoh: "O‘ng tomondagi satr (kengaytirishlardan keyin) o‘zgaruvchining yangi qiymatiga aylanadi." },
+    { matn: "$PATH", nom: "eski qiymat", izoh: "Parametr kengaytirish: shell bu yerga PATH ning hozirgi qiymatini qo‘yadi, masalan /usr/local/bin:/usr/bin:/bin." },
+    { matn: ":", nom: "ajratuvchi", izoh: "PATH dagi kataloglar ikki nuqta bilan ajratiladi." },
+    { matn: "$HOME/bin", nom: "yangi katalog", izoh: "HOME kengaytiriladi: /home/me/bin. U ro‘yxat oxiriga qo‘shiladi, ya’ni tizim kataloglaridan keyin qidiriladi." },
+  ]}
+/>
+
+Bu qanday ishlashini ko‘rsatish uchun quyidagini sinab ko‘ring:
+
+<Terminal session={`
+$ foo="This is some "
+$ echo $foo
+This is some
+$ foo=$foo"text."
+$ echo $foo
+This is some text.
+`} />
+
+Bu usul yordamida o‘zgaruvchi tarkibining oxiriga matn qo‘shishimiz mumkin.
+
+`PATH` o‘zgaruvchisi tarkibining oxiriga `$HOME/bin` satrini qo‘shish orqali `$HOME/bin` katalogi buyruq kiritilganda qidiriladigan kataloglar ro‘yxatiga qo‘shiladi. Demak, agar uy katalogimizda shaxsiy dasturlarimizni saqlash uchun katalog yaratmoqchi bo‘lsak, shell bunga tayyor. Uni `bin` deb nomlasak bas — hammasi tayyor.
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Ko‘pgina distributivlar bu `PATH` sozlamasini sukut bo‘yicha taqdim etadi. Ubuntu kabi Debian asosidagi distributivlar tizimga kirishda `~/bin` katalogi mavjudligini tekshiradi va u topilsa, uni `PATH` o‘zgaruvchisiga dinamik ravishda qo‘shadi.
+</Eslatma>
+
+<Eslatma>
+  Zamonaviy Ubuntu’dagi `~/.profile` `~/bin` dan tashqari `~/.local/bin` ni ham `PATH` ga qo‘shadi (agar u mavjud bo‘lsa) — `pip install --user` va `pipx` dasturlarni aynan shu yerga o‘rnatadi. Diqqat: katalog seans boshlanganda mavjud bo‘lmasa, uni yaratganingizdan keyin tizimdan chiqib qayta kirishingiz kerak. Joriy `PATH` ni o‘qish qulay ko‘rinishda chiqarish uchun: `echo "$PATH" | tr : '\n'`.
+</Eslatma>
+
+Va nihoyat, quyidagi qator:
+
+```bash
+export PATH
+```
+
+`export` buyrug‘i shellga `PATH` tarkibini shu shellning bola jarayonlari uchun mavjud qilishni buyuradi.
+
+<Rasm izoh="11.3-rasm. export laboratoriyasi: o‘zgaruvchi yarating, unga matn qo‘shing, so‘ng bash bilan bola shell oching — eksport qilinmagan o‘zgaruvchi bolaga yetib bormaydi, bolada qilingan o‘zgarishlar esa otaga qaytmaydi">
+  <ExportLab />
+</Rasm>
+
+<Eslatma tur="maslahat">
+  Qiymat berish va eksportni bir qatorda yozish mumkin: `export PATH="$PATH:$HOME/bin"`. Eksportni bekor qilish (o‘zgaruvchini saqlagan holda) — `export -n foo`, o‘zgaruvchini butunlay o‘chirish — `unset foo`. Ko‘pchilik zamonaviy distributivlarda `PATH` allaqachon eksport qilingan bo‘ladi, shuning uchun uni o‘zgartirish kifoya — yangi qiymat ham avtomatik ravishda bola jarayonlarga uzatiladi.
+</Eslatma>
+
+## Muhitni o‘zgartirish
+
+Startup fayllar qayerda joylashganini va ularda nima borligini bilganimiz uchun endi ularni o‘zgartirib, muhitimizni o‘zimizga moslashtirishimiz mumkin.
+
+### Qaysi fayllarni o‘zgartirish kerak?
+
+Umumiy qoida shunday: `PATH` ga kataloglar qo‘shish yoki qo‘shimcha muhit o‘zgaruvchilarini aniqlash uchun bu o‘zgarishlarni `.bash_profile` ga (yoki distributivingizdagi uning ekvivalentiga; masalan, Ubuntu `.profile` dan foydalanadi) joylashtiring. Qolgan hamma narsani `.bashrc` ga joylashtiring.
+
+<Eslatma tur="ogohlantirish">
+  **Muallif izohi.** Agar siz tizim ma’muri bo‘lmasangiz va tizimning barcha foydalanuvchilari uchun sukut bo‘yicha sozlamalarni o‘zgartirishingiz shart bo‘lmasa, o‘zgarishlaringizni uy katalogingizdagi fayllar bilan cheklang. `/etc` dagi `profile` kabi fayllarni o‘zgartirish, albatta, mumkin va ko‘p hollarda bu oqilona ham bo‘lardi, lekin hozircha ehtiyot bo‘laylik.
+</Eslatma>
+
+<Eslatma>
+  Hozirgi distributivlarda global o‘zgarishlarni `/etc/profile` ning o‘ziga emas, `/etc/profile.d/` katalogiga alohida `*.sh` fayl sifatida qo‘yish qabul qilingan — `/etc/profile` bu katalogdagi barcha skriptlarni o‘qiydi va tizim yangilanganda fayllaringiz ustidan yozilmaydi. Shuningdek, grafik seans (GNOME, KDE) ko‘pincha login shell’ni umuman ishga tushirmaydi; systemd foydalanuvchi seanslari uchun muhit o‘zgaruvchilarini `~/.config/environment.d/*.conf` fayllaridan ham o‘qiydi. Agar `~/.profile` dagi o‘zgarish grafik ilovalarga ta’sir qilmasa, sababi shunda bo‘lishi mumkin.
+</Eslatma>
+
+### Matn muharrirlari
+
+Shellning startup fayllarini, shuningdek tizimdagi boshqa konfiguratsiya fayllarining aksariyatini tahrirlash (ya’ni o‘zgartirish) uchun <Atama en="text editor">matn muharriri</Atama> deb ataladigan dasturdan foydalanamiz. Matn muharriri ma’lum ma’noda matn protsessoriga (word processor) o‘xshaydi: u ekrandagi so‘zlarni harakatlanuvchi kursor bilan tahrirlash imkonini beradi. Undan farqi shuki, u faqat sof matnni qo‘llab-quvvatlaydi va ko‘pincha dastur yozish uchun mo‘ljallangan imkoniyatlarga ega bo‘ladi. Matn muharrirlari dasturiy ta’minot ishlab chiquvchilarining kod yozishdagi va tizim ma’murlarining tizimni boshqaradigan konfiguratsiya fayllarini yuritishdagi asosiy vositasidir.
+
+<Tarif atama="Matn muharriri" asl="text editor">
+  Faylni hech qanday shrift, rang yoki sahifa formati qo‘shmasdan, aynan baytlar (belgilar) ketma-ketligi sifatida tahrirlaydigan dastur. Word kabi matn protsessorlari faylga o‘z formatlash ma’lumotlarini yozadi, shuning uchun konfiguratsiya fayllari va skriptlar uchun yaramaydi.
+</Tarif>
+
+Linux uchun juda ko‘p turli matn muharrirlari mavjud; ko‘pchilik tizimlarda bir nechtasi o‘rnatilgan bo‘ladi. Nega bunchalik ko‘p? Chunki dasturchilar ularni yozishni yaxshi ko‘radi va o‘zlari ham ulardan juda ko‘p foydalanadi, shu sababli ular muharrir qanday ishlashi kerakligi haqidagi o‘z istaklarini ifoda etish uchun muharrirlar yozadi.
+
+Matn muharrirlari ikki asosiy toifaga bo‘linadi: grafik va matnli. GNOME ham, KDE ham ba’zi mashhur grafik muharrirlarni o‘z ichiga oladi. GNOME `gedit` deb ataladigan muharrir bilan birga keladi, GNOME menyusida u odatda “Text Editor” deb nomlanadi. KDE odatda uchta muharrir bilan keladi; ular (murakkablik oshib borish tartibida) `kedit`, `kwrite` va `kate`.
+
+Matnli muharrirlar ko‘p. Biz duch keladigan mashhurlari — `nano`, `vi` va `emacs`. `nano` muharriri — PINE elektron pochta to‘plami bilan birga keladigan `pico` muharririning o‘rnini bosish uchun yaratilgan oddiy, foydalanish oson muharrir. `vi` muharriri (ko‘pchilik Linux tizimlarida u “vi improved” — “yaxshilangan vi” so‘zlarining qisqartmasi bo‘lgan `vim` dasturi bilan almashtirilgan) Unix’ga o‘xshash tizimlarning an’anaviy muharriridir. U 12-bobning mavzusi bo‘ladi. `emacs` muharririni dastlab Richard Stallman yozgan. U ulkan, universal, “hamma narsani qiladigan” dasturlash muhitidir. Uni osongina o‘rnatish mumkin bo‘lsa-da, ko‘pchilik Linux tizimlarida sukut bo‘yicha kamdan-kam o‘rnatilgan bo‘ladi.
+
+<Eslatma>
+  GNOME’ning yangi versiyalarida (Ubuntu 23.04 dan, Fedora 37 dan boshlab) `gedit` o‘rnini **GNOME Text Editor** (`gnome-text-editor`) egalladi; KDE’da `kedit` allaqachon yo‘q, `kwrite` va `kate` esa saqlanib qolgan. Grafik muharrirlar orasida Visual Studio Code ham juda keng tarqalgan (`code fayl`). Matnli muharrirlardan `micro` — sichqoncha va odatiy `Ctrl-S`/`Ctrl-C`/`Ctrl-V` tugmalarini tushunadigan zamonaviy, `nano` dan ham sodda muqobil.
+</Eslatma>
+
+### Matn muharriridan foydalanish
+
+Matn muharrirlarini buyruqlar qatoridan muharrir nomini va undan keyin tahrirlamoqchi bo‘lgan fayl nomini yozib chaqirish mumkin. Agar fayl hali mavjud bo‘lmasa, muharrir biz yangi fayl yaratmoqchi deb hisoblaydi. Mana `gedit` dan foydalanish misoli:
+
+<Terminal session={`
+$ gedit some_file
+`} />
+
+Bu buyruq `gedit` matn muharririni ishga tushiradi va `some_file` nomli faylni (agar u mavjud bo‘lsa) yuklaydi.
+
+Grafik matn muharrirlari o‘z-o‘zidan tushunarli, shuning uchun biz ularni bu yerda ko‘rib chiqmaymiz. Buning o‘rniga birinchi matnli muharririmiz — `nano` ga e’tibor qaratamiz. Keling, `nano` ni ishga tushirib, `.bashrc` faylini tahrirlaylik. Lekin buni qilishdan oldin biroz “xavfsiz hisoblash” amaliyotini qo‘llaylik. Muhim konfiguratsiya faylini tahrirlashdan oldin har doim faylning <Atama en="backup copy">zaxira nusxa</Atama>sini yaratib olish yaxshi fikr. Bu, tahrirlash paytida faylni buzib qo‘ysak, bizni himoya qiladi. `.bashrc` faylining zaxira nusxasini yaratish uchun quyidagini bajaring:
+
+<Terminal session={`
+$ cp .bashrc .bashrc.bak
+`} />
+
+Zaxira faylni qanday nomlashimizning ahamiyati yo‘q; shunchaki tushunarli nom tanlang. Zaxira faylni bildirish uchun `.bak`, `.sav`, `.old` va `.orig` kengaytmalari keng tarqalgan. Ha, yana bir narsa: esda tuting, `cp` mavjud fayllar ustidan indamay yozib yuboradi.
+
+<HayotiyMisol sarlavha="Ta’mirdan oldingi surat">
+  Elektrik devordagi rozetkani ochishdan oldin simlar qanday ulanganini telefoniga suratga oladi. Ish yaxshi chiqsa, surat kerak bo‘lmaydi; biror narsa chalkashib ketsa, aynan shu surat hamma narsani avvalgi holiga qaytarishga yordam beradi. `cp .bashrc .bashrc.bak` — xuddi shunday surat: xatoni tuzatish uchun `cp .bashrc.bak .bashrc` kifoya.
+</HayotiyMisol>
+
+Endi zaxira faylimiz bor, muharrirni ishga tushiramiz.
+
+<Terminal session={`
+$ nano .bashrc
+`} />
+
+`nano` ishga tushgach, quyidagiga o‘xshash ekranni ko‘ramiz:
+
+<Terminal animate={false} yakuniy={false} title="nano .bashrc" session={`
+  GNU nano 2.0.3            File: .bashrc
+
+# .bashrc
+
+# Source global definitions
+if [ -f /etc/bashrc ]; then
+        . /etc/bashrc
+fi
+
+# User specific aliases and functions
+
+                          [ Read 8 lines ]
+^G Get Help^O WriteOut^R Read Fil^Y Prev Pag^K Cut Text^C Cur Pos
+^X Exit    ^J Justify ^W Where Is^V Next Pag^U UnCut Te^T To Spell
+`} />
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Agar tizimingizda `nano` o‘rnatilmagan bo‘lsa, uning o‘rniga grafik muharrirdan foydalanishingiz mumkin.
+</Eslatma>
+
+Ekran yuqoridagi sarlavha qismidan, o‘rtadagi tahrirlanayotgan fayl matnidan va pastdagi buyruqlar menyusidan iborat. `nano` elektron pochta mijozi bilan birga keladigan matn muharririning o‘rnini bosish uchun yaratilgani sababli, tahrirlash imkoniyatlari ancha kam.
+
+Har qanday matn muharririda o‘rganishingiz kerak bo‘lgan birinchi buyruq — dasturdan qanday chiqish. `nano` holatida chiqish uchun <Klavish k="Ctrl+X" /> ni bosasiz. Bu ekranning pastidagi menyuda ko‘rsatilgan. `^X` yozuvi <Klavish k="Ctrl+X" /> ni bildiradi. Bu ko‘plab dasturlar ishlatadigan, boshqaruv belgilari uchun keng tarqalgan yozuv.
+
+Bilishimiz kerak bo‘lgan ikkinchi buyruq — ishimizni qanday saqlash. `nano` da bu <Klavish k="Ctrl+O" />. Shu bilimlar bilan biz tahrirlashga tayyormiz. Pastga strelka tugmasi va/yoki Page Down tugmasi yordamida kursorni fayl oxiriga olib boring va `.bashrc` fayliga quyidagi qatorlarni qo‘shing:
+
+```bash
+umask 0002
+export HISTCONTROL=ignoredups
+export HISTSIZE=1000
+alias l.='ls -d .* --color=auto'
+alias ll='ls -l --color=auto'
+```
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Distributivingizda bularning ba’zilari allaqachon bo‘lishi mumkin, lekin takrorlanishlar hech narsaga zarar qilmaydi.
+</Eslatma>
+
+11.4-jadvalda qo‘shimchalarimizning ma’nosi batafsil keltirilgan.
+
+**11.4-jadval.** `.bashrc` ga qo‘shimchalarimiz
+
+| Qator | Ma’nosi |
+| --- | --- |
+| `umask 0002` | 9-bobda muhokama qilingan umumiy kataloglar muammosini hal qilish uchun umask’ni o‘rnatadi. |
+| `export HISTCONTROL=ignoredups` | Agar xuddi shu buyruq hozirgina yozib olingan bo‘lsa, shellning tarixni yozib borish funksiyasi uni e’tiborsiz qoldiradi. |
+| `export HISTSIZE=1000` | Buyruqlar tarixi hajmini odatiy 500 qatordan 1000 qatorga oshiradi. |
+| `alias l.='ls -d .* --color=auto'` | Nuqta bilan boshlanadigan barcha katalog yozuvlarini ko‘rsatadigan `l.` nomli yangi buyruq yaratadi. |
+| `alias ll='ls -l --color=auto'` | Katalog tarkibini uzun formatda ko‘rsatadigan `ll` nomli yangi buyruq yaratadi. |
+
+Ko‘rib turganimizdek, qo‘shimchalarimizning ko‘pi bir qarashda tushunarli emas, shuning uchun odamlarga tushuntirish uchun `.bashrc` faylimizga bir nechta izoh qo‘shish yaxshi fikr bo‘lardi. Muharrir yordamida qo‘shimchalarimizni quyidagi ko‘rinishga keltiring:
+
+```bash
+# Change umask to make directory sharing easier
+umask 0002
+
+# Ignore duplicates in command history and increase
+# history size to 1000 lines
+export HISTCONTROL=ignoredups
+export HISTSIZE=1000
+
+# Add some helpful aliases
+alias l.='ls -d .* --color=auto'
+alias ll='ls -l --color=auto'
+```
+
+Oh, ancha yaxshi! O‘zgarishlarimiz tugagach, o‘zgartirilgan `.bashrc` faylimizni saqlash uchun <Klavish k="Ctrl+O" /> ni, `nano` dan chiqish uchun esa <Klavish k="Ctrl+X" /> ni bosing.
+
+<Rasm izoh="11.4-rasm. nano simulyatori: zaxira nusxa oling, .bashrc ni oching, qatorlarni qo‘shing, Ctrl-O bilan saqlang va Ctrl-X bilan chiqing — so‘ng ll aliasi source ~/.bashrc dan keyingina ishlashini tekshiring">
+  <NanoLab />
+</Rasm>
+
+<Eslatma>
+  `nano` ning yangi versiyalarida (5.x–8.x) ko‘pchilik foydalanuvchilarga tanish tugmalar ham qo‘shilgan: <Klavish k="Ctrl+S" /> — saqlash (nom so‘ramasdan), <Klavish k="Alt+U" /> — bekor qilish (undo), <Klavish k="Ctrl+K" />/<Klavish k="Ctrl+U" /> — qatorni kesish/qo‘yish, <Klavish k="Ctrl+W" /> — qidirish. Pastki menyu ham biroz o‘zgargan (masalan, `^T` endi `Execute`), lekin `^O` va `^X` o‘sha-o‘sha. `HISTCONTROL` uchun bugungi Ubuntu’da sukut bo‘yicha `ignoreboth` ishlatiladi — u `ignoredups` va `ignorespace` (probel bilan boshlangan buyruqlarni tarixga yozmaslik) birikmasidir. Diskdagi tarix fayli (`~/.bash_history`) hajmini esa `HISTFILESIZE` belgilaydi.
+</Eslatma>
+
+<YonLavha sarlavha="Nega izohlar muhim" asl="Why Comments Are Important">
+  Konfiguratsiya fayllarini o‘zgartirganingizda o‘zgarishlaringizni hujjatlashtirish uchun izohlar qo‘shish yaxshi fikr. Albatta, ertaga nimani o‘zgartirganingizni eslab qolishingiz mumkin, lekin olti oydan keyin-chi? O‘zingizga yaxshilik qiling va izohlar qo‘shing. Shu bilan birga, qanday o‘zgarishlar kiritganingiz haqida jurnal yuritish ham yomon fikr emas.
+
+  Shell skriptlari va bash startup fayllarida izoh `#` belgisi bilan boshlanadi. Boshqa konfiguratsiya fayllari boshqa belgilardan foydalanishi mumkin. Aksariyat konfiguratsiya fayllarida izohlar bo‘ladi. Ulardan qo‘llanma sifatida foydalaning.
+
+  Konfiguratsiya fayllarida tegishli dastur ishlatmasligi uchun “izohga olingan” (commented out) qatorlarni tez-tez ko‘rasiz. Bu o‘quvchiga mumkin bo‘lgan sozlash variantlarini taklif qilish yoki to‘g‘ri konfiguratsiya sintaksisiga misol ko‘rsatish uchun qilinadi. Masalan, Ubuntu 18.04 ning `.bashrc` faylida quyidagi qatorlar bor:
+
+```bash
+# some more ls aliases
+#alias ll='ls -l'
+#alias la='ls -A'
+#alias l='ls -CF'
+```
+
+  Oxirgi uchta qator izohga olingan to‘g‘ri alias ta’riflaridir. Agar bu uch qatordan boshidagi `#` belgilarini olib tashlasangiz — bu usul <Atama en="uncommenting">izohdan chiqarish</Atama> deb ataladi — aliaslar faollashadi. Aksincha, qator boshiga `#` belgisini qo‘shsangiz, undagi ma’lumotni saqlab qolgan holda konfiguratsiya qatorini o‘chirib qo‘yishingiz mumkin.
+</YonLavha>
+
+<Eslatma>
+  Ubuntu’ning hozirgi `.bashrc` faylida `ll`, `la` va `l` aliaslari allaqachon izohdan chiqarilgan (faol), shuning uchun `ll` sizda tahrirlashsiz ham ishlashi mumkin. Shuningdek, u `~/.bash_aliases` fayli mavjud bo‘lsa, uni ham o‘qiydi — o‘z aliaslaringizni `.bashrc` ni chalkashtirmasdan alohida shu faylga yozish qulay.
+</Eslatma>
+
+### O‘zgarishlarni faollashtirish
+
+`.bashrc` ga kiritgan o‘zgarishlarimiz terminal seansini yopib, yangisini boshlamagunimizcha kuchga kirmaydi, chunki `.bashrc` fayli faqat seans boshida o‘qiladi. Biroq quyidagi buyruq bilan bash’ni o‘zgartirilgan `.bashrc` faylini qayta o‘qishga majburlashimiz mumkin:
+
+<Terminal session={`
+$ source ~/.bashrc
+`} />
+
+Shundan keyin o‘zgarishlarimiz ta’sirini ko‘rishimiz kerak. Yangi aliaslardan birini sinab ko‘ring.
+
+<Terminal session={`
+$ ll
+`} />
+
+<Tarif atama="source" asl="source">
+  Faylda yozilgan buyruqlarni yangi bola jarayonda emas, aynan <em>joriy</em> shellning o‘zida bajaradigan ichki buyruq. Shu sababli fayldagi qiymat berishlar, `alias` va `export` lar joriy seansda saqlanib qoladi. Uning qisqa sinonimi — nuqta: `. ~/.bashrc` (yuqoridagi `.bash_profile` dagi `if` ichida aynan shu shakl ishlatilgan).
+</Tarif>
+
+<Eslatma tur="maslahat">
+  Agar `.bashrc` ni buzib qo‘ysangiz (masalan, yangi terminal ochilishi bilan xato chiqsa), zaxira nusxadan tiklang: `cp ~/.bashrc.bak ~/.bashrc`. Startup fayllarsiz toza bash ochish uchun `bash --norc` (non-login) yoki `bash --noprofile --norc` dan foydalaning — bu nosozlikni topishga yordam beradi. Bash esa sintaksis xatosini oldindan tekshirib berishi mumkin: `bash -n ~/.bashrc`.
+</Eslatma>
+
+## Xulosa
+
+Ushbu bobda muhim ko‘nikmani — konfiguratsiya fayllarini matn muharriri bilan tahrirlashni o‘rgandik. Bundan keyin buyruqlarning man sahifalarini o‘qiyotganda, buyruqlar qo‘llab-quvvatlaydigan muhit o‘zgaruvchilariga e’tibor bering. Ular orasida bir-ikkita “gavhar” topilishi mumkin. Keyingi boblarda shell funksiyalari haqida bilib olamiz — bu kuchli imkoniyat, uni ham o‘z maxsus buyruqlaringiz arsenalini boyitish uchun bash startup fayllariga qo‘shishingiz mumkin.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `printenv` / `printenv NOM` | Barcha muhit o‘zgaruvchilari / bitta o‘zgaruvchi qiymati |
+| `set` | Shell va muhit o‘zgaruvchilari hamda funksiyalar (alifbo tartibida) |
+| `echo $NOM` | O‘zgaruvchi qiymatini chiqaradi |
+| `alias` | Aniqlangan aliaslar ro‘yxati |
+| `NOM=qiymat`, `NOM=$NOM"qo‘shimcha"` | O‘zgaruvchiga qiymat berish / oxiriga matn qo‘shish |
+| `export NOM` | O‘zgaruvchini bola jarayonlarga uzatiladigan qiladi |
+| `cp .bashrc .bashrc.bak` | Tahrirlashdan oldin zaxira nusxa |
+| `nano fayl` (<Klavish k="Ctrl+O" />, <Klavish k="Ctrl+X" />) | Matnli muharrir: saqlash, chiqish |
+| `gedit fayl` | GNOME grafik muharriri |
+| `source ~/.bashrc` (yoki `. ~/.bashrc`) | Faylni joriy shellda qayta o‘qiydi |
+
+### O‘zingizni tekshiring
+
+<Savol s="printenv va set buyruqlarining natijasi nimasi bilan farq qiladi?">
+  `printenv` faqat muhit (eksport qilingan) o‘zgaruvchilarini chiqaradi. `set` esa ham shell, ham muhit o‘zgaruvchilarini, shuningdek aniqlangan shell funksiyalarini alifbo tartibida chiqaradi. Aliaslarni ikkalasi ham ko‘rsatmaydi — buning uchun `alias` kerak.
+</Savol>
+
+<Savol s="Grafik muhitda terminal oynasini ochdingiz. bash qaysi startup fayllarni o‘qiydi va nega ~/.profile dagi o‘zgarish darhol ko‘rinmaydi?">
+  Bu non-login shell: u `/etc/bash.bashrc` va `~/.bashrc` ni o‘qiydi, qolgan muhitni esa ota jarayondan meros qilib oladi. `~/.profile` faqat login shell’da o‘qiladi, shuning uchun undagi o‘zgarish tizimdan chiqib qayta kirgandan keyin (yoki `source ~/.profile` dan keyin) kuchga kiradi.
+</Savol>
+
+<Savol s={`foo="salom" deb yozib, keyin bash buyrug‘i bilan yangi shell ochsangiz, echo $foo nimani chiqaradi? Natijani qanday o‘zgartirish mumkin?`}>
+  Bo‘sh qator chiqadi: `foo` — eksport qilinmagan shell o‘zgaruvchisi, u bola jarayonga uzatilmaydi. Yangi shell ochishdan oldin `export foo` bajarilsa, bola shell `salom` ni ko‘radi.
+</Savol>
+
+<Savol s="PATH=$PATH:$HOME/bin qatori nima qiladi va u nima uchun kerak?">
+  `PATH` ning hozirgi qiymati oxiriga ikki nuqta va `$HOME/bin` (masalan, `/home/me/bin`) qo‘shiladi. Natijada uy katalogingizdagi `bin` katalogi buyruqlar qidiriladigan kataloglar ro‘yxatiga kiradi va u yerga qo‘yilgan shaxsiy dasturlarni to‘liq yo‘lsiz, faqat nomi bilan ishga tushirish mumkin bo‘ladi.
+</Savol>
+
+<Savol s=".bashrc ga yangi alias qo‘shib, faylni saqladingiz, lekin alias ishlamayapti. Nega va nima qilish kerak?">
+  `.bashrc` faqat shell seansi boshida o‘qiladi, joriy shell esa uni qayta o‘qimagan. `source ~/.bashrc` (yoki `. ~/.bashrc`) bilan faylni joriy shellda qayta o‘qiting yoki yangi terminal oching.
+</Savol>
