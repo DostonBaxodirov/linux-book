@@ -1,0 +1,336 @@
+import PromptLab from "@/components/animations/PromptLab";
+import AnsiPalette from "@/components/animations/AnsiPalette";
+
+Ushbu bobda bir qarashda arzimas tuyuladigan bir tafsilotni — shell taklif satrini (prompt) ko‘rib chiqamiz. Bu tadqiqot shell va terminal emulyatori dasturining ichki ishlashining ba’zi jihatlarini ochib beradi. Linux’dagi ko‘plab narsalar singari shell taklif satri ham juda keng sozlanadi, va biz uni shu paytgacha o‘z-o‘zidan tushunarli narsa deb qabul qilib kelgan bo‘lsak-da, uni boshqarishni o‘rganganimizdan keyin taklif satri haqiqatan ham foydali vositaga aylanadi.
+
+## Taklif satrining tuzilishi
+
+Bizning sukut bo‘yicha taklif satrimiz taxminan quyidagicha ko‘rinadi:
+
+```text
+[me@linuxbox ~]$
+```
+
+E’tibor bering, unda foydalanuvchi nomimiz, xost nomimiz va joriy ishchi katalogimiz bor. Lekin u qanday qilib shunday bo‘lib qoldi? Ma’lum bo‘lishicha, juda oddiy. Taklif satri `PS1` (“prompt string 1” — “1-taklif satri” so‘zlarining qisqartmasi) deb ataladigan muhit o‘zgaruvchisi bilan belgilanadi. `PS1` tarkibini `echo` buyrug‘i bilan ko‘rishimiz mumkin.
+
+<Terminal session={`
+$ echo $PS1
+[\\u@\\h \\W]\\$
+`} />
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Agar sizdagi natija bu misoldagidan farq qilsa, xavotir olmang. Har bir Linux distributivi taklif satrini biroz boshqacha belgilaydi, ba’zilari esa ancha g‘ayrioddiy tarzda.
+</Eslatma>
+
+Natijadan ko‘rinib turibdiki, `PS1` taklif satrimizda ko‘rinadigan belgilarning bir qismini — kvadrat qavslar, “kuchukcha” (`@`) va dollar belgisini — o‘z ichiga oladi, qolganlari esa sir. Ziyrak o‘quvchilar ularni 7-bobda ko‘rganimizga o‘xshash, teskari chiziq (backslash) bilan <Atama en="escaped special characters">ekranlangan maxsus belgilar</Atama> ekanini taniydi. 13.1-jadvalda bash taklif satrida maxsus tarzda talqin qiladigan belgilarning qisman ro‘yxati keltirilgan.
+
+<Tarif atama="Taklif satri shabloni (PS1)" asl="prompt string">
+  bash har safar yangi buyruq kutayotganda ekranga chiqaradigan matnning shabloni. Unda oddiy belgilar o‘zicha chiqariladi, `\u`, `\h`, `\W` kabi ekranlash kodlari esa har safar joriy qiymatlar (foydalanuvchi, xost, katalog) bilan almashtiriladi. Uzun buyruqning davomi uchun `PS2` (sukut bo‘yicha `> `) ishlatiladi.
+</Tarif>
+
+**13.1-jadval.** Shell taklif satrida ishlatiladigan ekranlash kodlari
+
+| Ketma-ketlik | Ko‘rsatiladigan qiymat |
+| --- | --- |
+| `\a` | ASCII qo‘ng‘iroq (bell). Uchraganda kompyuter “bip” ovozini chiqaradi. |
+| `\d` | Joriy sana: hafta kuni, oy, kun formatida. Masalan, “Mon May 26”. |
+| `\h` | Lokal mashinaning xost nomi, oxiridagi domen nomisiz. |
+| `\H` | To‘liq xost nomi. |
+| `\j` | Joriy shell seansida ishlayotgan ishlar soni. |
+| `\l` | Joriy terminal qurilmasining nomi. |
+| `\n` | Yangi qator belgisi. |
+| `\r` | Karetka qaytishi (carriage return). |
+| `\s` | Shell dasturining nomi. |
+| `\t` | Joriy vaqt, 24 soatlik soat:daqiqa:soniya formatida. |
+| `\T` | Joriy vaqt, 12 soatlik formatda. |
+| `\@` | Joriy vaqt, 12 soatlik AM/PM formatida. |
+| `\A` | Joriy vaqt, 24 soatlik soat:daqiqa formatida. |
+| `\u` | Joriy foydalanuvchining nomi. |
+| `\v` | Shellning versiya raqami. |
+| `\V` | Shellning versiya va reliz raqamlari. |
+| `\w` | Joriy ishchi katalog nomi. |
+| `\W` | Joriy ishchi katalog nomining oxirgi qismi. |
+| `\!` | Joriy buyruqning tarixdagi raqami. |
+| `\#` | Shu shell seansida kiritilgan buyruqlar soni. |
+| `\$` | Agar superfoydalanuvchi huquqlariga ega bo‘lmasak, `$` belgisini ko‘rsatadi. Aks holda uning o‘rniga `#` ko‘rsatiladi. |
+| `\[` | Bir yoki bir nechta <Atama en="non-printing characters">bosilmaydigan belgilar</Atama> ketma-ketligining boshlanishini bildiradi. Bu terminal emulyatorini qandaydir tarzda boshqaradigan — masalan, kursorni ko‘chiradigan yoki matn ranglarini o‘zgartiradigan — bosilmaydigan boshqaruv belgilarini qo‘shish uchun ishlatiladi. |
+| `\]` | Bosilmaydigan belgilar ketma-ketligining oxirini bildiradi. |
+
+<HayotiyMisol sarlavha="Ish stoli ustidagi nom lavhasi">
+  Ofisdagi stol ustida “Abdullayev A. — buxgalteriya — 214-xona” degan lavha turibdi deylik. Agar xodim boshqa xonaga ko‘chsa, lavhani qo‘lda qayta yozish kerak. `PS1` esa “aqlli lavha”: unda “[ism] — [bo‘lim] — [xona]” degan shablon yozilgan va har safar unga qaraganingizda bo‘sh joylar joriy ma’lumot bilan avtomatik to‘ldiriladi. `\u`, `\h`, `\W` — aynan shu bo‘sh joylar.
+</HayotiyMisol>
+
+## Muqobil taklif satri dizaynlarini sinab ko‘rish
+
+Shu maxsus belgilar ro‘yxati bilan ta’sirini ko‘rish uchun taklif satrini o‘zgartirishimiz mumkin. Avval mavjud taklif satrini keyinroq tiklay olishimiz uchun uning zaxira nusxasini olamiz. Buning uchun mavjud satrni o‘zimiz yaratadigan boshqa shell o‘zgaruvchisiga nusxalaymiz.
+
+<Terminal session={`
+$ ps1_old="$PS1"
+`} />
+
+Biz `ps1_old` degan yangi o‘zgaruvchi yaratib, unga `PS1` qiymatini beramiz. Satr nusxalanganini `echo` buyrug‘i yordamida tekshirishimiz mumkin.
+
+<Terminal session={`
+$ echo $ps1_old
+[\\u@\\h \\W]\\$
+`} />
+
+Terminal seansi davomida istalgan vaqtda jarayonni teskari tomonga bajarib, asl taklif satrini tiklashimiz mumkin.
+
+<Terminal session={`
+$ PS1="$ps1_old"
+`} />
+
+Endi davom etishga tayyormiz. Keling, taklif satri bo‘sh bo‘lsa, nima bo‘lishini ko‘raylik.
+
+<Terminal yakuniy={false} session={`
+$ PS1=
+`} />
+
+Agar taklif satriga hech narsa bermasak, hech narsa olmaymiz. Taklif satri umuman yo‘q! Taklif satri hali ham bor, lekin biz so‘raganimizdek hech narsa ko‘rsatmaydi. Bunga qarash biroz noqulay bo‘lgani uchun uni minimal taklif satri bilan almashtiramiz.
+
+```bash
+PS1="\$ "
+```
+
+Bu yaxshiroq. Hech bo‘lmaganda endi nima qilayotganimizni ko‘ra olamiz. Qo‘shtirnoqlar ichidagi oxirgi probelga e’tibor bering. U taklif satri ko‘rsatilganda dollar belgisi va kursor orasidagi bo‘shliqni ta’minlaydi.
+
+Keling, taklif satrimizga qo‘ng‘iroq qo‘shaylik.
+
+```text
+$ PS1="\[\a\]\$ "
+```
+
+Endi taklif satri har safar ko‘rsatilganda “bip” ovozini eshitishimiz kerak, garchi ba’zi tizimlar bu “imkoniyat”ni o‘chirib qo‘ygan bo‘lsa ham. Bu jonga tegishi mumkin, lekin ayniqsa uzoq davom etadigan buyruq bajarilib bo‘lgani haqida xabar olish kerak bo‘lsa, foydali bo‘lishi mumkin. E’tibor bering, biz `\[` va `\]` ketma-ketliklarini ham qo‘shdik. ASCII qo‘ng‘iroq (`\a`) “bosilmagani”, ya’ni kursorni siljitmagani uchun bash taklif satrining uzunligini to‘g‘ri aniqlay olishi uchun unga buni aytishimiz kerak.
+
+Keyin, keling, xost nomi va kun vaqti haqidagi ma’lumotlar bilan informativ taklif satri yaratishga harakat qilaylik.
+
+```text
+$ PS1="\A \h \$ "
+17:33 linuxbox $
+```
+
+Taklif satrimizga kun vaqtini qo‘shish ma’lum ishlarni qachon bajarganimizni kuzatib borishimiz kerak bo‘lsa, foydali bo‘ladi. Va nihoyat, asl taklif satrimizga o‘xshash yangi taklif satri yaratamiz.
+
+```text
+17:37 linuxbox $ PS1="<\u@\h \W>\$ "
+<me@linuxbox ~>$
+```
+
+13.1-jadvalda keltirilgan boshqa ketma-ketliklarni ham sinab ko‘ring va ajoyib yangi taklif satrini o‘ylab topa olasizmi, ko‘ring.
+
+<Rasm izoh="13.1-rasm. PS1 konstruktori: tayyor namunani tanlang yoki o‘zingiz yozing — echo $PS1 natijasi, terminaldagi ko‘rinish (soat jonli) va har bir kodning ma’nosi darhol ko‘rinadi. “echo hello ⏎” keyingi promptni chiqaradi">
+  <PromptLab />
+</Rasm>
+
+<Eslatma tur="maslahat">
+  Kichik, lekin muhim nozik jihat: qo‘sh qo‘shtirnoq ichida bash `\$` ni oddiy `$` ga aylantiradi (konstruktordagi “echo $PS1” qatoriga qarang). Shuning uchun `PS1="\$ "` da superfoydalanuvchi uchun ham `$` chiqadi. Root uchun avtomatik `#` kerak bo‘lsa, yagona qo‘shtirnoqdan foydalaning: `PS1='\$ '` (yoki qo‘sh qo‘shtirnoq ichida `\\$`). Distributivlar `/etc/bashrc` va `~/.bashrc` da aynan yagona qo‘shtirnoq ishlatadi. Konstruktorda qo‘shtirnoq belgisini bosib, uning turini almashtirib ko‘ring.
+</Eslatma>
+
+## Rang qo‘shish
+
+Ko‘pchilik terminal emulyatori dasturlari belgi atributlari (rang, qalin matn va dahshatli miltillovchi matn kabi) va kursor o‘rni kabi narsalarni boshqarish uchun ma’lum bosilmaydigan belgilar ketma-ketliklariga javob beradi. Kursor o‘rnini birozdan keyin ko‘rib chiqamiz, lekin avval rangga nazar tashlaymiz.
+
+<YonLavha sarlavha="Terminallar chalkashligi" asl="Terminal Confusion">
+  Qadim zamonlarda, terminallar masofaviy kompyuterlarga ulangan paytlarda, bir-biri bilan raqobatlashadigan ko‘plab terminal brendlari bo‘lgan va ularning barchasi turlicha ishlagan. Ularning klaviaturalari har xil bo‘lgan va boshqaruv ma’lumotlarini talqin qilish usullari ham turlicha edi. Unix va Unix’ga o‘xshash tizimlarda terminal boshqaruvidagi bu “Bobil minorasi”ni hal qilish uchun ikkita ancha murakkab quyi tizim bor (ular <Atama en="termcap / terminfo">termcap va terminfo</Atama> deb ataladi). Terminal emulyatoringiz sozlamalarining eng chuqur burchaklariga nazar tashlasangiz, terminal emulyatsiyasi turi uchun sozlamani topishingiz mumkin.
+
+  Terminallarni qandaydir umumiy tilda “gaplashtirish” maqsadida Amerika milliy standartlar instituti (ANSI) video terminallarni boshqarish uchun standart belgilar ketma-ketliklari to‘plamini ishlab chiqdi. Eski DOS foydalanuvchilari bu kodlarni talqin qilishni yoqish uchun ishlatilgan `ANSI.SYS` faylini eslashadi.
+</YonLavha>
+
+Belgi rangi terminal emulyatoriga ekranga chiqariladigan belgilar oqimiga joylashtirilgan <Atama en="ANSI escape code">ANSI ekranlash kodi</Atama>ni yuborish orqali boshqariladi. Boshqaruv kodi ekranga “bosilib chiqmaydi”, aksincha, terminal uni ko‘rsatma sifatida talqin qiladi. 13.1-jadvalda ko‘rganimizdek, `\[` va `\]` ketma-ketliklari bosilmaydigan belgilarni o‘rab olish uchun ishlatiladi. ANSI ekranlash kodi sakkizlik `033` (Esc tugmasi hosil qiladigan kod) bilan boshlanadi, undan keyin ixtiyoriy belgi atributi, so‘ng ko‘rsatma keladi. Masalan, matn rangini oddiy (atribut = 0), qora matnga o‘rnatish kodi quyidagicha:
+
+```text
+\033[0;30m
+```
+
+<Tarif atama="ANSI ekranlash ketma-ketligi" asl="ANSI escape sequence">
+  Esc belgisi (kodi 27, sakkizlikda `033`) bilan boshlanadigan va terminalga “chiqarma, bajar” deyiladigan qisqa baytlar ketma-ketligi. `Esc [` dan keyingi sonlar parametrlar, oxirgi harf esa buyruq: `m` — rang/atribut, `H` — kursorni ko‘chirish, `K` — qatorni tozalash va hokazo. Shell buni bilmaydi va farqlamaydi — u faqat baytlarni yuboradi, ularni terminal emulyatori talqin qiladi.
+</Tarif>
+
+<Mermaid
+  izoh="13.2-rasm. Rangli taklif satri qanday paydo bo‘ladi: bash kodlarni kengaytiradi, terminal emulyatori ekranlash ketma-ketliklarini bajaradi"
+  chart={`flowchart LR
+  A["PS1 shabloni<br/>kodlar va matn"] -->|"bash kengaytiradi"| B["baytlar oqimi<br/>Esc[0;31m me@linuxbox"]
+  B -->|"terminalga yuboriladi"| C["terminal emulyatori<br/>Esc ketma-ketligini bajaradi"]
+  C --> D["ekranda<br/>qizil taklif satri"]`}
+/>
+
+13.2-jadvalda mavjud matn ranglari keltirilgan. E’tibor bering, ranglar qalin belgi atributi (`1`) qo‘llanishi bilan farqlanadigan ikki guruhga bo‘lingan; qalin atribut “och” ranglar ko‘rinishini hosil qiladi.
+
+**13.2-jadval.** Matn ranglarini o‘rnatish uchun ishlatiladigan ekranlash ketma-ketliklari
+
+| Ketma-ketlik | Matn rangi | Ketma-ketlik | Matn rangi |
+| --- | --- | --- | --- |
+| `\033[0;30m` | Qora | `\033[1;30m` | To‘q kulrang |
+| `\033[0;31m` | Qizil | `\033[1;31m` | Och qizil |
+| `\033[0;32m` | Yashil | `\033[1;32m` | Och yashil |
+| `\033[0;33m` | Jigarrang | `\033[1;33m` | Sariq |
+| `\033[0;34m` | Ko‘k | `\033[1;34m` | Och ko‘k |
+| `\033[0;35m` | Binafsha | `\033[1;35m` | Och binafsha |
+| `\033[0;36m` | Moviy (cyan) | `\033[1;36m` | Och moviy |
+| `\033[0;37m` | Och kulrang | `\033[1;37m` | Oq |
+
+Keling, qizil taklif satri yaratishga harakat qilaylik. Ekranlash kodini boshiga qo‘shamiz.
+
+```text
+<me@linuxbox ~>$ PS1="\[\033[0;31m\]<\u@\h \W>\$ "
+<me@linuxbox ~>$
+```
+
+Bu ishlaydi, lekin e’tibor bering, taklif satridan keyin yozadigan barcha matnimiz ham qizil rangda ko‘rsatiladi. Buni tuzatish uchun taklif satrining oxiriga terminal emulyatoriga avvalgi rangga qaytishni aytadigan yana bir ekranlash kodini qo‘shamiz.
+
+```text
+<me@linuxbox ~>$ PS1="\[\033[0;31m\]<\u@\h \W>\$\[\033[0m\] "
+<me@linuxbox ~>$
+```
+
+Shunisi yaxshiroq!
+
+Shuningdek, 13.3-jadvalda keltirilgan kodlar yordamida matn fon rangini ham o‘rnatish mumkin. Fon ranglari qalin atributni qo‘llab-quvvatlamaydi.
+
+**13.3-jadval.** Fon rangini o‘rnatish uchun ishlatiladigan ekranlash ketma-ketliklari
+
+| Ketma-ketlik | Fon rangi | Ketma-ketlik | Fon rangi |
+| --- | --- | --- | --- |
+| `\033[0;40m` | Qora | `\033[0;44m` | Ko‘k |
+| `\033[0;41m` | Qizil | `\033[0;45m` | Binafsha |
+| `\033[0;42m` | Yashil | `\033[0;46m` | Moviy |
+| `\033[0;43m` | Jigarrang | `\033[0;47m` | Och kulrang |
+
+Birinchi ekranlash kodiga oddiy o‘zgartirish kiritib, qizil fonli taklif satri yaratishimiz mumkin.
+
+```text
+<me@linuxbox ~>$ PS1="\[\033[0;41m\]<\u@\h \W>\$\[\033[0m\] "
+<me@linuxbox ~>$
+```
+
+Rang kodlarini sinab ko‘ring va nimalar yarata olishingizni ko‘ring!
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Oddiy (`0`) va qalin (`1`) belgi atributlaridan tashqari matnga tagiga chizish (`4`), miltillash (`5`) va teskari ranglar (`7`) atributlarini ham berish mumkin. Biroq yaxshi did manfaatlarini ko‘zlab, ko‘pgina terminal emulyatorlari miltillash atributini bajarishdan bosh tortadi.
+</Eslatma>
+
+<Rasm izoh="13.3-rasm. ANSI rang palitrasi (13.2 va 13.3-jadvallar): matn rangi, fon va atributlarni tanlang — ekranlash kodi va unga mos PS1 qatori tayyor bo‘ladi">
+  <AnsiPalette />
+</Rasm>
+
+<Eslatma>
+  Zamonaviy terminal emulyatorlari 8 tadan ancha ko‘p rangni qo‘llab-quvvatlaydi: `\033[38;5;208m` — 256 rangli palitradan 208-rang (to‘q sariq), `\033[38;2;255;100;0m` — 24 bitli “haqiqiy rang” (RGB). Ko‘pgina terminallarda “qalin = och rang” qoidasi ham endi o‘chirilgan bo‘lib, och ranglar uchun alohida `90–97` (matn) va `100–107` (fon) kodlari ishlatiladi. `\033` o‘rniga qisqaroq `\e` yozish mumkin (bash buni taklif satrida ham, `echo -e` da ham tushunadi). Kodlarni qo‘lda yodlamaslik uchun `tput` buyrug‘i bor: `tput setaf 1` — qizil matn, `tput sgr0` — tiklash; u terminfo bazasidan joriy terminalga mos kodni oladi.
+</Eslatma>
+
+## Kursorni ko‘chirish
+
+Ekranlash kodlari kursorni joylashtirish uchun ham ishlatilishi mumkin. Bu odatda soat yoki boshqa ma’lumotni ekranning boshqa joyida — masalan, har safar taklif satri chizilganda yuqori burchakda — ko‘rsatish uchun ishlatiladi. 13.4-jadvalda kursorni joylashtiradigan ekranlash kodlari keltirilgan.
+
+**13.4-jadval.** Kursorni ko‘chirish ekranlash ketma-ketliklari
+
+| Ekranlash kodi | Harakat |
+| --- | --- |
+| `\033[l;cH` | Kursorni `l`-qator va `c`-ustunga ko‘chiradi |
+| `\033[nA` | Kursorni `n` qator yuqoriga ko‘chiradi |
+| `\033[nB` | Kursorni `n` qator pastga ko‘chiradi |
+| `\033[nC` | Kursorni `n` belgi oldinga ko‘chiradi |
+| `\033[nD` | Kursorni `n` belgi orqaga ko‘chiradi |
+| `\033[2J` | Ekranni tozalaydi va kursorni yuqori chap burchakka (0-qator, 0-ustun) ko‘chiradi |
+| `\033[K` | Kursor o‘rnidan joriy qator oxirigacha tozalaydi |
+| `\033[s` | Joriy kursor o‘rnini saqlaydi |
+| `\033[u` | Saqlangan kursor o‘rnini qayta tiklaydi |
+
+13.4-jadvaldagi kodlardan foydalanib, har safar taklif satri ko‘rsatilganda ekranning tepasida (sariq matnda chizilgan) soatni o‘z ichiga olgan qizil panel chizadigan taklif satrini tuzamiz. Taklif satrining kodi quyidagi qo‘rqinchli ko‘rinishdagi satrdir:
+
+```text
+PS1="\[\033[s\033[0;0H\033[0;41m\033[K\033[1;33m\t\033[0m\033[u\]<\u@\h \W>\$ "
+```
+
+13.5-jadvalda satrning har bir qismi nima qilishi tushuntirilgan.
+
+**13.5-jadval.** Murakkab taklif satrining tahlili
+
+| Ketma-ketlik | Harakat |
+| --- | --- |
+| `\[` | Bosilmaydigan belgilar ketma-ketligini boshlaydi. Buning maqsadi bash’ga ko‘rinadigan taklif satrining hajmini to‘g‘ri hisoblash imkonini berish. Aniq hisob-kitobsiz buyruq satrini tahrirlash imkoniyatlari kursorni to‘g‘ri joylashtira olmaydi. |
+| `\033[s` | Kursor o‘rnini saqlaydi. Bu panel va soat ekranning tepasida chizilgandan keyin taklif satri joyiga qaytish uchun kerak. Ba’zi terminal emulyatorlari bu kodni tanimasligini yodda tuting. |
+| `\033[0;0H` | Kursorni yuqori chap burchakka, ya’ni 0-qator, 0-ustunga ko‘chiradi. |
+| `\033[0;41m` | Fon rangini qizilga o‘rnatadi. |
+| `\033[K` | Joriy kursor o‘rnidan (yuqori chap burchakdan) qator oxirigacha tozalaydi. Fon rangi endi qizil bo‘lgani uchun qator shu rangga tozalanadi va panelimiz hosil bo‘ladi. E’tibor bering, qator oxirigacha tozalash kursor o‘rnini o‘zgartirmaydi, u yuqori chap burchakda qoladi. |
+| `\033[1;33m` | Matn rangini sariqqa o‘rnatadi. |
+| `\t` | Joriy vaqtni ko‘rsatadi. Bu “bosiladigan” element bo‘lsa-da, biz uni baribir taklif satrining bosilmaydigan qismiga kiritamiz, chunki bash ko‘rsatiladigan taklif satrining haqiqiy hajmini hisoblashda soatni hisobga olishini istamaymiz. |
+| `\033[0m` | Rangni o‘chiradi. Bu ham matnga, ham fonga ta’sir qiladi. |
+| `\033[u` | Avval saqlangan kursor o‘rnini tiklaydi. |
+| `\]` | Bosilmaydigan belgilar ketma-ketligini tugatadi. |
+| `<\u@\h \W>\$` | Taklif satri matni. |
+
+<QatorTahlili
+  izoh="13.4-rasm. Soatli panel chizadigan taklif satri qismlarga ajratilgan (qismlar ustiga bosing). Natijani 13.1-rasmdagi konstruktorda “Soatli panel” namunasi bilan ko‘ring"
+  qismlar={[
+    { matn: "\\[", nom: "boshlanish", izoh: "Bosilmaydigan qism boshlandi: bash bu yerdan \\] gacha bo‘lgan belgilarni prompt uzunligiga qo‘shmaydi." },
+    { matn: "\\033[s", nom: "saqlash", izoh: "Kursorning hozirgi o‘rni (prompt chiziladigan joy) eslab qolinadi." },
+    { matn: "\\033[0;0H", nom: "yuqoriga", izoh: "Kursor ekranning yuqori chap burchagiga ko‘chadi." },
+    { matn: "\\033[0;41m", nom: "qizil fon", izoh: "Bundan keyingi belgilar va tozalanadigan joylar qizil fonda bo‘ladi." },
+    { matn: "\\033[K", nom: "panel", izoh: "Qator oxirigacha tozalanadi — joriy fon rangi bilan, shuning uchun qizil panel hosil bo‘ladi." },
+    { matn: "\\033[1;33m", nom: "sariq matn", izoh: "Qalin + jigarrang = sariq matn." },
+    { matn: "\\t", nom: "soat", izoh: "Joriy vaqt (s:d:s). Ko‘rinadi, lekin bosilmaydigan qism ichida — chunki u prompt satrida emas, ekran tepasida chiziladi." },
+    { matn: "\\033[0m", nom: "tiklash", izoh: "Matn va fon ranglari sukut holatiga qaytadi." },
+    { matn: "\\033[u", nom: "qaytish", izoh: "Kursor saqlangan o‘ringa — prompt yozilishi kerak bo‘lgan joyga qaytadi." },
+    { matn: "\\]", nom: "tugash", izoh: "Bosilmaydigan qism tugadi." },
+    { matn: "<\\u@\\h \\W>\\$ ", nom: "prompt", izoh: "Oddiy, ko‘rinadigan taklif satri: <me@linuxbox ~>$" },
+  ]}
+/>
+
+<HayotiyMisol sarlavha="Doskaga yozib, joyiga qaytgan o‘qituvchi">
+  O‘qituvchi talaba daftariga izoh yozib turgan edi. U daftarda qaysi qatorda to‘xtaganini barmog‘i bilan belgilab (`\033[s`), sinf oldidagi doskaga borib (`\033[0;0H`), doskaning yuqori qismini qizil bo‘r bilan bo‘yab (`\033[0;41m\033[K`), unga sariq bo‘rda soatni yozadi (`\t`). So‘ng daftarga qaytib, barmog‘i turgan joydan davom etadi (`\033[u`). Talaba daftarida faqat davomini ko‘radi — doskadagi yozuv daftar qatorining uzunligiga ta’sir qilmaydi (`\[ … \]`).
+</HayotiyMisol>
+
+## Taklif satrini saqlash
+
+Albatta, biz bu “maxluq”ni har doim yozib o‘tirishni istamaymiz, shuning uchun taklif satrimizni biror joyda saqlab qo‘yishni xohlaymiz. Taklif satrini `.bashrc` faylimizga qo‘shib, uni doimiy qilishimiz mumkin. Buning uchun faylga quyidagi ikki qatorni qo‘shing:
+
+```bash
+PS1="\[\033[s\033[0;0H\033[0;41m\033[K\033[1;33m\t\033[0m\033[u\]<\u@\h \W>\$ "
+
+export PS1
+```
+
+<Eslatma>
+  `PS1` odatda eksport qilinmaydi va eksport qilish shart ham emas: har bir interaktiv bash uni `.bashrc` dan o‘zi o‘rnatadi. Ubuntu’ning `.bashrc` faylida rangli prompt allaqachon tayyor turadi (`force_color_prompt=yes` qatorini izohdan chiqarish yoki terminal rangni qo‘llab-quvvatlashi kifoya) — 13.1-rasmdagi “Ubuntu” namunasiga qarang: u `\e]0;…\a` ketma-ketligi bilan terminal oynasining sarlavhasini ham o‘zgartiradi. Prompt chizilishidan oldin har safar biror buyruqni bajarish uchun `PROMPT_COMMAND` o‘zgaruvchisi, bash 4.4+ da esa buyruq kiritilgandan keyin chiqadigan `PS0` ham bor. Git tarmog‘ini ko‘rsatish uchun `__git_ps1` (git bilan birga keladi) yoki Starship kabi tayyor prompt dasturlari mashhur.
+</Eslatma>
+
+## Xulosa
+
+Ishoning yoki ishonmang, shell funksiyalari va skriptlari ishtirokida taklif satrlari bilan bu yerda ko‘rib chiqmaganimiz yana juda ko‘p narsalarni qilish mumkin, lekin bu yaxshi boshlanish. Sukut bo‘yicha taklif satri odatda qoniqarli bo‘lgani uchun hamma ham uni o‘zgartirishga qiziqmaydi. Lekin biz kabi “kavlashtirishni” yaxshi ko‘radiganlar uchun shell ko‘p soatlik beozor qiziqarli mashg‘ulot imkoniyatini beradi.
+
+### Bobda o‘rganilgan buyruqlar va kodlar
+
+| Buyruq / kod | Vazifasi |
+| --- | --- |
+| `echo $PS1` | Joriy taklif satri shablonini ko‘rsatadi |
+| `ps1_old="$PS1"`, `PS1="$ps1_old"` | Taklif satrini zaxiralash va tiklash |
+| `PS1="…"` | Yangi taklif satrini o‘rnatadi (joriy seans uchun) |
+| `\u`, `\h`, `\W`, `\w`, `\$` | Foydalanuvchi, xost, katalog, `$`/`#` |
+| `\t`, `\A`, `\d`, `\!`, `\#` | Vaqt, sana, tarix va buyruq raqamlari |
+| `\[ … \]` | Bosilmaydigan belgilarni o‘rab oladi |
+| `\033[0;31m`, `\033[0;41m`, `\033[0m` | Matn rangi, fon rangi, tiklash |
+| `\033[s`, `\033[u`, `\033[l;cH`, `\033[K` | Kursorni saqlash, tiklash, ko‘chirish, qatorni tozalash |
+| `.bashrc` ga `PS1=…` | Taklif satrini doimiy qilish |
+
+### O‘zingizni tekshiring
+
+<Savol s="PS1 qiymati [\u@\h \W]\$ bo‘lsa, /usr/bin katalogida turgan me foydalanuvchisi qanday taklif satrini ko‘radi? root-chi?">
+  `[me@linuxbox bin]$` — `\W` faqat katalog nomining oxirgi qismini beradi. root foydalanuvchisi uchun `\$` `#` ga aylanadi: `[root@linuxbox bin]#`.
+</Savol>
+
+<Savol s="Rangli taklif satridan keyin yozilgan buyruqlar ham qizil bo‘lib qoldi. Sababi nima va qanday tuzatiladi?">
+  Rang o‘rnatildi, lekin tiklanmadi: terminal keyingi barcha belgilarni o‘sha rangda chiqaraveradi. Taklif satrining oxiriga `\[\033[0m\]` qo‘shish kerak — u atributlarni sukut holatiga qaytaradi.
+</Savol>
+
+<Savol s="Nega ANSI ekranlash kodlarini \[ va \] ichiga olish kerak? Olinmasa nima bo‘ladi?">
+  bash buyruq satrini tahrirlash (Readline) uchun taklif satri ekranda necha belgi joy egallashini bilishi kerak. `\[ … \]` ichidagi belgilar hisobga olinmaydi. Ekranlash kodlari ekranda joy egallamaydi, lekin o‘ralmasa bash ularni ham sanab, prompt uzunligini noto‘g‘ri hisoblaydi — natijada uzun buyruqlar qator oxirida noto‘g‘ri o‘raladi, tarixdan chaqirilgan buyruqlar ustma-ust chiqadi va kursor noto‘g‘ri joyda turadi.
+</Savol>
+
+<Savol s="Soatli panel taklif satrida \t nega bosilmaydigan qism ichida turibdi, axir u ekranda ko‘rinadi-ku?">
+  Soat ekranning yuqori qatorida chiziladi va kursor `\033[u` bilan prompt joyiga qaytadi. Prompt satrining o‘zida soat joy egallamaydi, shuning uchun bash uni prompt uzunligiga qo‘shmasligi kerak.
+</Savol>
+
+<Savol s="Yangi taklif satri faqat joriy terminalda ishlayapti, yangi oyna ochilganda eski ko‘rinish qaytadi. Nega va nima qilish kerak?">
+  `PS1="…"` faqat joriy shell o‘zgaruvchisini o‘zgartiradi. Har bir yangi interaktiv shell `~/.bashrc` ni o‘qiydi (11-bob), shuning uchun `PS1` qatorini `~/.bashrc` ga qo‘shish va `source ~/.bashrc` bilan joriy seansga ham qo‘llash kerak.
+</Savol>

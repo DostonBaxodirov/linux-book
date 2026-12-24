@@ -73,7 +73,7 @@ export const chapters: Chapter[] = [
   // II qism
   c(11, 2, "The Environment", "Muhit", [147, 158], "done"),
   c(12, 2, "A Gentle Introduction to vi", "vi muharririga yengil kirish", [159, 176], "done"),
-  c(13, 2, "Customizing the Prompt", "Taklif satrini sozlash", [177, 186]),
+  c(13, 2, "Customizing the Prompt", "Taklif satrini sozlash", [177, 186], "done"),
   // III qism
   c(14, 3, "Package Management", "Paketlarni boshqarish", [187, 196]),
   c(15, 3, "Storage Media", "Saqlash qurilmalari", [197, 212]),
