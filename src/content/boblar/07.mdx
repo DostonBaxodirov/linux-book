@@ -1,0 +1,695 @@
+import ExpansionLab from "@/components/animations/ExpansionLab";
+
+Ushbu bobda <Klavish k="Enter" /> tugmasini bosganimizda buyruqlar qatorida yuz beradigan “sehr”ning bir qismini ko‘rib chiqamiz. Shellning bir qancha qiziqarli va murakkab imkoniyatlarini o‘rgansak-da, buni atigi bitta yangi buyruq yordamida amalga oshiramiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `echo` | Matn satrini chiqaradi |
+
+## Kengaytirish
+
+Har safar buyruq yozib <Klavish k="Enter" /> tugmasini bosganimizda, bash buyruqni bajarishdan oldin matn ustida bir nechta almashtirishni amalga oshiradi. `*` kabi oddiy belgi shell uchun qanchalik katta ma’noga ega bo‘lishi mumkinligini bir-ikki misolda ko‘rgan edik. Buni ro‘yobga chiqaradigan jarayon <Atama en="expansion">kengaytirish</Atama> deb ataladi. Kengaytirishda biz nimanidir kiritamiz va shell unga ishlov berishdan oldin u boshqa narsaga kengaytiriladi (aylantiriladi). Bu nimani anglatishini ko‘rsatish uchun `echo` buyrug‘iga nazar tashlaylik. `echo` — juda oddiy vazifani bajaradigan shellning ichki buyrug‘i: u o‘z matnli argumentlarini standart chiqishga chiqaradi.
+
+<Terminal
+  session={`
+$ echo this is a test
+this is a test
+`}
+/>
+
+Bu juda tushunarli. `echo` ga berilgan har qanday argument ekranga chiqadi. Boshqa misolni sinab ko‘raylik:
+
+<Terminal
+  session={`
+$ echo *
+Desktop Documents ls-output.txt Music Pictures Public Templates Videos
+`}
+/>
+
+Xo‘sh, hozir nima bo‘ldi? Nega `echo` `*` belgisini chiqarmadi? Wildcard’lar bilan ishlaganimizdan eslaymizki, `*` belgisi fayl nomidagi istalgan belgilarga mos kelishni bildiradi, ammo o‘shandagi muhokamamizda shell buni *qanday* amalga oshirishini ko‘rmagan edik. Oddiy javob shuki, shell `*` ni `echo` buyrug‘i bajarilishidan oldin boshqa narsaga (bu holatda — joriy ishchi katalogdagi fayllar nomlariga) kengaytiradi. <Klavish k="Enter" /> bosilganda shell buyruqni bajarishdan oldin buyruqlar qatoridagi barcha mos belgilarni avtomatik ravishda kengaytiradi, shuning uchun `echo` buyrug‘i `*` ni hech qachon ko‘rmadi — u faqat kengaytirish natijasini ko‘rdi. Buni bilgan holda, `echo` kutilganidek ishlaganini ko‘ramiz.
+
+<Tarif atama="Kengaytirish" asl="expansion">
+  Shell buyruq satrini o‘qib bo‘lgach, lekin buyruqni ishga tushirishdan **oldin** matnda bajaradigan almashtirishlar majmui. Maxsus belgilar (`*`, `~`, `$`, `{}` va boshqalar) ular ifodalayotgan qiymatga — fayl nomlari, katalog yo‘li, o‘zgaruvchi qiymati, hisob natijasi yoki boshqa buyruqning natijasiga — almashtiriladi. Buyruqning o‘zi faqat tayyor natijani oladi va almashtirish bo‘lganini bilmaydi ham.
+</Tarif>
+
+<HayotiyMisol sarlavha="Kotiba va xat shabloni">
+  Rahbar kotibaga shunday qoralama beradi: “Hurmatli [mijoz ismi], hisobingizda [joriy qoldiq] so‘m bor. Sana: [bugun].” Kotiba qavslar o‘rniga haqiqiy ma’lumotlarni qo‘yib, xatni toza holda pochtachiga topshiradi. Pochtachi (bizning holatda `echo`) qavslarni hech qachon ko‘rmaydi — u tayyor matnni yetkazadi, xolos. Shell — ana shu kotiba: siz yozgan `*`, `~` yoki `$USER` ni haqiqiy qiymatlarga almashtirib, keyingina buyruqqa uzatadi.
+</HayotiyMisol>
+
+Quyidagi laboratoriyada shell buyruq satrini bosqichma-bosqich qanday o‘zgartirishini kuzatishingiz mumkin. Har bir bosqichda so‘zlar ro‘yxati ko‘rsatiladi, oxirida esa buyruq haqiqatda oladigan argumentlar chiqadi. Bobni o‘qish davomida unga qaytib, har bir yangi kengaytirish turini sinab ko‘ring.
+
+<Rasm izoh="7.1-rasm. Kengaytirish laboratoriyasi: buyruqni yozing yoki misolni tanlang — shell uni qanday bosqichlardan o‘tkazishini ko‘rasiz">
+  <ExpansionLab boshlangich="echo *" />
+</Rasm>
+
+### Yo‘l nomi kengaytirish
+
+Wildcard’lar ishlashini ta’minlaydigan mexanizm <Atama en="pathname expansion">yo‘l nomi kengaytirish</Atama> deb ataladi. Avvalgi boblarda qo‘llagan ba’zi usullarni sinab ko‘rsak, ular aslida kengaytirishlar ekanini ko‘ramiz. Uy katalogimiz quyidagicha ko‘rinishda bo‘lsin:
+
+<Terminal
+  session={`
+$ ls
+Desktop    ls-output.txt   Pictures   Templates
+Documents  Music           Public     Videos
+`}
+/>
+
+U holda quyidagi kengaytirishlarni bajarishimiz mumkin:
+
+<Terminal
+  session={`
+$ echo D*
+Desktop Documents
+`}
+/>
+
+va mana bunisini:
+
+<Terminal
+  session={`
+$ echo *s
+Documents Pictures Templates Videos
+`}
+/>
+
+yoki hatto bunisini ham:
+
+<Terminal
+  session={`
+$ echo [[:upper:]]*
+Desktop Documents Music Pictures Public Templates Videos
+`}
+/>
+
+Uy katalogimizdan tashqariga nazar tashlab, quyidagini ham qilishimiz mumkin:
+
+<Terminal
+  session={`
+$ echo /usr/*/share
+/usr/kerberos/share /usr/local/share
+`}
+/>
+
+<YonLavha sarlavha="Yashirin fayllarning yo‘l nomi kengaytirilishi" asl="Pathname Expansion of Hidden Files">
+
+Bilamizki, nomi nuqta belgisi bilan boshlanadigan fayllar yashirin hisoblanadi. Yo‘l nomi kengaytirish ham bu qoidaga amal qiladi. Quyidagi kabi kengaytirish yashirin fayllarni ko‘rsatmaydi:
+
+<Terminal animate={false} session={`
+$ echo *
+`} />
+
+Bir qarashda shablonni nuqta bilan boshlab, yashirin fayllarni ham kengaytirishga qo‘shish mumkindek tuyulishi mumkin:
+
+<Terminal animate={false} session={`
+$ echo .*
+`} />
+
+Bu deyarli ishlaydi. Biroq natijalarni diqqat bilan ko‘rib chiqsak, ular orasida `.` va `..` nomlari ham paydo bo‘lganini ko‘ramiz. Bu nomlar joriy ishchi katalogga va uning ota katalogiga ishora qilgani uchun bu shablondan foydalanish, ehtimol, noto‘g‘ri natija beradi. Buni quyidagi buyruqni sinab ko‘rib tekshirishimiz mumkin:
+
+<Terminal animate={false} session={`
+$ ls -d .* | less
+`} />
+
+Bunday vaziyatda yo‘l nomi kengaytirishni to‘g‘riroq bajarish uchun aniqroq shablondan foydalanishimiz kerak:
+
+<Terminal animate={false} session={`
+$ echo .[!.]*
+`} />
+
+Bu shablon faqat bitta nuqta bilan boshlanib, undan keyin istalgan boshqa belgilar keladigan har bir fayl nomiga kengayadi. U ko‘pchilik yashirin fayllar bilan to‘g‘ri ishlaydi (garchi bir nechta nuqta bilan boshlanadigan fayl nomlarini baribir o‘z ichiga olmasa ham). `ls` buyrug‘i `-A` parametri bilan (“almost all” — “deyarli hammasi”) yashirin fayllarning to‘g‘ri ro‘yxatini beradi.
+
+<Terminal animate={false} session={`
+$ ls -A
+`} />
+
+</YonLavha>
+
+<Eslatma tur="eslatma">
+  Zamonaviy bash’da (5.2 va undan yangi versiyalar) `globskipdots` sozlamasi sukut bo‘yicha yoqilgan, shuning uchun `echo .*` endi `.` va `..` ni qaytarmaydi. Yashirin fayllarni `*` ning o‘ziga qo‘shish uchun `shopt -s dotglob` buyrug‘i bor. Agar shablonga hech narsa mos kelmasa, bash uni o‘zgartirmasdan uzatadi (laboratoriyada `echo Z*` ni sinab ko‘ring); bu xatti-harakatni `shopt -s nullglob` (bo‘sh natija) yoki `shopt -s failglob` (xato) bilan o‘zgartirish mumkin.
+</Eslatma>
+
+### Tilda kengaytirish
+
+`cd` buyrug‘i bilan tanishganimizdan eslashimiz mumkinki, tilda belgisi (`~`) maxsus ma’noga ega. U so‘z boshida ishlatilganda ko‘rsatilgan foydalanuvchining uy katalogi nomiga yoki, agar foydalanuvchi ko‘rsatilmagan bo‘lsa, joriy foydalanuvchining uy katalogiga kengayadi.
+
+<Terminal
+  session={`
+$ echo ~
+/home/me
+`}
+/>
+
+Agar “foo” foydalanuvchisining hisobi mavjud bo‘lsa, u quyidagiga kengayadi:
+
+<Terminal
+  session={`
+$ echo ~foo
+/home/foo
+`}
+/>
+
+### Arifmetik kengaytirish
+
+Shell kengaytirish orqali arifmetik amallarni bajarishga imkon beradi. Bu bizga shell taklif satridan kalkulyator sifatida foydalanish imkonini beradi.
+
+<Terminal
+  session={`
+$ echo $((2 + 2))
+4
+`}
+/>
+
+<Atama en="arithmetic expansion">Arifmetik kengaytirish</Atama> quyidagi shaklga ega:
+
+```
+$((ifoda))
+```
+
+bu yerda *ifoda* — qiymatlar va arifmetik operatorlardan iborat arifmetik ifoda.
+
+Arifmetik kengaytirish faqat <Atama en="integers">butun sonlar</Atama>ni (o‘nli kasrsiz sonlarni) qo‘llab-quvvatlaydi, lekin juda ko‘p turli amallarni bajara oladi. 7.1-jadvalda qo‘llab-quvvatlanadigan operatorlarning bir qismi tavsiflangan.
+
+**7.1-jadval. Arifmetik operatorlar**
+
+| Operator | Tavsifi |
+| --- | --- |
+| `+` | Qo‘shish |
+| `-` | Ayirish |
+| `*` | Ko‘paytirish |
+| `/` | Bo‘lish (lekin esda tuting: kengaytirish faqat butun sonli arifmetikani qo‘llab-quvvatlagani uchun natijalar ham butun son bo‘ladi) |
+| `%` | Modul bo‘yicha qoldiq — oddiy qilib aytganda, “bo‘linmaning qoldig‘i” |
+| `**` | Darajaga ko‘tarish |
+
+Arifmetik ifodalarda bo‘shliqlar ahamiyatga ega emas, ifodalar esa ichma-ich joylashishi mumkin. Masalan, 5 ning kvadratini 3 ga ko‘paytirish uchun quyidagidan foydalanishimiz mumkin:
+
+<Terminal
+  session={`
+$ echo $(($((5**2)) * 3))
+75
+`}
+/>
+
+Bir nechta quyi ifodalarni guruhlash uchun oddiy (yakka) qavslardan foydalanish mumkin. Bu usul yordamida oldingi misolni ikkita emas, bitta kengaytirish bilan qayta yozib, xuddi shu natijani olishimiz mumkin:
+
+<Terminal
+  session={`
+$ echo $(((5**2) * 3))
+75
+`}
+/>
+
+Quyida bo‘lish va qoldiq operatorlaridan foydalanilgan misol keltirilgan. Butun sonli bo‘lishning ta’siriga e’tibor bering:
+
+<Terminal
+  session={`
+$ echo Five divided by two equals $((5/2))
+Five divided by two equals 2
+$ echo with $((5%2)) left over.
+with 1 left over.
+`}
+/>
+
+Arifmetik kengaytirish 34-bobda batafsilroq yoritiladi.
+
+<HayotiyMisol sarlavha="Boshlang‘ich sinf bo‘lishi">
+  Birinchi sinf o‘quvchisi “5 ta olmani 2 bolaga bo‘ling” degan masalaga “har biriga 2 tadan, 1 ta ortib qoladi” deb javob beradi — u kasrlarni hali bilmaydi. Shellning arifmetikasi xuddi shunday: `$((5/2))` — bu “har biriga nechtadan” (2), `$((5%2))` esa “nechta ortib qoldi” (1). Yarimta olma, ya’ni 2,5, bu yerda yo‘q.
+</HayotiyMisol>
+
+<Eslatma tur="maslahat">
+  Kasr sonlar bilan hisoblash kerak bo‘lsa, tashqi dasturlardan foydalaniladi: masalan, `echo "scale=2; 5/2" | bc` yoki `awk 'BEGIN { print 5/2 }'` — ikkalasi ham `2.5` (yoki `2.50`) qaytaradi. Eski skriptlarda uchrashi mumkin bo‘lgan `$[2 + 2]` yozuvi eskirgan; uning o‘rniga `$((2 + 2))` ishlating.
+</Eslatma>
+
+### Qavsli kengaytirish
+
+Ehtimol, eng g‘alati kengaytirish <Atama en="brace expansion">qavsli kengaytirish</Atama> deb ataladi. U yordamida figurali qavslar ishtirok etgan shablondan bir nechta matn satrini yaratish mumkin. Mana bir misol:
+
+<Terminal
+  session={`
+$ echo Front-{A,B,C}-Back
+Front-A-Back Front-B-Back Front-C-Back
+`}
+/>
+
+Qavsli kengaytirish qo‘llaniladigan shablonlar <Atama en="preamble">preambula</Atama> deb ataladigan bosh qism va <Atama en="postscript">postskript</Atama> deb ataladigan oxirgi qismni o‘z ichiga olishi mumkin. Qavs ifodasining o‘zi esa vergul bilan ajratilgan satrlar ro‘yxatidan yoki butun sonlar yoxud yakka belgilar oralig‘idan iborat bo‘lishi mumkin. Shablonda qo‘shtirnoqqa olinmagan bo‘shliq bo‘lishi mumkin emas.
+
+<QatorTahlili
+  izoh="7.2-rasm. Qavsli kengaytirish shablonining qismlari: qismlar ustiga bosing"
+  qismlar={[
+    { matn: "echo", nom: "buyruq", izoh: "Kengaytirish natijasini oladigan buyruq. U qavslarni ko‘rmaydi — uchta tayyor argument oladi." },
+    { matn: "Front-", nom: "preambula", izoh: "Qavsdan oldingi qism. U har bir hosil bo‘lgan satrning boshiga qo‘shiladi." },
+    { matn: "{A,B,C}", nom: "qavs ifodasi", izoh: "Vergul bilan ajratilgan ro‘yxat (yoki 1..5, a..z kabi oraliq). Har bir element alohida so‘z hosil qiladi. Ichida qo‘shtirnoqsiz bo‘shliq bo‘lmasligi kerak, aks holda shell ifodani ikki so‘zga bo‘lib yuboradi va kengaytirish ishlamaydi." },
+    { matn: "-Back", nom: "postskript", izoh: "Qavsdan keyingi qism. U har bir hosil bo‘lgan satrning oxiriga qo‘shiladi." },
+  ]}
+/>
+
+Mana butun sonlar oralig‘idan foydalanilgan misol:
+
+<Terminal
+  session={`
+$ echo Number_{1..5}
+Number_1 Number_2 Number_3 Number_4 Number_5
+`}
+/>
+
+bash’ning 4.0 va undan yangi versiyalarida butun sonlarni nollar bilan to‘ldirish ham mumkin:
+
+<Terminal
+  session={`
+$ echo {01..15}
+01 02 03 04 05 06 07 08 09 10 11 12 13 14 15
+$ echo {001..15}
+001 002 003 004 005 006 007 008 009 010 011 012 013 014 015
+`}
+/>
+
+Mana teskari tartibdagi harflar oralig‘i:
+
+<Terminal
+  session={`
+$ echo {Z..A}
+Z Y X W V U T S R Q P O N M L K J I H G F E D C B A
+`}
+/>
+
+Qavsli kengaytirishlar ichma-ich joylashishi mumkin:
+
+<Terminal
+  session={`
+$ echo a{A{1,2},B{3,4}}b
+aA1b aA2b aB3b aB4b
+`}
+/>
+
+Xo‘sh, bu nimaga kerak? Eng keng tarqalgan qo‘llanilishi — yaratiladigan fayllar yoki kataloglar ro‘yxatini tuzish. Masalan, agar biz fotograf bo‘lsak va yillar hamda oylar bo‘yicha tartibga solmoqchi bo‘lgan katta rasmlar to‘plamimiz bo‘lsa, birinchi qiladigan ishimiz, ehtimol, sonli “Yil-Oy” formatida nomlangan kataloglar turkumini yaratish bo‘lardi. Shunda katalog nomlari xronologik tartibda saralanadi. Kataloglarning to‘liq ro‘yxatini qo‘lda yozib chiqishimiz mumkin edi, ammo bu ko‘p mehnat talab qiladi va xatoga moyil. Buning o‘rniga quyidagini qilishimiz mumkin:
+
+<Terminal
+  session={`
+$ mkdir Photos
+$ cd Photos
+[me@linuxbox Photos]$ mkdir {2007..2009}-{01..12}
+[me@linuxbox Photos]$ ls
+2007-01  2007-07  2008-01  2008-07  2009-01  2009-07
+2007-02  2007-08  2008-02  2008-08  2009-02  2009-08
+2007-03  2007-09  2008-03  2008-09  2009-03  2009-09
+2007-04  2007-10  2008-04  2008-10  2009-04  2009-10
+2007-05  2007-11  2008-05  2008-11  2009-05  2009-11
+2007-06  2007-12  2008-06  2008-12  2009-06  2009-12
+[me@linuxbox Photos]$
+`}
+/>
+
+Juda chiroyli!
+
+<HayotiyMisol sarlavha="Muhr va shtamp">
+  Kanselyariya do‘konida “Hujjat №___” deb yozilgan shtamp bor, deylik. 36 ta papkaga yorliq yopishtirish uchun har birini qo‘lda yozib chiqish o‘rniga, shtampni bosib, bo‘sh joyga raqam qo‘yib chiqasiz. Qavsli kengaytirish — xuddi shu shtamp: `{2007..2009}-{01..12}` shellga “har bir yil uchun har bir oyni qo‘yib, nusxa chiqar” deydi va `mkdir` bir zumda tayyor 36 ta nomni oladi. Muhimi, bunda fayl tizimiga qaralmaydi — wildcard’dan farqli o‘laroq, qavsli kengaytirish hali mavjud bo‘lmagan nomlarni ham yaratadi.
+</HayotiyMisol>
+
+<Eslatma tur="maslahat">
+  bash 4 dan beri oraliqqa qadam ham berish mumkin: `echo {0..20..5}` → `0 5 10 15 20`. Kundalik ishda ko‘p uchraydigan usul — faylning zaxira nusxasini olish: `cp config.txt{,.bak}` buyrug‘i `cp config.txt config.txt.bak` ga kengayadi (ro‘yxatning birinchi elementi bo‘sh satr).
+</Eslatma>
+
+### Parametr kengaytirish
+
+Bu bobda <Atama en="parameter expansion">parametr kengaytirish</Atama>ga faqat qisqacha to‘xtalamiz, keyinroq esa uni keng yoritamiz. Bu imkoniyat buyruqlar qatoriga qaraganda shell skriptlarida foydaliroq. Uning ko‘plab imkoniyatlari tizimning kichik ma’lumot bo‘laklarini saqlash va har bir bo‘lakka nom berish qobiliyati bilan bog‘liq. Bunday bo‘laklarning ko‘pchiligi — ularni to‘g‘riroq qilib <Atama en="variables">o‘zgaruvchilar</Atama> deb atash kerak — ko‘rib chiqishingiz uchun ochiq. Masalan, `USER` nomli o‘zgaruvchi sizning foydalanuvchi nomingizni saqlaydi. Parametr kengaytirishni ishga solib, `USER` ning qiymatini ko‘rish uchun quyidagini bajarasiz:
+
+<Terminal
+  session={`
+$ echo $USER
+me
+`}
+/>
+
+Mavjud o‘zgaruvchilar ro‘yxatini ko‘rish uchun quyidagini sinab ko‘ring:
+
+<Terminal
+  session={`
+$ printenv | less
+`}
+/>
+
+Ehtimol, sezgandirsiz: boshqa turdagi kengaytirishlarda shablonni xato yozsangiz, kengaytirish amalga oshmaydi va `echo` buyrug‘i xato yozilgan shablonni shundayligicha ko‘rsatadi. Parametr kengaytirishda esa o‘zgaruvchi nomini xato yozsangiz ham kengaytirish baribir amalga oshadi, lekin natija bo‘sh satr bo‘ladi:
+
+<Terminal
+  session={`
+$ echo $SUER
+
+[me@linuxbox ~]$
+`}
+/>
+
+<HayotiyMisol sarlavha="Shkafdagi yorliqli qutichalar">
+  O‘zgaruvchilarni yorliq yopishtirilgan qutichalar deb tasavvur qiling: `USER` qutichasida “me” yozilgan qog‘oz, `HOME` qutichasida “/home/me” yozilgan qog‘oz bor. `$USER` — “USER qutichasini ochib, ichidagini shu yerga qo‘y” degan buyruq. Agar yorliqda xato qilib, mavjud bo‘lmagan `SUER` qutichasini so‘rasangiz, shell xato bermaydi — shunchaki bo‘sh qo‘l bilan qaytadi.
+</HayotiyMisol>
+
+<Eslatma tur="ogohlantirish">
+  Xato yozilgan o‘zgaruvchining jimgina bo‘sh satrga aylanishi skriptlarda xavfli bo‘lishi mumkin: masalan, `rm -rf "$PROJECT_DIR/"*` buyrug‘ida o‘zgaruvchi nomi xato yozilsa, u `rm -rf /*` ga aylanadi. Shu sababli skriptlarda ko‘pincha `set -u` yoqiladi — bunda aniqlanmagan o‘zgaruvchiga murojaat xato bilan to‘xtatiladi. `printenv` faqat muhit o‘zgaruvchilarini ko‘rsatadi; shellning barcha o‘zgaruvchilari `set` buyrug‘i bilan ko‘rinadi. Bu haqda 11-bobda gaplashamiz.
+</Eslatma>
+
+### Buyruq almashtirish
+
+<Atama en="command substitution">Buyruq almashtirish</Atama> buyruqning natijasidan kengaytirish sifatida foydalanish imkonini beradi.
+
+<Terminal
+  session={`
+$ echo $(ls)
+Desktop Documents ls-output.txt Music Pictures Public Templates Videos
+`}
+/>
+
+Mening sevimli usullarimdan biri quyidagicha:
+
+<Terminal
+  session={`
+$ ls -l $(which cp)
+-rwxr-xr-x 1 root root 71516 2007-12-05 08:58 /bin/cp
+`}
+/>
+
+Bu yerda biz `which cp` natijasini `ls` buyrug‘iga argument sifatida uzatdik va shu tariqa `cp` dasturining to‘liq yo‘l nomini bilmasdan turib, uning ro‘yxatini oldik. Biz faqat oddiy buyruqlar bilan cheklanib qolmaymiz. Butun konveyerlardan ham foydalanish mumkin (bu yerda natijaning faqat bir qismi ko‘rsatilgan):
+
+<Terminal
+  session={`
+$ file $(ls -d /usr/bin/* | grep zip)
+/usr/bin/bunzip2:      symbolic link to \`bzip2'
+/usr/bin/bzip2:        ELF 32-bit LSB executable, Intel 80386, version 1
+(SYSV), dynamically linked (uses shared libs), for GNU/Linux 2.6.9, stripped
+/usr/bin/bzip2recover: ELF 32-bit LSB executable, Intel 80386, version 1
+(SYSV), dynamically linked (uses shared libs), for GNU/Linux 2.6.9, stripped
+/usr/bin/funzip:       ELF 32-bit LSB executable, Intel 80386, version 1
+(SYSV), dynamically linked (uses shared libs), for GNU/Linux 2.6.9, stripped
+/usr/bin/gpg-zip:      Bourne shell script text executable
+/usr/bin/gunzip:       symbolic link to \`../../bin/gunzip'
+/usr/bin/gzip:         symbolic link to \`../../bin/gzip'
+/usr/bin/mzip:         symbolic link to \`mtools'
+`}
+/>
+
+Bu misolda konveyerning natijalari `file` buyrug‘ining argumentlar ro‘yxatiga aylandi.
+
+Eski shell dasturlarida buyruq almashtirishning muqobil sintaksisi bor, u bash’da ham qo‘llab-quvvatlanadi. Unda dollar belgisi va qavslar o‘rniga teskari apostroflar (backquote) ishlatiladi:
+
+<Terminal
+  session={`
+$ ls -l \`which cp\`
+-rwxr-xr-x 1 root root 71516 2007-12-05 08:58 /bin/cp
+`}
+/>
+
+<Tarif atama="Buyruq almashtirish" asl="command substitution">
+  `$(buyruq)` (yoki eski shaklda `` `buyruq` ``) yozuvi o‘rniga shell o‘sha buyruqni ishga tushiradi va uning standart chiqishini qo‘yadi. Natija oxiridagi yangi qator belgilari olib tashlanadi; qo‘shtirnoqsiz holatda natija keyin so‘zlarga bo‘linadi va yo‘l nomi kengaytirishdan ham o‘tadi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Hamkasbdan so‘rab, javobni blankaga yozish">
+  Ariza to‘ldiryapsiz, unda “Bo‘lim boshlig‘ining ismi: ____” degan qator bor, siz esa ismni bilmaysiz. Qo‘shni xonadagi hamkasbingizdan so‘raysiz, u aytadi, siz javobni bo‘sh joyga yozasiz va arizani topshirasiz. `ls -l $(which cp)` aynan shunday ishlaydi: shell avval `which cp` dan “`cp` qayerda?” deb so‘raydi, javob — `/bin/cp` — ni bo‘sh joyga qo‘yadi va shundan keyingina `ls` ni ishga tushiradi.
+</HayotiyMisol>
+
+<Eslatma tur="maslahat">
+  Yangi skriptlarda `$( )` shaklidan foydalaning: uni ichma-ich joylashtirish oson (`$(dirname $(which cp))`), teskari apostrof esa oddiy apostrof bilan osongina adashtiriladi va ichma-ich ishlatishda ekranlashni talab qiladi.
+</Eslatma>
+
+Kengaytirishlar har doim qat’iy belgilangan tartibda bajariladi. Kitobda bu tartib alohida ko‘rsatilmagan, ammo u keyingi bo‘limda — qo‘shtirnoqlar qaysi bosqichni to‘xtatishini tushunishda — juda qo‘l keladi. 7.1-rasmdagi laboratoriya aynan shu tartibda ishlaydi.
+
+<Mermaid
+  izoh="7.3-rasm. bash kengaytirishlarni bajarish tartibi (qo‘shimcha ma’lumot, bash qo‘llanmasi asosida)"
+  chart={`
+flowchart TB
+  subgraph R1 [" "]
+    direction LR
+    B["1. Qavsli<br/>{a,b}"] --> T["2. Tilda<br/>~"] --> S["3. Parametr,<br/>arifmetik, $( )"]
+  end
+  subgraph R2 [" "]
+    direction LR
+    W["4. So‘zlarni<br/>bo‘lish"] --> G["5. Yo‘l nomi<br/>* ? [ ]"] --> Q["6. Qo‘shtirnoqlarni<br/>olib tashlash"]
+  end
+  R1 --> R2
+  style R1 fill:transparent,stroke:transparent
+  style R2 fill:transparent,stroke:transparent
+  style S fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+  style W fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+`}
+/>
+
+<Eslatma tur="eslatma">
+  Tartibdan muhim xulosa kelib chiqadi: so‘zlarni bo‘lish va yo‘l nomi kengaytirish faqat 3-bosqich natijalariga — o‘zgaruvchi qiymatlari va buyruq natijalariga — qo‘llaniladi. Shuning uchun `$(ls)` ichidagi yangi qatorlar argumentlarni ajratuvchiga aylanadi. Teskari holat ham bor: qavsli kengaytirish birinchi bajariladi, shuning uchun `{1..$n}` ishlamaydi — qavslar kengaytirilayotgan paytda `$n` hali son emas, matn, xolos.
+</Eslatma>
+
+## Qo‘shtirnoqlar
+
+Shell kengaytirishlarni qancha ko‘p usulda bajarishini ko‘rganimizdan keyin, endi uni qanday boshqarishni o‘rganish vaqti keldi. Masalan, quyidagini olaylik:
+
+<Terminal
+  session={`
+$ echo this is a     test
+this is a test
+`}
+/>
+
+yoki mana bunisini:
+
+<Terminal
+  session={`
+$ echo The total is $100.00
+The total is 00.00
+`}
+/>
+
+Birinchi misolda shellning <Atama en="word splitting">so‘zlarni bo‘lish</Atama> mexanizmi `echo` buyrug‘ining argumentlar ro‘yxatidan ortiqcha bo‘shliqlarni olib tashladi. Ikkinchi misolda parametr kengaytirish `$1` o‘rniga bo‘sh satr qo‘ydi, chunki u aniqlanmagan o‘zgaruvchi edi. Shell kiruvchi kengaytirishlarni tanlab bostirish uchun <Atama en="quoting">qo‘shtirnoqqa olish</Atama> deb ataladigan mexanizmni taqdim etadi.
+
+<Tarif atama="Qo‘shtirnoqqa olish" asl="quoting">
+  Buyruq satrining bir qismini qo‘sh (`"…"`) yoki yagona (`'…'`) qo‘shtirnoqqa olish yoxud alohida belgini teskari egri chiziq (`\`) bilan himoyalash orqali shellga “bu belgilarni maxsus deb hisoblama” deyish usuli. Qo‘shtirnoqlarning o‘zi buyruqqa uzatilmaydi: kengaytirishlarning oxirgi bosqichida shell ularni olib tashlaydi.
+</Tarif>
+
+### Qo‘sh qo‘shtirnoq
+
+Ko‘rib chiqadigan birinchi qo‘shtirnoq turi — qo‘sh qo‘shtirnoq. Agar matnni qo‘sh qo‘shtirnoq ichiga olsak, shell ishlatadigan barcha maxsus belgilar o‘zining maxsus ma’nosini yo‘qotadi va oddiy belgilar sifatida qaraladi. Istisnolar — `$` (dollar belgisi), `\` (teskari egri chiziq) va `` ` `` (teskari apostrof). Bu shuni anglatadiki, so‘zlarni bo‘lish, yo‘l nomi kengaytirish, tilda kengaytirish va qavsli kengaytirish bostiriladi, ammo parametr kengaytirish, arifmetik kengaytirish va buyruq almashtirish baribir bajariladi. Qo‘sh qo‘shtirnoqlardan foydalanib, nomida bo‘shliq bo‘lgan fayllar bilan ishlay olamiz. Faraz qilaylik, biz `two words.txt` nomli faylning baxtsiz qurboniga aylandik. Agar uni buyruqlar qatorida ishlatmoqchi bo‘lsak, so‘zlarni bo‘lish tufayli u kutilgan bitta argument o‘rniga ikkita alohida argument sifatida qabul qilinadi.
+
+<Terminal
+  session={`
+$ ls -l two words.txt
+ls: cannot access two: No such file or directory
+ls: cannot access words.txt: No such file or directory
+`}
+/>
+
+Qo‘sh qo‘shtirnoqlardan foydalanib, so‘zlarni bo‘lishni to‘xtatamiz va kerakli natijani olamiz; bundan tashqari, hatto zararni tuzatishimiz ham mumkin.
+
+<Terminal
+  session={`
+$ ls -l "two words.txt"
+-rw-rw-r-- 1 me   me   18 2018-02-20 13:03 two words.txt
+$ mv "two words.txt" two_words.txt
+`}
+/>
+
+Mana! Endi o‘sha jonga tegadigan qo‘sh qo‘shtirnoqlarni qayta-qayta yozishimiz shart emas.
+
+Esda tuting: qo‘sh qo‘shtirnoq ichida parametr kengaytirish, arifmetik kengaytirish va buyruq almashtirish baribir bajariladi.
+
+<Terminal
+  session={`
+$ echo "$USER $((2+2)) $(cal)"
+me 4    February 2020
+Su Mo Tu We Th Fr Sa
+                   1
+ 2  3  4  5  6  7  8
+ 9 10 11 12 13 14 15
+16 17 18 19 20 21 22
+23 24 25 26 27 28 29
+`}
+/>
+
+Qo‘sh qo‘shtirnoqlarning buyruq almashtirishga ta’sirini ko‘rib chiqishga biroz vaqt ajratishimiz kerak. Avval so‘zlarni bo‘lish qanday ishlashiga chuqurroq nazar tashlaylik. Oldingi misolimizda so‘zlarni bo‘lish matnimizdagi ortiqcha bo‘shliqlarni olib tashlagandek ko‘rinishini ko‘rgan edik.
+
+<Terminal
+  session={`
+$ echo this is a     test
+this is a test
+`}
+/>
+
+Sukut bo‘yicha so‘zlarni bo‘lish bo‘shliq, tabulyatsiya va yangi qator (line feed — qator surish belgisi) borligini qidiradi va ularni so‘zlar orasidagi ajratuvchi sifatida qabul qiladi. Bu shuni anglatadiki, qo‘shtirnoqqa olinmagan bo‘shliqlar, tabulyatsiyalar va yangi qatorlar matnning bir qismi hisoblanmaydi. Ular faqat ajratuvchi vazifasini bajaradi. Ular so‘zlarni turli argumentlarga ajratgani uchun misolimizdagi buyruq satri buyruq va undan keyin keladigan to‘rtta alohida argumentdan iborat. Agar qo‘sh qo‘shtirnoq qo‘shsak:
+
+<Terminal
+  session={`
+$ echo "this is a     test"
+this is a     test
+`}
+/>
+
+so‘zlarni bo‘lish bostiriladi va ichidagi bo‘shliqlar ajratuvchi sifatida qaralmaydi — aksincha, ular argumentning bir qismiga aylanadi. Qo‘sh qo‘shtirnoqlar qo‘shilgach, buyruq satrimiz buyruq va undan keyin keladigan yagona argumentdan iborat bo‘ladi.
+
+<Tarif atama="So‘zlarni bo‘lish" asl="word splitting">
+  Shell buyruq satrini (va qo‘shtirnoqsiz kengaytirishlar natijasini) qo‘shtirnoqqa olinmagan bo‘shliq, tabulyatsiya va yangi qator belgilarida alohida so‘zlarga — argumentlarga — ajratadigan bosqich. Ajratuvchi belgilarning o‘zi argumentlarga kirmaydi, shuning uchun ketma-ket bir nechta bo‘shliq bitta bo‘shliq bilan bir xil ta’sir qiladi. Qaysi belgilar ajratuvchi ekanini `IFS` o‘zgaruvchisi belgilaydi.
+</Tarif>
+
+Yangi qatorlarning so‘zlarni bo‘lish mexanizmi tomonidan ajratuvchi deb hisoblanishi buyruq almashtirishga qiziqarli, garchi nozik bo‘lsa-da, ta’sir ko‘rsatadi. Quyidagini ko‘rib chiqaylik:
+
+<Terminal
+  session={`
+$ echo $(cal)
+February 2020 Su Mo Tu We Th Fr Sa 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
+18 19 20 21 22 23 24 25 26 27 28 29
+$ echo "$(cal)"
+   February 2020
+Su Mo Tu We Th Fr Sa
+                   1
+ 2  3  4  5  6  7  8
+ 9 10 11 12 13 14 15
+16 17 18 19 20 21 22
+23 24 25 26 27 28 29
+`}
+/>
+
+Birinchi holatda qo‘shtirnoqqa olinmagan buyruq almashtirish 38 ta argumentdan iborat buyruq satrini hosil qildi. Ikkinchisida esa ichida bo‘shliqlar va yangi qatorlar bo‘lgan bitta argumentli buyruq satri hosil bo‘ldi.
+
+<HayotiyMisol sarlavha="Sochilgan qirqimlar va shaffof papka">
+  Pochtaga gazeta parchasini yuborayotganingizni tasavvur qiling. Agar matnni qirqib, konvertga “sochib” solsangiz, saralash markazi har bir so‘zni alohida qog‘oz deb hisoblaydi — qatorlar va oraliqlar yo‘qoladi (`echo $(cal)`). Agar parchani butunligicha shaffof papkaga solsangiz, u bitta buyum sifatida, barcha qatorlari va bo‘shliqlari bilan yetib boradi (`echo "$(cal)"`). Qo‘sh qo‘shtirnoq — o‘sha shaffof papka: ichidagi o‘zgaruvchilar baribir “o‘qiladi”, lekin matn bo‘laklarga sochilib ketmaydi.
+</HayotiyMisol>
+
+### Yagona qo‘shtirnoq
+
+Agar *barcha* kengaytirishlarni bostirish kerak bo‘lsa, yagona qo‘shtirnoqlardan foydalanamiz. Quyida qo‘shtirnoqsiz, qo‘sh qo‘shtirnoqli va yagona qo‘shtirnoqli holatlar solishtiriladi:
+
+<Terminal
+  session={`
+$ echo text ~/*.txt {a,b} $(echo foo) $((2+2)) $USER
+text /home/me/ls-output.txt a b foo 4 me
+$ echo "text ~/*.txt {a,b} $(echo foo) $((2+2)) $USER"
+text ~/*.txt {a,b} foo 4 me
+$ echo 'text ~/*.txt {a,b} $(echo foo) $((2+2)) $USER'
+text ~/*.txt {a,b} $(echo foo) $((2+2)) $USER
+`}
+/>
+
+Ko‘rib turganimizdek, qo‘shtirnoqqa olishning har bir keyingi darajasida kengaytirishlarning tobora ko‘proq qismi bostiriladi.
+
+<Rasm izoh="7.4-rasm. Qo‘shtirnoqlar laboratoriyasi: uchta qatorni navbatma-navbat tanlab, qaysi bosqichlar “o‘chib” qolishini kuzating">
+  <ExpansionLab
+    guruhlar={["qoshtirnoq"]}
+    boshlangich="echo text ~/*.txt {a,b} $(echo foo) $((2+2)) $USER"
+  />
+</Rasm>
+
+Yuqoridagi uch qatorni umumlashtirsak (bu jadval kitobda yo‘q, u matndagi qoidalarning qisqa xulosasi):
+
+**Qo‘shimcha jadval. Qo‘shtirnoqlar qaysi kengaytirishlarni to‘xtatadi**
+
+| Kengaytirish | Qo‘shtirnoqsiz | `"…"` ichida | `'…'` ichida |
+| --- | --- | --- | --- |
+| So‘zlarni bo‘lish | ✔ | — | — |
+| Yo‘l nomi (`*`, `?`, `[ ]`) | ✔ | — | — |
+| Tilda (`~`) | ✔ | — | — |
+| Qavsli (`{a,b}`) | ✔ | — | — |
+| Parametr (`$USER`) | ✔ | ✔ | — |
+| Arifmetik (`$((…))`) | ✔ | ✔ | — |
+| Buyruq almashtirish (`$( )`, `` ` ` ``) | ✔ | ✔ | — |
+
+### Belgilarni ekranlash
+
+Ba’zan faqat bitta belgini qo‘shtirnoqqa olish kerak bo‘ladi. Buning uchun belgi oldiga teskari egri chiziq qo‘yishimiz mumkin; bu kontekstda u <Atama en="escape character">ekranlash belgisi</Atama> (escape) deb ataladi. Ko‘pincha bu qo‘sh qo‘shtirnoq ichida biror kengaytirishning oldini tanlab olish uchun qilinadi.
+
+<Terminal
+  session={`
+$ echo "The balance for user $USER is: \\$5.00"
+The balance for user me is: $5.00
+`}
+/>
+
+Shuningdek, ekranlash fayl nomidagi belgining maxsus ma’nosini yo‘qotish uchun ham keng qo‘llaniladi. Masalan, fayl nomlarida odatda shell uchun maxsus ma’noga ega bo‘lgan belgilardan foydalanish mumkin. Ularga `$`, `!`, `&`, bo‘shliq va boshqalar kiradi. Fayl nomiga maxsus belgini qo‘shish uchun quyidagini qilishimiz mumkin:
+
+<Terminal
+  session={`
+$ mv bad\\&filename good_filename
+`}
+/>
+
+Teskari egri chiziqning o‘zini chiqarish uchun uni `\\` deb yozib ekranlang. E’tibor bering: yagona qo‘shtirnoqlar ichida teskari egri chiziq o‘zining maxsus ma’nosini yo‘qotadi va oddiy belgi sifatida qaraladi.
+
+<HayotiyMisol sarlavha="Iqtibos ichidagi “so‘zma-so‘z” belgisi">
+  Gazeta muxbiri suhbatdoshning so‘zlarini keltirayotib, uning xatosini ham o‘zgartirmasdan berishi kerak bo‘lsa, so‘z yoniga “[sic]” deb yozadi — “bu yerda tuzatmang, aynan shunday”. Teskari egri chiziq ham shunday belgi: `\$5.00` shellga “bu dollar — o‘zgaruvchi emas, shunchaki dollar belgisi” deydi va faqat o‘zidan keyingi *bitta* belgiga ta’sir qiladi.
+</HayotiyMisol>
+
+<YonLavha sarlavha="Teskari egri chiziqli ekranlash ketma-ketliklari" asl="Backslash Escape Sequences">
+
+Ekranlash belgisi vazifasidan tashqari, teskari egri chiziq <Atama en="control codes">boshqaruv kodlari</Atama> deb ataladigan ba’zi maxsus belgilarni ifodalash yozuvining bir qismi sifatida ham ishlatiladi. ASCII kodlash sxemasidagi dastlabki 32 ta belgi teletayp kabi qurilmalarga buyruqlar uzatish uchun ishlatiladi. Bu kodlarning ba’zilari tanish (tabulyatsiya, backspace — orqaga o‘chirish, qator surish va karetkani qaytarish), boshqalari esa unchalik tanish emas (null, uzatish oxiri va tasdiqlash).
+
+7.2-jadvalda keng tarqalgan teskari egri chiziqli ekranlash ketma-ketliklarining bir qismi keltirilgan.
+
+**7.2-jadval. Teskari egri chiziqli ekranlash ketma-ketliklari**
+
+| Ketma-ketlik | Ma’nosi |
+| --- | --- |
+| `\a` | Qo‘ng‘iroq (kompyuterni “chiyillatadigan” ogohlantirish signali) |
+| `\b` | Backspace (bir belgi orqaga) |
+| `\n` | Yangi qator; Unix’ga o‘xshash tizimlarda bu qator surishni (line feed) hosil qiladi |
+| `\r` | Karetkani qaytarish (carriage return) |
+| `\t` | Tabulyatsiya |
+
+Teskari egri chiziq yordamidagi bunday ifodalash g‘oyasi C dasturlash tilida paydo bo‘lgan va ko‘plab boshqa tillar, jumladan, shell tomonidan ham qabul qilingan.
+
+`echo` ga `-e` parametrini qo‘shish ekranlash ketma-ketliklarini talqin qilishni yoqadi. Ularni `$' '` ichiga ham joylashtirish mumkin. Quyida belgilangan soniya davomida shunchaki kutib, keyin ishini tugatadigan oddiy dastur — `sleep` buyrug‘idan foydalanib, sodda teskari sanoq taymerini yaratamiz:
+
+<Terminal animate={false} session={`
+$ sleep 10; echo -e "Time's up\\a"
+`} />
+
+Buni quyidagicha ham qilishimiz mumkin:
+
+<Terminal animate={false} session={`
+$ sleep 10; echo "Time's up" $'\\a'
+`} />
+
+</YonLavha>
+
+<Eslatma tur="eslatma">
+  Zamonaviy terminal emulyatorlarida `\a` ko‘pincha tovush o‘rniga ekranni bir lahza “miltillatadi” yoki umuman o‘chirilgan bo‘ladi. `echo -e` ning xatti-harakati shelldan shellga farq qilgani uchun skriptlarda ko‘pincha `printf` afzal ko‘riladi: `printf "Time's up\a\n"`.
+</Eslatma>
+
+## Xulosa
+
+Shelldan foydalanishda oldinga siljigan sari kengaytirishlar va qo‘shtirnoqlardan tobora ko‘proq foydalanishimizga to‘g‘ri keladi, shuning uchun ular qanday ishlashini yaxshi tushunib olish mantiqan to‘g‘ri. Aslida, ularni shell haqida o‘rganiladigan eng muhim mavzular deb ham aytish mumkin. Kengaytirishni to‘g‘ri tushunmasdan turib, shell doimo sir va chalkashlik manbai bo‘lib qoladi va uning qudratining katta qismi behuda ketadi.
+
+### Bobda o‘rganilgan buyruqlar va yozuvlar
+
+| Buyruq / yozuv | Vazifasi |
+| --- | --- |
+| `echo matn…` | Argumentlarini bo‘shliq bilan ajratib, standart chiqishga chiqaradi |
+| `echo -e` | Ekranlash ketma-ketliklarini (`\n`, `\t`, `\a`…) talqin qiladi |
+| `*`, `?`, `[ ]` | Yo‘l nomi kengaytirish — mos fayl nomlariga almashadi |
+| `~`, `~foo` | Joriy / `foo` foydalanuvchining uy katalogi |
+| `$((ifoda))` | Butun sonli arifmetik kengaytirish (`+ - * / % **`) |
+| `pre{a,b}post`, `{1..5}`, `{01..15}`, `{Z..A}` | Qavsli kengaytirish — ro‘yxat yoki oraliqdan satrlar yaratadi |
+| `$NOM`, `${NOM}` | Parametr (o‘zgaruvchi) kengaytirish |
+| `printenv` | Muhit o‘zgaruvchilari ro‘yxatini chiqaradi |
+| `$(buyruq)`, `` `buyruq` `` | Buyruq almashtirish — buyruq natijasini qo‘yadi |
+| `"…"` | So‘zlarni bo‘lish, yo‘l nomi, tilda va qavsli kengaytirishni to‘xtatadi; `$`, `\`, `` ` `` ishlaydi |
+| `'…'` | Barcha kengaytirishlarni to‘xtatadi |
+| `\belgi` | Bitta belgining maxsus ma’nosini yo‘qotadi |
+| `$'…'` | Ichidagi `\a`, `\n` kabi ketma-ketliklarni shellning o‘zi almashtiradi |
+| `sleep N` | N soniya kutadi |
+
+### O‘zingizni tekshiring
+
+<Savol s="Nega echo * buyrug‘i yulduzchani emas, fayl nomlarini chiqaradi?">
+  Yulduzchani `echo` emas, shell qayta ishlaydi: buyruq ishga tushishidan oldin yo‘l nomi kengaytirish `*` ni joriy katalogdagi (yashirin bo‘lmagan) fayllar nomlariga almashtiradi. `echo` tayyor nomlar ro‘yxatini argument sifatida oladi va shunchaki chiqaradi.
+</Savol>
+
+<Savol s="echo $((7/2)) va echo $((7%2)) nima chiqaradi va nega?">
+  `3` va `1`. Arifmetik kengaytirish faqat butun sonlar bilan ishlaydi: `/` bo‘linmaning butun qismini beradi (kasr tashlab yuboriladi), `%` esa qoldiqni.
+</Savol>
+
+<Savol s="Bitta buyruq bilan chap-1 dan chap-4 gacha va o‘ng-1 dan o‘ng-4 gacha bo‘lgan sakkizta katalogni qanday yaratasiz?">
+  Qavsli kengaytirish bilan: `mkdir {chap,o‘ng}-{1..4}`. Shell buni sakkizta nomga kengaytiradi va `mkdir` ularning hammasini bitta chaqiruvda oladi.
+</Savol>
+
+<Savol s="echo The total is $100.00 nega “The total is 00.00” chiqaradi va uni qanday tuzatish mumkin?">
+  Shell `$1` ni parametr (birinchi pozitsion parametr) deb tushunadi; u aniqlanmagan, shuning uchun bo‘sh satrga almashadi. Tuzatish uchun dollarni himoyalash kerak: `echo 'The total is $100.00'` yoki `echo "The total is \$100.00"`.
+</Savol>
+
+<Savol s='echo $(cal) va echo "$(cal)" natijalari nega farq qiladi?'>
+  Qo‘shtirnoqsiz buyruq almashtirishning natijasi so‘zlarni bo‘lishdan o‘tadi: yangi qatorlar va bo‘shliqlar ajratuvchiga aylanib, 38 ta alohida argument hosil bo‘ladi, `echo` ularni bitta qatorga bittadan bo‘shliq bilan chiqaradi. Qo‘sh qo‘shtirnoq ichida so‘zlarni bo‘lish bostiriladi va butun kalendar — bo‘shliq va yangi qatorlari bilan — bitta argument bo‘ladi.
+</Savol>
+
+<Savol s="Qo‘sh va yagona qo‘shtirnoqning asosiy farqi nimada?">
+  Qo‘sh qo‘shtirnoq ichida `$`, `\` va `` ` `` maxsus ma’nosini saqlaydi, ya’ni parametr, arifmetik kengaytirish va buyruq almashtirish ishlaydi; qolgan kengaytirishlar va so‘zlarni bo‘lish to‘xtatiladi. Yagona qo‘shtirnoq ichida esa hech qanday kengaytirish bo‘lmaydi — hatto teskari egri chiziq ham oddiy belgiga aylanadi.
+</Savol>
