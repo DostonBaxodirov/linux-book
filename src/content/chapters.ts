@@ -69,7 +69,7 @@ export const chapters: Chapter[] = [
   c(7, 1, "Seeing the World as the Shell Sees It", "Dunyoga shell ko‘zi bilan qarash", [93, 104], "done"),
   c(8, 1, "Advanced Keyboard Tricks", "Klaviatura bilan ilg‘or usullar", [105, 112], "done"),
   c(9, 1, "Permissions", "Ruxsatlar", [113, 130], "done"),
-  c(10, 1, "Processes", "Jarayonlar", [131, 146]),
+  c(10, 1, "Processes", "Jarayonlar", [131, 146], "done"),
   // II qism
   c(11, 2, "The Environment", "Muhit", [147, 158]),
   c(12, 2, "A Gentle Introduction to vi", "vi muharririga yengil kirish", [159, 176]),

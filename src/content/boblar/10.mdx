@@ -1,0 +1,599 @@
+import ProcessTree from "@/components/animations/ProcessTree";
+import JobControlLab from "@/components/animations/JobControlLab";
+import SignalLab from "@/components/animations/SignalLab";
+
+Zamonaviy operatsion tizimlar odatda ko‘p vazifali bo‘ladi, ya’ni ular bir bajarilayotgan dasturdan boshqasiga tezda o‘tib, bir vaqtning o‘zida bir nechta ishni bajarayotgandek taassurot uyg‘otadi. Yadro buni <Atama en="processes">jarayonlar</Atama> yordamida boshqaradi. Jarayonlar — Linux protsessor (CPU) navbatini kutayotgan turli dasturlarni tartibga solish usuli.
+
+Ba’zan kompyuter sekinlashib qoladi yoki biror ilova javob bermay qo‘yadi. Ushbu bobda dasturlar nima bilan bandligini ko‘rib chiqish va o‘zini noto‘g‘ri tutayotgan jarayonlarni tugatish imkonini beradigan buyruqlar qatori vositalarining bir qismini ko‘rib chiqamiz.
+
+Bu bobda quyidagi buyruqlar bilan tanishamiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `ps` | Joriy jarayonlarning lahzalik holati (snapshot) haqida hisobot beradi |
+| `top` | Vazifalarni (jarayonlarni) ko‘rsatadi |
+| `jobs` | Faol ishlar ro‘yxatini chiqaradi |
+| `bg` | Ishni orqa planga o‘tkazadi |
+| `fg` | Ishni oldingi planga o‘tkazadi |
+| `kill` | Jarayonga signal yuboradi |
+| `killall` | Jarayonlarni nomi bo‘yicha tugatadi |
+| `shutdown` | Tizimni o‘chiradi yoki qayta yuklaydi |
+
+## Jarayon qanday ishlaydi
+
+Tizim ishga tushganda yadro o‘zining bir nechta faoliyatini jarayon sifatida boshlaydi va `init` deb ataladigan dasturni ishga tushiradi. `init`, o‘z navbatida, barcha tizim xizmatlarini ishga tushiradigan bir qator shell skriptlarini (`/etc` da joylashgan) — <Atama en="init scripts">init skriptlari</Atama>ni bajaradi. Bu xizmatlarning ko‘pchiligi <Atama en="daemon programs">demon dasturlar</Atama> sifatida amalga oshirilgan — ular hech qanday foydalanuvchi interfeysisiz shunchaki fonda o‘tirib, o‘z ishini qiladi. Shunday qilib, tizimga kirmagan bo‘lsak ham, tizim hech bo‘lmaganda odatiy ishlar bilan biroz band bo‘ladi.
+
+Dastur boshqa dasturlarni ishga tushira olishi jarayonlar sxemasida <Atama en="parent process">ota jarayon</Atama>ning <Atama en="child process">bola jarayon</Atama> hosil qilishi sifatida ifodalanadi.
+
+Yadro hamma narsani tartibli saqlash uchun har bir jarayon haqida ma’lumot yuritadi. Masalan, har bir jarayonga <Atama en="process ID (PID)">jarayon identifikatori</Atama> (PID) deb ataladigan raqam beriladi. PID’lar o‘sish tartibida beriladi, `init` esa har doim PID 1 ni oladi. Yadro, shuningdek, har bir jarayonga ajratilgan xotirani va jarayonlarning bajarilishni davom ettirishga tayyorligini ham kuzatib boradi. Fayllar singari jarayonlarning ham egalari, foydalanuvchi identifikatorlari, samarali foydalanuvchi identifikatorlari va hokazolar bor.
+
+<Tarif atama="Jarayon" asl="process">
+  Bajarilayotgan dasturning nusxasi: diskdagi dastur fayli xotiraga yuklanib, unga yadro tomonidan PID raqami, xotira maydoni, ochiq fayllar ro‘yxati, egasi (uid) va holati berilgan “tirik” obyekt. Bitta dasturdan bir vaqtda bir nechta jarayon ishlashi mumkin — masalan, uchta ochiq terminalda uchta alohida `bash` jarayoni.
+</Tarif>
+
+<HayotiyMisol sarlavha="Oshxonadagi oshpazlar va bitta plita">
+  Restoranda bitta plita (protsessor) va o‘nlab buyurtma (dastur) bor deylik. Bosh oshpaz (yadro) har bir buyurtmaga raqamli chek (PID) yopishtiradi va plitani navbatma-navbat — har biriga bir necha soniyadan — beradi. Shunchalik tez almashtiradiki, mijozlarga hamma taom bir vaqtda pishayotgandek tuyuladi. Ba’zi buyurtmalar ziravor kelishini kutib turadi (uxlash holati), ba’zilari esa ayni damda plitada. Bir buyurtma uchun qo‘shimcha garnir tayyorlansa — bu bola jarayon.
+</HayotiyMisol>
+
+<Rasm izoh="10.1-rasm. Jarayonlar daraxti: tizim yuklanishidan ps buyrug‘igacha — har bir jarayon o‘z otasidan tug‘iladi">
+  <ProcessTree />
+</Rasm>
+
+<Eslatma tur="eslatma">
+  Bugungi deyarli barcha distributivlarda PID 1 — klassik `init` emas, **systemd**. U init skriptlari o‘rniga `/usr/lib/systemd/system/` dagi “unit” fayllardan foydalanadi va xizmatlar `systemctl` buyrug‘i bilan boshqariladi (`systemctl status sshd`). Tizimingizda PID 1 nima ekanini `ps -p 1` bilan bilishingiz mumkin. `/etc/init.d/` katalogi ko‘p tizimlarda faqat moslik uchun qolgan.
+</Eslatma>
+
+## Jarayonlarni ko‘rish
+
+Jarayonlarni ko‘rish uchun eng ko‘p ishlatiladigan buyruq (ular bir nechta) — `ps`. `ps` dasturining parametrlari juda ko‘p, ammo eng oddiy shaklida u quyidagicha ishlatiladi:
+
+<Terminal
+  session={`
+$ ps
+  PID TTY          TIME CMD
+ 5198 pts/1    00:00:00 bash
+10129 pts/1    00:00:00 ps
+`}
+/>
+
+Bu misoldagi natijada ikkita jarayon — mos ravishda `bash` va `ps` bo‘lgan 5198 va 10129-jarayonlar ro‘yxati keltirilgan. Ko‘rib turganimizdek, sukut bo‘yicha `ps` bizga unchalik ko‘p narsa ko‘rsatmaydi — faqat joriy terminal seansi bilan bog‘liq jarayonlarni. Ko‘proq ko‘rish uchun ba’zi parametrlar qo‘shishimiz kerak; ammo buni qilishdan oldin `ps` chiqaradigan boshqa maydonlarga nazar tashlaylik. `TTY` — “teletype”ning qisqartmasi bo‘lib, jarayonni <Atama en="controlling terminal">boshqaruvchi terminal</Atama>ni bildiradi. Bu yerda Unix o‘z yoshini ko‘rsatib qo‘yadi. `TIME` maydoni — jarayon sarflagan protsessor vaqti miqdori. Ko‘rib turganimizdek, ikkala jarayon ham kompyuterni unchalik qattiq ishlatmayapti.
+
+Agar parametr qo‘shsak, tizim nima bilan bandligi haqida kengroq tasavvurga ega bo‘lamiz.
+
+<Terminal
+  session={`
+$ ps x
+  PID TTY      STAT   TIME COMMAND
+ 2799 ?        Ssl    0:00 /usr/libexec/bonobo-activation-server –ac
+ 2820 ?        Sl     0:01 /usr/libexec/evolution-data-server-1.10 --
+15647 ?        Ss     0:00 /bin/sh /usr/bin/startkde
+15751 ?        Ss     0:00 /usr/bin/ssh-agent /usr/bin/dbus-launch --
+15754 ?        S      0:00 /usr/bin/dbus-launch --exit-with-session
+15755 ?        Ss     0:01 /bin/dbus-daemon --fork --print-pid 4 –pr
+15774 ?        Ss     0:02 /usr/bin/gpg-agent -s –daemon
+15793 ?        S      0:00 start_kdeinit --new-startup +kcminit_start
+15794 ?        Ss     0:00 kdeinit Running...
+15797 ?        S      0:00 dcopserver –nosid
+--snip--
+`}
+/>
+
+`x` parametrini qo‘shish (e’tibor bering, oldida chiziqcha yo‘q) `ps` ga qaysi terminal (agar bo‘lsa) boshqarishidan qat’i nazar barcha jarayonlarimizni ko‘rsatishni buyuradi. `TTY` ustunidagi `?` belgisi boshqaruvchi terminal yo‘qligini bildiradi. Bu parametr yordamida biz egalik qiladigan har bir jarayon ro‘yxatini ko‘ramiz.
+
+Tizimda juda ko‘p jarayonlar ishlayotgani uchun `ps` uzun ro‘yxat chiqaradi. Osonroq ko‘rish uchun `ps` natijasini konveyer orqali `less` ga uzatish ko‘pincha foydali. Ba’zi parametrlar birikmalari uzun qatorlar ham chiqaradi, shuning uchun terminal emulyatori oynasini kattalashtirib olish ham yaxshi fikr bo‘lishi mumkin.
+
+Natijaga `STAT` nomli yangi ustun qo‘shildi. `STAT` — “state” (holat)ning qisqartmasi bo‘lib, 10.1-jadvalda ko‘rsatilganidek, jarayonning joriy holatini bildiradi.
+
+**10.1-jadval. Jarayon holatlari**
+
+| Holat | Ma’nosi |
+| --- | --- |
+| `R` | Ishlamoqda (running). Bu jarayon ishlayotganini yoki ishlashga tayyorligini bildiradi. |
+| `S` | Uxlamoqda (sleeping). Jarayon ishlamayapti; aksincha, u klavish bosilishi yoki tarmoq paketi kabi biror hodisani kutmoqda. |
+| `D` | Uzib bo‘lmaydigan uyqu. Jarayon disk kabi kiritish-chiqarish qurilmasini kutmoqda. |
+| `T` | To‘xtatilgan. Jarayonga to‘xtash buyurilgan. Bu haqda bobning keyingi qismida ko‘proq bilib olasiz. |
+| `Z` | O‘lik yoki “zombi” jarayon. Bu tugagan, lekin otasi tomonidan tozalanmagan bola jarayon. |
+| `<` | Yuqori ustuvorlikka ega jarayon. Jarayonga ko‘proq ahamiyat berib, unga protsessorda ko‘proq vaqt ajratish mumkin. Jarayonning bu xususiyati <Atama en="niceness">niceness</Atama> (“yoqimtoylik”) deb ataladi. Yuqori ustuvorlikka ega jarayon *kamroq yoqimtoy* deyiladi, chunki u protsessor vaqtining ko‘proq qismini oladi va boshqalarga kamroq qoldiradi. |
+| `N` | Past ustuvorlikka ega jarayon. Past ustuvorlikka ega jarayon (yoqimtoy jarayon) protsessor vaqtini faqat yuqoriroq ustuvorlikka ega boshqa jarayonlarga xizmat ko‘rsatib bo‘lingandan keyingina oladi. |
+
+Jarayon holatidan keyin boshqa belgilar ham kelishi mumkin. Ular turli ekzotik jarayon xususiyatlarini bildiradi. Batafsil ma’lumot uchun `ps` man sahifasiga qarang.
+
+<Tarif atama="Zombi jarayon" asl="zombie (defunct) process">
+  Ishini tugatgan, lekin hali “dafn etilmagan” jarayon: yadro uning chiqish kodini saqlab turadi, toki ota jarayon `wait()` chaqiruvi bilan uni so‘rab olmaguncha. Zombi xotira yoki protsessor sarflamaydi, faqat jarayonlar jadvalida bitta qatorni egallaydi. Agar ota jarayon tugasa, zombilarni init (systemd) “asrab oladi” va tozalaydi; shuning uchun zombini `kill` bilan emas, uning otasini tuzatish yoki to‘xtatish orqali yo‘qotiladi.
+</Tarif>
+
+Yana bir mashhur parametrlar to‘plami — `aux` (oldida chiziqchasiz). U bizga yanada ko‘proq ma’lumot beradi.
+
+<Terminal
+  session={`
+$ ps aux
+USER   PID %CPU %MEM  VSZ  RSS TTY  STAT START  TIME COMMAND
+root     1  0.0  0.0 2136  644 ?    Ss   Mar05  0:31 init
+root     2  0.0  0.0    0    0 ?    S<   Mar05  0:00 [kt]
+root     3  0.0  0.0    0    0 ?    S<   Mar05  0:00 [mi]
+root     4  0.0  0.0    0    0 ?    S<   Mar05  0:00 [ks]
+root     5  0.0  0.0    0    0 ?    S<   Mar05  0:06 [wa]
+root     6  0.0  0.0    0    0 ?    S<   Mar05  0:36 [ev]
+root     7  0.0  0.0    0    0 ?    S<   Mar05  0:00 [kh]
+--snip--
+`}
+/>
+
+Bu parametrlar to‘plami har bir foydalanuvchiga tegishli jarayonlarni ko‘rsatadi. Parametrlarni oldida chiziqchasiz ishlatish buyruqni “BSD uslubidagi” xatti-harakat bilan chaqiradi. `ps` ning Linux versiyasi bir nechta turli Unix tizimlaridagi `ps` dasturining xatti-harakatiga taqlid qila oladi. Bu parametrlar bilan 10.2-jadvalda ko‘rsatilgan qo‘shimcha ustunlarni olamiz.
+
+**10.2-jadval. BSD uslubidagi ps ustun sarlavhalari**
+
+| Sarlavha | Ma’nosi |
+| --- | --- |
+| `USER` | Foydalanuvchi identifikatori. Bu jarayonning egasi. |
+| `%CPU` | Protsessordan foydalanish foizlarda. |
+| `%MEM` | Xotiradan foydalanish foizlarda. |
+| `VSZ` | Virtual xotira hajmi. |
+| `RSS` | Rezident to‘plam hajmi (resident set size). Bu jarayon foydalanayotgan fizik xotira (RAM) miqdori, kilobaytlarda. |
+| `START` | Jarayon boshlangan vaqt. 24 soatdan ortiq qiymatlar uchun sana ishlatiladi. |
+
+<Eslatma tur="maslahat">
+  Kundalik ishda foydali bir nechta yozuv: `ps -ef` — xuddi shu ma’lumotning System V (chiziqchali) uslubi, PPID (ota PID) ustuni bilan; `ps aux --sort=-%cpu | head` — eng ko‘p protsessor yeyayotgan jarayonlar; `ps -eo pid,ppid,stat,cmd` — faqat kerakli ustunlar. Nomi bo‘yicha PID topish uchun `pgrep -a firefox` qulayroq.
+</Eslatma>
+
+### top bilan jarayonlarni dinamik ko‘rish
+
+`ps` buyrug‘i kompyuter nima bilan bandligi haqida ko‘p narsani ochib bersa-da, u faqat `ps` buyrug‘i bajarilgan lahzadagi kompyuter holatining surati (snapshot)ni beradi. Kompyuter faoliyatini dinamikroq ko‘rish uchun `top` buyrug‘idan foydalanamiz.
+
+<Terminal
+  session={`
+$ top
+`}
+/>
+
+`top` dasturi tizim jarayonlarini faollik tartibida ro‘yxat qilib, uzluksiz yangilanib turadigan (sukut bo‘yicha har uch soniyada) ko‘rinishni taqdim etadi. `top` nomi `top` dasturi tizimdagi “eng yuqori” (top) jarayonlarni ko‘rish uchun ishlatilishidan kelib chiqqan. `top` ko‘rinishi ikki qismdan iborat: ekran yuqorisidagi tizim xulosasi va undan keyin protsessor faolligi bo‘yicha saralangan jarayonlar jadvali.
+
+<Terminal
+  animate={false}
+  yakuniy={false}
+  session={`
+top - 14:59:20 up 6:30, 2 users, load average: 0.07, 0.02, 0.00
+Tasks: 109 total,   1 running, 106 sleeping,   0 stopped,   2 zombie
+Cpu(s): 0.7%us, 1.0%sy, 0.0%ni, 98.3%id, 0.0%wa, 0.0%hi, 0.0%si
+Mem:    319496k total,   314860k used,     4636k free,    19392k buff
+Swap:   875500k total,   149128k used,   726372k free,   114676k cach
+
+  PID USER      PR  NI  VIRT  RES  SHR S %CPU %MEM    TIME+ COMMAND
+ 6244 me        39  19 31752 3124 2188 S  6.3  1.0 16:24.42 trackerd
+11071 me        20   0  2304 1092  840 R  1.3  0.3  0:00.14 top
+ 6180 me        20   0  2700 1100  772 S  0.7  0.3  0:03.66 dbus-dae
+ 6321 me        20   0 20944 7248 6560 S  0.7  2.3  2:51.38 multiloa
+ 4955 root      20   0  104m 9668 5776 S  0.3  3.0  2:19.39 Xorg
+    1 root      20   0  2976  528  476 S  0.0  0.2  0:03.14 init
+    2 root      15  -5     0    0    0 S  0.0  0.0  0:00.00 kthreadd
+    3 root      RT  -5     0    0    0 S  0.0  0.0  0:00.00 migratio
+    4 root      15  -5     0    0    0 S  0.0  0.0  0:00.72 ksoftirq
+    5 root      RT  -5     0    0    0 S  0.0  0.0  0:00.04 watchdog
+    6 root      15  -5     0    0    0 S  0.0  0.0  0:00.42 events/0
+    7 root      15  -5     0    0    0 S  0.0  0.0  0:00.06 khelper
+   41 root      15  -5     0    0    0 S  0.0  0.0  0:01.08 kblockd/
+   67 root      15  -5     0    0    0 S  0.0  0.0  0:00.00 kseriod
+  114 root      20   0     0    0    0 S  0.0  0.0  0:01.62 pdflush
+  116 root      15  -5     0    0    0 S  0.0  0.0  0:02.44 kswapd0
+`}
+/>
+
+Tizim xulosasida ko‘plab foydali ma’lumotlar bor. 10.3-jadvalda ularning qisqacha tavsifi berilgan.
+
+**10.3-jadval. top axborot maydonlari**
+
+| Qator | Maydon | Ma’nosi |
+| --- | --- | --- |
+| 1 | `top` | Dastur nomi. |
+|  | `14:59:20` | Kunning joriy vaqti. |
+|  | `up 6:30` | Bu <Atama en="uptime">uptime</Atama> (uzluksiz ishlash vaqti) deb ataladi. Bu kompyuter oxirgi marta yuklanganidan beri o‘tgan vaqt. Bu misolda tizim olti yarim soatdan beri ishlab turibdi. |
+|  | `2 users` | Tizimga ikkita foydalanuvchi kirgan. |
+|  | `load average:` | <Atama en="load average">O‘rtacha yuklama</Atama> ishlashni kutayotgan jarayonlar sonini, ya’ni ishga tayyor holatda bo‘lib, protsessorni bo‘lishayotgan jarayonlar sonini bildiradi. Har biri turli vaqt oralig‘i uchun uchta qiymat ko‘rsatiladi. Birinchisi — oxirgi 60 soniya uchun o‘rtacha, keyingisi — oxirgi 5 daqiqa uchun, oxirgisi esa oxirgi 15 daqiqa uchun. 1.0 dan kichik qiymatlar kompyuter band emasligini bildiradi. |
+| 2 | `Tasks:` | Jarayonlar soni va ularning turli holatlari xulosasi. |
+| 3 | `Cpu(s):` | Bu qator protsessor bajarayotgan faoliyat xarakterini tavsiflaydi. |
+|  | `0.7%us` | Protsessorning 0.7 foizi foydalanuvchi jarayonlari uchun ishlatilmoqda. Bu yadrodan tashqaridagi jarayonlarni bildiradi. |
+|  | `1.0%sy` | Protsessorning 1.0 foizi tizim (yadro) jarayonlari uchun ishlatilmoqda. |
+|  | `0.0%ni` | Protsessorning 0.0 foizi “yoqimtoy” (past ustuvorlikdagi) jarayonlar tomonidan ishlatilmoqda. |
+|  | `98.3%id` | Protsessorning 98.3 foizi bo‘sh turibdi. |
+|  | `0.0%wa` | Protsessorning 0.0 foizi kiritish-chiqarishni kutmoqda. |
+| 4 | `Mem:` | Fizik operativ xotira (RAM) qanday ishlatilayotganini ko‘rsatadi. |
+| 5 | `Swap:` | <Atama en="swap space">Almashtirish maydoni</Atama> (virtual xotira) qanday ishlatilayotganini ko‘rsatadi. |
+
+<QatorTahlili
+  izoh="10.2-rasm. top xulosasining birinchi qatori (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "top -", nom: "dastur nomi", izoh: "Natijani top chiqarayotganini bildiradi." },
+    { matn: "14:59:20", nom: "joriy vaqt", izoh: "Kunning hozirgi vaqti." },
+    { matn: "up 6:30,", nom: "uptime", izoh: "Oxirgi yuklanishdan beri o‘tgan vaqt: 6 soat 30 daqiqa. Alohida uptime buyrug‘i ham aynan shu qatorni chiqaradi." },
+    { matn: "2 users,", nom: "foydalanuvchilar", izoh: "Tizimga kirgan seanslar soni (har bir ochiq terminal alohida hisoblanishi mumkin)." },
+    { matn: "load average: 0.07, 0.02, 0.00", nom: "o‘rtacha yuklama", izoh: "Ishlashga tayyor (va disk kutayotgan) jarayonlarning o‘rtacha soni: oxirgi 1, 5 va 15 daqiqa uchun. Ko‘p yadroli kompyuterda qiymatni yadrolar soniga (nproc) solishtiring: 4 yadroli mashinada 4.0 — to‘liq, lekin ortiqcha emas yuklama." },
+  ]}
+/>
+
+`top` dasturi bir qancha klaviatura buyruqlarini qabul qiladi. Ulardan eng qiziqarli ikkitasi — dasturning yordam ekranini ko‘rsatadigan `h` va `top` dan chiqadigan `q`.
+
+Ikkala asosiy ish stoli muhitida `top` ga o‘xshash ma’lumotlarni ko‘rsatadigan grafik ilovalar bor (xuddi Windows’dagi Task Manager — Vazifalar dispetcheri kabi), ammo `top` grafik versiyalardan yaxshiroq, chunki u tezroq va tizim resurslarini ancha kam sarflaydi. Axir tizim monitoringi dasturimizning o‘zi biz izlayotgan tizim sekinlashuvining manbai bo‘lmasligi kerak.
+
+<HayotiyMisol sarlavha="Aeroportdagi parvozlar tablosi">
+  `ps` — aeroport jadvalini fotosuratga olishga o‘xshaydi: surat aniq, lekin bir daqiqadan keyin eskiradi. `top` esa terminal zalidagi jonli tablo: har uch soniyada yangilanadi, eng “faol” reyslar yuqorida turadi, eng tepada esa umumiy holat — nechta reys uchmoqda, nechtasi kechikmoqda (o‘rtacha yuklama).
+</HayotiyMisol>
+
+<Eslatma tur="maslahat">
+  Zamonaviy `top` da xotira `MiB Mem` va `avail Mem` ko‘rinishida chiqadi, protsessor qatori esa `%Cpu(s):` deb yoziladi. `top` ichida foydali tugmalar: <Klavish k="P" /> — protsessor bo‘yicha, <Klavish k="M" /> — xotira bo‘yicha saralash, <Klavish k="1" /> — har bir yadroni alohida ko‘rsatish, <Klavish k="k" /> — jarayonga signal yuborish. Rangli va qulayroq muqobillari: `htop` va `btop` (alohida o‘rnatiladi).
+</Eslatma>
+
+## Jarayonlarni boshqarish
+
+Endi jarayonlarni ko‘rish va kuzatishni bilganimizdan keyin, ular ustidan biroz nazorat o‘rnatamiz. Tajribalarimiz uchun “tajriba quyoni” sifatida `xlogo` nomli kichik dasturdan foydalanamiz. `xlogo` dasturi X Window System (displeyimizdagi grafikani harakatga keltiradigan asosiy mexanizm) bilan birga keladigan namunaviy dastur bo‘lib, u shunchaki X logotipini o‘z ichiga olgan, o‘lchamini o‘zgartirish mumkin bo‘lgan oynani ko‘rsatadi. Avval sinov obyektimiz bilan tanishib olamiz.
+
+<Terminal
+  session={`
+$ xlogo
+`}
+  yakuniy={false}
+/>
+
+Buyruqni kiritgandan keyin ekranning qaysidir joyida logotipli kichik oyna paydo bo‘lishi kerak. Ba’zi tizimlarda `xlogo` ogohlantirish xabarini chiqarishi mumkin, ammo unga bemalol e’tibor bermaslik mumkin.
+
+<Eslatma tur="eslatma">
+  Agar tizimingizda `xlogo` dasturi bo‘lmasa, uning o‘rniga `gedit` yoki `kwrite` dan foydalanib ko‘ring.
+</Eslatma>
+
+Oyna o‘lchamini o‘zgartirib, `xlogo` ishlayotganini tekshirishimiz mumkin. Agar logotip yangi o‘lchamda qayta chizilsa, dastur ishlayapti.
+
+Shell taklif satrimiz qaytmaganini sezdingizmi? Buning sababi — shell hozirgacha ishlatgan barcha boshqa dasturlarimizdagi kabi dastur tugashini kutmoqda. Agar `xlogo` oynasini yopsak (kitobdagi 10-1-rasm), taklif satri qaytadi.
+
+<Eslatma tur="maslahat">
+  `xlogo` Debian/Ubuntu’da `x11-apps` paketida keladi va hozir ko‘pincha sukut bo‘yicha o‘rnatilmagan. Grafik dastur talab qilmaydigan oddiy muqobil — `sleep 1000`: u 1000 soniya hech narsa qilmay “osilib” turadi va quyidagi barcha tajribalar u bilan ham ishlaydi.
+</Eslatma>
+
+### Jarayonni uzish
+
+Keling, `xlogo` ni yana ishga tushirganimizda nima bo‘lishini kuzataylik. Avval `xlogo` buyrug‘ini kiriting va dastur ishlayotganiga ishonch hosil qiling. Keyin terminal oynasiga qaytib, <Klavish k="Ctrl+C" /> ni bosing.
+
+<Terminal
+  session={`
+$ xlogo
+[me@linuxbox ~]$
+`}
+/>
+
+Terminalda <Klavish k="Ctrl+C" /> ni bosish dasturni *uzadi* (interrupt). Bu dasturdan muloyimlik bilan tugashni so‘rayotganimizni anglatadi. <Klavish k="Ctrl+C" /> ni bosganimizdan keyin `xlogo` oynasi yopildi va shell taklif satri qaytdi.
+
+Ko‘pchilik (lekin hammasi emas) buyruqlar qatori dasturlarini shu usul bilan uzish mumkin.
+
+### Jarayonni orqa planga o‘tkazish
+
+Aytaylik, biz `xlogo` dasturini tugatmasdan shell taklif satrini qaytarib olmoqchimiz. Buni dasturni <Atama en="background">orqa plan</Atama>ga o‘tkazish orqali qilishimiz mumkin. Terminalni oldingi plan (shell taklif satri kabi sirtda ko‘rinib turgan narsalar) va orqa plandan (sirt ortida yashiringan narsalar) iborat deb tasavvur qiling. Dasturni darhol orqa planga joylashtirilgan holda ishga tushirish uchun buyruqdan keyin ampersand (`&`) belgisini qo‘yamiz.
+
+<Terminal
+  session={`
+$ xlogo &
+[1] 28236
+[me@linuxbox ~]$
+`}
+/>
+
+Buyruqni kiritgandan keyin `xlogo` oynasi paydo bo‘ldi va shell taklif satri qaytdi, lekin qandaydir g‘alati raqamlar ham chiqdi. Bu xabar shellning <Atama en="job control">ishlarni boshqarish</Atama> (job control) deb ataladigan imkoniyatining bir qismi. Bu xabar bilan shell bizga 1-raqamli ishni (`[1]`) boshlaganimizni va uning PID’i 28236 ekanini aytmoqda. Agar `ps` ni ishga tushirsak, jarayonimizni ko‘ramiz.
+
+<Terminal
+  session={`
+$ ps
+  PID TTY          TIME CMD
+10603 pts/1    00:00:00 bash
+28236 pts/1    00:00:00 xlogo
+28239 pts/1    00:00:00 ps
+`}
+/>
+
+Shellning ishlarni boshqarish imkoniyati bizga terminalimizdan ishga tushirilgan ishlar ro‘yxatini ko‘rish usulini ham beradi. `jobs` buyrug‘idan foydalanib, bu ro‘yxatni ko‘rishimiz mumkin:
+
+<Terminal
+  session={`
+$ jobs
+[1]+  Running                 xlogo &
+`}
+/>
+
+Natijalar bizda 1-raqamli bitta ish borligini, u ishlayotganini va buyruq `xlogo &` bo‘lganini ko‘rsatadi.
+
+### Jarayonni oldingi planga qaytarish
+
+Orqa plandagi jarayon terminaldan klaviatura orqali kiritiladigan har qanday narsadan, jumladan <Klavish k="Ctrl+C" /> bilan uzishga urinishdan ham himoyalangan. Jarayonni oldingi planga qaytarish uchun `fg` buyrug‘idan quyidagicha foydalaning:
+
+<Terminal
+  session={`
+$ jobs
+[1]+  Running                 xlogo &
+$ fg %1
+xlogo
+`}
+  yakuniy={false}
+/>
+
+`fg` buyrug‘i va undan keyin foiz belgisi hamda ish raqami (u <Atama en="jobspec">jobspec</Atama> — ish ko‘rsatkichi deb ataladi) ishni bajaradi. Agar orqa planda faqat bitta ish bo‘lsa, jobspec ixtiyoriy. `xlogo` ni tugatish uchun <Klavish k="Ctrl+C" /> ni bosing.
+
+### Jarayonni to‘xtatish (pauza qilish)
+
+Ba’zan jarayonni tugatmasdan to‘xtatib turishni xohlaymiz. Bu ko‘pincha oldingi plandagi jarayonni orqa planga o‘tkazish uchun qilinadi. Oldingi plandagi jarayonni to‘xtatib, orqa planga joylashtirish uchun <Klavish k="Ctrl+Z" /> ni bosing. Keling, sinab ko‘raylik. Buyruq satrida `xlogo` deb yozing, <Klavish k="Enter" /> ni bosing, keyin <Klavish k="Ctrl+Z" /> ni bosing.
+
+<Terminal
+  session={`
+$ xlogo
+[1]+  Stopped                 xlogo
+[me@linuxbox ~]$
+`}
+/>
+
+`xlogo` ni to‘xtatgandan keyin dastur to‘xtaganini oyna o‘lchamini o‘zgartirishga urinib tekshirishimiz mumkin. U butunlay “o‘lik”dek ko‘rinadi. Dasturning bajarilishini `fg` buyrug‘i yordamida oldingi planda yoki `bg` buyrug‘i bilan orqa planda davom ettirishimiz mumkin.
+
+<Terminal
+  session={`
+$ bg %1
+[1]+ xlogo &
+[me@linuxbox ~]$
+`}
+/>
+
+`fg` buyrug‘idagi kabi, agar faqat bitta ish bo‘lsa, jobspec ixtiyoriy.
+
+Jarayonni oldingi plandan orqa planga o‘tkazish grafik dasturni buyruqlar qatoridan ishga tushirib, oxiriga `&` qo‘yishni unutib qo‘ysak, juda qo‘l keladi.
+
+Nega grafik dasturni buyruqlar qatoridan ishga tushirishni xohlashimiz mumkin? Buning ikki sababi bor:
+
+- Siz ishga tushirmoqchi bo‘lgan dastur oyna menejeri menyularida ko‘rsatilmagan bo‘lishi mumkin (masalan, `xlogo`).
+- Dasturni buyruqlar qatoridan ishga tushirib, agar u grafik usulda ishga tushirilganda ko‘rinmay qoladigan xato xabarlarini ko‘rishingiz mumkin. Ba’zan dastur grafik menyudan ishga tushirilganda ishga tushmay qoladi. Uning o‘rniga buyruqlar qatoridan ishga tushirib, muammoni ochib beradigan xato xabarini ko‘rishimiz mumkin. Bundan tashqari, ba’zi grafik dasturlarning qiziqarli va foydali buyruqlar qatori parametrlari bor.
+
+<Rasm izoh="10.3-rasm. Ishlarni boshqarish simulyatori: xlogo ni oldingi va orqa planda ishga tushiring, Ctrl-Z bilan to‘xtating, fg/bg bilan qaytaring va jobs bilan kuzating">
+  <JobControlLab />
+</Rasm>
+
+<Mermaid
+  izoh="10.4-rasm. Ish holatlari: buyruq & bilan ish to‘g‘ridan-to‘g‘ri orqa planda boshlanadi; Ctrl-C (oldingi planda) yoki kill istalgan holatda uni tugatadi"
+  chart={`
+flowchart LR
+  F["Oldingi plan<br/>ishlamoqda"] -->|Ctrl-Z| T["To‘xtatilgan<br/>(T)"]
+  T -->|bg| B["Orqa plan<br/>ishlamoqda"]
+  T -->|fg| F
+  B -->|fg| F
+  style F fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+`}
+/>
+
+<HayotiyMisol sarlavha="Telefon suhbatini kutishga qo‘yish">
+  Telefonda gaplashib turibsiz (oldingi plan) — bu vaqtda boshqa hech kim bilan gaplasha olmaysiz. Ikkinchi qo‘ng‘iroq kelsa, birinchisini “kutish” rejimiga qo‘yasiz (<Klavish k="Ctrl+Z" />): suhbatdosh liniyada qoladi, lekin suhbat to‘xtaydi. Keyin uni qaytarib olishingiz (`fg`) yoki fonda musiqa eshittirib turishingiz (`bg`) mumkin. `&` esa suhbatni boshidanoq kotibaga topshirib, o‘zingiz bo‘sh qolishga o‘xshaydi.
+</HayotiyMisol>
+
+<Eslatma tur="maslahat">
+  Terminal yopilganda shell barcha ishlariga HUP signalini yuboradi va ular tugaydi. Dastur terminal yopilgandan keyin ham ishlashda davom etishi uchun uni `nohup buyruq &` bilan ishga tushiring yoki allaqachon ishlayotgan ishni `disown %1` bilan shell ro‘yxatidan chiqaring. Uzoq davom etadigan seanslar uchun `tmux` yoki `screen` dan foydalanish yanada qulay.
+</Eslatma>
+
+## Signallar
+
+`kill` buyrug‘i jarayonlarni “o‘ldirish” uchun ishlatiladi. Bu “o‘ldirish”ga muhtoj (ya’ni qandaydir to‘xtatish yoki tugatishni talab qiladigan) dasturlarni tugatish imkonini beradi. Mana bir misol:
+
+<Terminal
+  session={`
+$ xlogo &
+[1] 28401
+$ kill 28401
+[1]+  Terminated              xlogo
+`}
+/>
+
+Avval `xlogo` ni orqa planda ishga tushiramiz. Shell orqa plandagi jarayonning jobspec’i va PID’ini chiqaradi. Keyin `kill` buyrug‘idan foydalanamiz va tugatmoqchi bo‘lgan jarayonning PID’ini ko‘rsatamiz. Jarayonni PID o‘rniga jobspec (masalan, `%1`) yordamida ham ko‘rsatishimiz mumkin edi.
+
+Bularning barchasi juda oddiy bo‘lsa-da, ishning tafsilotlari ko‘proq. `kill` buyrug‘i jarayonlarni aynan “o‘ldirmaydi”; aksincha, u ularga <Atama en="signals">signallar</Atama> yuboradi. Signallar — operatsion tizimning dasturlar bilan muloqot qilish usullaridan biri. Signallarning amaldagi ishini <Klavish k="Ctrl+C" /> va <Klavish k="Ctrl+Z" /> dan foydalanganda ko‘rgan edik. Terminal bu tugmalar bosilishidan birini qabul qilganda, oldingi plandagi dasturga signal yuboradi. <Klavish k="Ctrl+C" /> holatida `INT` (interrupt — uzish) deb ataladigan signal yuboriladi; <Klavish k="Ctrl+Z" /> bilan esa `TSTP` (terminal stop — terminal to‘xtatishi) deb ataladigan signal yuboriladi. Dasturlar, o‘z navbatida, signallarni “tinglaydi” va ularni qabul qilganda ularga muvofiq harakat qilishi mumkin. Dastur signallarni tinglab, ularga muvofiq harakat qila olishi tufayli, masalan, unga tugatish signali yuborilganda bajarilayotgan ishni saqlab qo‘yishi mumkin.
+
+<Tarif atama="Signal" asl="signal">
+  Yadro jarayonga yetkazadigan qisqa asinxron xabar — raqam va nomdan iborat “turtki”. Har bir signalning standart amali bor (tugatish, to‘xtatish, davom ettirish yoki e’tiborsiz qoldirish). Dastur ko‘pchilik signallar uchun o‘z ishlovchisini (handler) o‘rnatib, standart amalni almashtirishi yoki signalni e’tiborsiz qoldirishi mumkin; `KILL` va `STOP` bundan mustasno — ularni yadro o‘zi bajaradi.
+</Tarif>
+
+### kill bilan jarayonlarga signal yuborish
+
+`kill` buyrug‘i dasturlarga signal yuborish uchun ishlatiladi. Uning eng keng tarqalgan sintaksisi quyidagicha:
+
+```
+kill -signal PID...
+```
+
+Agar buyruqlar qatorida signal ko‘rsatilmasa, sukut bo‘yicha `TERM` (terminate — tugatish) signali yuboriladi. `kill` buyrug‘i ko‘pincha 10.4-jadvalda keltirilgan signallarni yuborish uchun ishlatiladi.
+
+**10.4-jadval. Keng tarqalgan signallar**
+
+| Raqam | Nomi | Ma’nosi |
+| --- | --- | --- |
+| 1 | `HUP` | Go‘shakni qo‘yish (hang up). Bu terminallar uzoqdagi kompyuterlarga telefon liniyalari va modemlar orqali ulangan eski yaxshi kunlardan qolgan qoldiq. Signal dasturlarga boshqaruvchi terminal “go‘shakni qo‘yganini” bildirish uchun ishlatiladi. Bu signalning ta’sirini terminal seansini yopish orqali ko‘rsatish mumkin: terminalda ishlayotgan oldingi plandagi dasturga signal yuboriladi va u tugaydi. Bu signal ko‘plab demon dasturlar tomonidan qayta initsializatsiya uchun ham ishlatiladi. Ya’ni demonga bu signal yuborilganda u qayta ishga tushadi va konfiguratsiya faylini qayta o‘qiydi. Apache veb-serveri HUP signalidan shu tarzda foydalanadigan demonga misol. |
+| 2 | `INT` | Uzish (interrupt). Terminaldan yuborilgan <Klavish k="Ctrl+C" /> bilan bir xil vazifani bajaradi. Odatda dasturni tugatadi. |
+| 9 | `KILL` | O‘ldirish. Bu signal o‘ziga xos. Dasturlar o‘zlariga yuborilgan signallarga turlicha — jumladan, ularni butunlay e’tiborsiz qoldirib — munosabat bildirishni tanlashi mumkin bo‘lsa-da, `KILL` signali aslida hech qachon maqsadli dasturga yuborilmaydi. Aksincha, yadro jarayonni darhol tugatadi. Jarayon shu tarzda tugatilganda, unga o‘zidan keyin “tozalash” yoki ishini saqlash imkoniyati berilmaydi. Shu sababli `KILL` signalidan faqat boshqa tugatish signallari ish bermaganda, oxirgi chora sifatida foydalanish kerak. |
+| 15 | `TERM` | Tugatish (terminate). Bu `kill` buyrug‘i sukut bo‘yicha yuboradigan signal. Agar dastur signallarni qabul qila oladigan darajada hali “tirik” bo‘lsa, u tugaydi. |
+| 18 | `CONT` | Davom ettirish (continue). Bu `STOP` yoki `TSTP` signalidan keyin jarayonni tiklaydi. Bu signal `bg` va `fg` buyruqlari tomonidan yuboriladi. |
+| 19 | `STOP` | To‘xtatish. Bu signal jarayonni tugatmasdan pauza qilishga majbur qiladi. `KILL` signali kabi u maqsadli jarayonga yuborilmaydi va shuning uchun uni e’tiborsiz qoldirib bo‘lmaydi. |
+| 20 | `TSTP` | Terminal to‘xtatishi. Bu <Klavish k="Ctrl+Z" /> bosilganda terminal yuboradigan signal. `STOP` signalidan farqli o‘laroq, `TSTP` signalini dastur qabul qiladi, lekin dastur uni e’tiborsiz qoldirishni tanlashi mumkin. |
+
+Keling, `kill` buyrug‘ini sinab ko‘raylik.
+
+<Terminal
+  session={`
+$ xlogo &
+[1] 13546
+$ kill -1 13546
+[1]+  Hangup                  xlogo
+`}
+/>
+
+Bu misolda biz `xlogo` dasturini orqa planda ishga tushiramiz, keyin `kill` bilan unga `HUP` signalini yuboramiz. `xlogo` dasturi tugaydi va shell orqa plandagi jarayon “go‘shakni qo‘yish” signalini olganini ko‘rsatadi. Xabar paydo bo‘lishidan oldin <Klavish k="Enter" /> ni bir-ikki marta bosishingiz kerak bo‘lishi mumkin. E’tibor bering: signallarni raqam bilan ham, nom bilan ham, jumladan, oldiga `SIG` harflari qo‘shilgan nom bilan ham ko‘rsatish mumkin.
+
+<Terminal
+  session={`
+$ xlogo &
+[1] 13601
+$ kill -INT 13601
+[1]+  Interrupt               xlogo
+$ xlogo &
+[1] 13608
+$ kill -SIGINT 13608
+[1]+  Interrupt               xlogo
+`}
+/>
+
+Yuqoridagi misolni takrorlab, boshqa signallarni ham sinab ko‘ring. Esda tuting: PID’lar o‘rniga jobspec’lardan ham foydalanishimiz mumkin.
+
+<Rasm izoh="10.5-rasm. Signallar laboratoriyasi: dasturni tanlang va signal yuboring — KILL va STOP dasturga yetkazilmasligini, “qaysar” dastur esa TERM ni e’tiborsiz qoldirishini kuzating">
+  <SignalLab />
+</Rasm>
+
+Jarayonlarning ham fayllar singari egalari bor va `kill` bilan jarayonga signal yuborish uchun siz o‘sha jarayonning egasi (yoki superfoydalanuvchi) bo‘lishingiz kerak.
+
+Hozirgacha ko‘rib chiqilgan, `kill` bilan ko‘pincha ishlatiladigan signallar ro‘yxatidan tashqari, 10.5-jadvalda keltirilganidek, tizim tez-tez ishlatadigan boshqa signallar ham bor.
+
+**10.5-jadval. Boshqa keng tarqalgan signallar**
+
+| Raqam | Nomi | Ma’nosi |
+| --- | --- | --- |
+| 3 | `QUIT` | Chiqish (quit). |
+| 11 | `SEGV` | Segmentatsiya buzilishi (segmentation violation). Bu signal dastur xotiradan noqonuniy foydalansa, ya’ni yozishga ruxsat berilmagan joyga yozishga urinsa yuboriladi. |
+| 28 | `WINCH` | Oyna o‘zgarishi (window change). Bu oyna o‘lchami o‘zgarganda tizim yuboradigan signal. `top` va `less` kabi ba’zi dasturlar bu signalga o‘zlarini yangi oyna o‘lchamlariga moslab qayta chizish orqali javob beradi. |
+
+Qiziquvchanlar uchun: signallarning to‘liq ro‘yxatini quyidagi buyruq bilan ko‘rsatish mumkin:
+
+<Terminal
+  session={`
+$ kill -l
+`}
+/>
+
+<Eslatma tur="eslatma">
+  Signal raqamlari protsessor arxitekturasiga qarab farq qilishi mumkin (masalan, `STOP` x86’da 19, ba’zi boshqa platformalarda 17 yoki 23), nomlar esa hamma joyda bir xil — shuning uchun skriptlarda `kill -TERM` yoki `kill -s TERM` kabi nomli yozuv xavfsizroq. Faqat 1, 2, 9 va 15 raqamlari barcha tizimlarda bir xil deb hisoblash mumkin.
+</Eslatma>
+
+### killall bilan bir nechta jarayonga signal yuborish
+
+`killall` buyrug‘i yordamida ko‘rsatilgan dastur yoki foydalanuvchi nomiga mos keladigan bir nechta jarayonga signal yuborish ham mumkin. Mana uning sintaksisi:
+
+```
+killall [-u user] [-signal] name...
+```
+
+Buni namoyish qilish uchun `xlogo` dasturining bir nechta nusxasini ishga tushiramiz, keyin ularni tugatamiz.
+
+<Terminal
+  session={`
+$ xlogo &
+[1] 18801
+$ xlogo &
+[2] 18802
+$ killall xlogo
+[1]-  Terminated              xlogo
+[2]+  Terminated              xlogo
+`}
+/>
+
+Esda tuting: `kill` dagi kabi, sizga tegishli bo‘lmagan jarayonlarga signal yuborish uchun superfoydalanuvchi imtiyozlariga ega bo‘lishingiz kerak.
+
+<Eslatma tur="ogohlantirish">
+  Solaris kabi ba’zi tijoriy Unix tizimlarida `killall` butunlay boshqa ish qiladi — u *barcha* jarayonlarni tugatadi! Shuning uchun ko‘p tizim ma’murlari Linux’da ham nomi bo‘yicha qidirib signal yuboradigan `pkill` buyrug‘ini afzal ko‘radi: `pkill xlogo`, `pkill -u bob`. Avval nimaga ta’sir qilishini `pgrep -a xlogo` bilan tekshirib olish mumkin.
+</Eslatma>
+
+## Tizimni o‘chirish
+
+Tizimni o‘chirish jarayoni tizimdagi barcha jarayonlarni tartib bilan tugatishni, shuningdek, tizim o‘chishidan oldin ba’zi muhim xo‘jalik ishlarini (masalan, barcha ulangan fayl tizimlarini sinxronlash) bajarishni o‘z ichiga oladi. Bu vazifani to‘rtta buyruq bajara oladi:
+
+- `halt`
+- `poweroff`
+- `reboot`
+- `shutdown`
+
+Dastlabki uchtasi o‘z-o‘zidan tushunarli va odatda hech qanday buyruqlar qatori parametrlarisiz ishlatiladi. Mana bir misol:
+
+<Terminal
+  session={`
+$ sudo reboot
+`}
+/>
+
+`shutdown` buyrug‘i biroz qiziqroq. U bilan qaysi amalni bajarishni (to‘xtatish, quvvatni o‘chirish yoki qayta yuklash) ko‘rsatishimiz va o‘chirish hodisasi uchun vaqt kechikishini belgilashimiz mumkin. Ko‘pincha u tizimni to‘xtatish uchun quyidagicha ishlatiladi:
+
+<Terminal
+  session={`
+$ sudo shutdown -h now
+`}
+/>
+
+yoki tizimni qayta yuklash uchun quyidagicha:
+
+<Terminal
+  session={`
+$ sudo shutdown -r now
+`}
+/>
+
+Kechikishni turli usullarda ko‘rsatish mumkin. Tafsilotlar uchun `shutdown` man sahifasiga qarang. `shutdown` buyrug‘i bajarilgach, tizimga kirgan barcha foydalanuvchilarga yaqinlashib kelayotgan hodisa haqida ogohlantiruvchi xabar “efirga uzatiladi”.
+
+<Eslatma tur="maslahat">
+  Kechikishga misollar: `sudo shutdown -r +10 "Yangilanish uchun qayta yuklanadi"` (10 daqiqadan keyin, xabar bilan) yoki `sudo shutdown -h 23:30`; rejalashtirilgan o‘chirishni `sudo shutdown -c` bekor qiladi. systemd’li tizimlarda `halt`, `poweroff` va `reboot` aslida `systemctl` ga havola bo‘lib, `systemctl poweroff` va `systemctl reboot` to‘g‘ridan-to‘g‘ri ham ishlatiladi.
+</Eslatma>
+
+## Jarayonlar bilan bog‘liq boshqa buyruqlar
+
+Jarayonlarni kuzatish tizim ma’murchiligining muhim vazifasi bo‘lgani uchun, buning uchun juda ko‘p buyruqlar mavjud. 10.6-jadvalda ular bilan tajriba o‘tkazish uchun bir nechtasi keltirilgan.
+
+**10.6-jadval. Jarayonlar bilan bog‘liq boshqa buyruqlar**
+
+| Buyruq | Tavsifi |
+| --- | --- |
+| `pstree` | Jarayonlar o‘rtasidagi ota-bola munosabatlarini ko‘rsatadigan, daraxtsimon shaklda tartiblangan jarayonlar ro‘yxatini chiqaradi. |
+| `vmstat` | Tizim resurslaridan foydalanish, jumladan xotira, almashtirish maydoni va disk kiritish-chiqarishi holatining suratini chiqaradi. Uzluksiz ko‘rinish uchun buyruqdan keyin yangilanish vaqt oralig‘ini (soniyalarda) yozing. Masalan: `vmstat 5`. Natijani <Klavish k="Ctrl+C" /> bilan to‘xtating. |
+| `xload` | Vaqt o‘tishi bilan tizim yuklamasini ko‘rsatuvchi grafik chizadigan grafik dastur. |
+| `tload` | `xload` dasturiga o‘xshaydi, lekin grafikni terminalda chizadi. Natijani <Klavish k="Ctrl+C" /> bilan to‘xtating. |
+
+<Eslatma tur="maslahat">
+  `pstree -p` jarayonlar daraxtini PID’lari bilan ko‘rsatadi — 10.1-rasmdagi daraxtni o‘z tizimingizda ko‘rish uchun shuni sinab ko‘ring. Bundan tashqari: `uptime` — top’ning birinchi qatori, `free -h` — xotira holati odam o‘qiy oladigan birliklarda, `nproc` — protsessor yadrolari soni.
+</Eslatma>
+
+## Xulosa
+
+Ko‘pchilik zamonaviy tizimlarda bir nechta jarayonni boshqarish mexanizmi mavjud. Linux buning uchun boy vositalar to‘plamini taqdim etadi. Linux dunyoda eng ko‘p o‘rnatilgan server operatsion tizimi ekanini hisobga olsak, bu juda mantiqiy. Biroq ba’zi boshqa tizimlardan farqli o‘laroq, Linux jarayonlarni boshqarishda asosan buyruqlar qatori vositalariga tayanadi. Linux uchun grafik jarayon vositalari ham mavjud bo‘lsa-da, buyruqlar qatori vositalari tezligi va yengilligi tufayli ancha afzal ko‘riladi. Grafik vositalar chiroyli ko‘rinishi mumkin, ammo ular ko‘pincha o‘zlari tizimga katta yuklama tushiradi, bu esa ulardan foydalanish maqsadini biroz yo‘qqa chiqaradi.
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq / tugma | Vazifasi |
+| --- | --- |
+| `ps`, `ps x`, `ps aux` | Joriy terminal / barcha o‘z / barcha foydalanuvchilar jarayonlari |
+| `top` | Jarayonlarning jonli ko‘rinishi (`h` — yordam, `q` — chiqish) |
+| `buyruq &` | Buyruqni orqa planda ishga tushiradi |
+| <Klavish k="Ctrl+C" /> / <Klavish k="Ctrl+Z" /> | Oldingi plandagi dasturga INT / TSTP signali |
+| `jobs` | Terminaldan ishga tushirilgan ishlar ro‘yxati |
+| `fg %n` / `bg %n` | Ishni oldingi / orqa planda davom ettiradi |
+| `kill [-signal] PID…` | Jarayonga signal yuboradi (sukut bo‘yicha TERM) |
+| `kill -l` | Barcha signallar ro‘yxati |
+| `killall [-u user] [-signal] nom…` | Nomi bo‘yicha jarayonlarga signal yuboradi |
+| `halt`, `poweroff`, `reboot` | Tizimni to‘xtatadi / o‘chiradi / qayta yuklaydi |
+| `shutdown -h now` / `-r now` | Tizimni darhol o‘chiradi / qayta yuklaydi |
+| `pstree`, `vmstat`, `xload`, `tload` | Jarayonlar daraxti va tizim yuklamasi |
+
+### O‘zingizni tekshiring
+
+<Savol s="ps va top ning asosiy farqi nimada?">
+  `ps` buyruq bajarilgan lahzadagi jarayonlarning bir martalik suratini (snapshot) beradi. `top` esa uzluksiz (sukut bo‘yicha har 3 soniyada) yangilanib turadigan ko‘rinish bo‘lib, jarayonlarni protsessor faolligi bo‘yicha saralaydi va yuqorida tizim xulosasini ko‘rsatadi.
+</Savol>
+
+<Savol s="ps natijasidagi STAT ustunida Z harfi nimani bildiradi?">
+  Zombi jarayon: u ishini tugatgan, lekin uning chiqish holatini ota jarayon hali yig‘ib olmagan. U resurs sarflamaydi, faqat jarayonlar jadvalida qator egallaydi.
+</Savol>
+
+<Savol s="Grafik dasturni & siz ishga tushirib qo‘ydingiz va taklif satri qaytmadi. Dasturni yopmasdan qanday qilib taklif satrini qaytarasiz?">
+  <Klavish k="Ctrl+Z" /> bilan dasturni to‘xtatasiz (u to‘xtatilgan ishga aylanadi), keyin `bg` (yoki `bg %1`) bilan uni orqa planda davom ettirasiz.
+</Savol>
+
+<Savol s="kill PID buyrug‘i jarayonni tugatmadi. Keyingi qadam nima va nega u oxirgi chora?">
+  `kill -9 PID` (`KILL` signali). U dasturga yetkazilmaydi — yadro jarayonni darhol yo‘q qiladi, shuning uchun uni e’tiborsiz qoldirib bo‘lmaydi. Ammo dastur ishini saqlash yoki vaqtinchalik fayllarni tozalashga ulgurmaydi, shu sababli avval `TERM` (va kerak bo‘lsa `INT`, `HUP`) sinab ko‘riladi.
+</Savol>
+
+<Savol s="Apache kabi demonga HUP signali yuborilsa, odatda nima bo‘ladi?">
+  Ko‘plab demonlar HUP ni qayta initsializatsiya buyrug‘i sifatida tushunadi: ular to‘xtamaydi, balki konfiguratsiya faylini qayta o‘qiydi. Bu xizmatni uzmasdan sozlamalarni yangilash imkonini beradi.
+</Savol>
+
+<Savol s="Orqa plandagi ishga Ctrl-C nega ta’sir qilmaydi?">
+  Terminal <Klavish k="Ctrl+C" /> bosilganda `INT` signalini faqat oldingi plandagi jarayonga (jarayonlar guruhiga) yuboradi. Orqa plandagi jarayon terminal klaviaturasidan ajratilgan; uni to‘xtatish uchun avval `fg` bilan oldingi planga qaytarish yoki `kill %n` dan foydalanish kerak.
+</Savol>
