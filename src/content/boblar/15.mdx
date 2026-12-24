@@ -1,0 +1,680 @@
+import MountLab from "@/components/animations/MountLab";
+import FdiskLab from "@/components/animations/FdiskLab";
+
+Oldingi boblarda ma’lumotlar bilan fayl darajasida ishlashni ko‘rib chiqdik. Ushbu bobda ma’lumotlarni qurilma darajasida ko‘rib chiqamiz. Linux saqlash qurilmalari bilan ishlashda hayratlanarli imkoniyatlarga ega: xoh bu qattiq disklar kabi fizik qurilmalar bo‘lsin, xoh tarmoq xotirasi, xoh RAID (Redundant Array of Independent Disks — mustaqil disklarning ortiqcha massivi) va LVM (Logical Volume Manager — mantiqiy tomlar boshqaruvchisi) kabi virtual saqlash qurilmalari bo‘lsin.
+
+Biroq bu kitob tizim ma’murchiligi haqida bo‘lmagani uchun biz bu mavzuni to‘liq va chuqur yoritishga urinmaymiz. Biz saqlash qurilmalarini boshqarishda ishlatiladigan ba’zi tushunchalar va asosiy buyruqlarni tanishtirishga harakat qilamiz.
+
+Ushbu bobdagi mashqlarni bajarish uchun USB fleshka va CD-RW diskdan (CD yozuvchi qurilmasi bor tizimlar uchun) foydalanamiz.
+
+Biz quyidagi buyruqlarni ko‘rib chiqamiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `mount` | Fayl tizimini ulaydi |
+| `umount` | Fayl tizimini uzadi |
+| `fsck` | Fayl tizimini tekshiradi va tuzatadi |
+| `fdisk` | Disk bo‘limlari jadvalini boshqaradi |
+| `mkfs` | Fayl tizimi yaratadi |
+| `dd` | Faylni o‘zgartiradi va nusxalaydi |
+| `genisoimage` (`mkisofs`) | ISO 9660 tasvir faylini yaratadi |
+| `wodim` (`cdrecord`) | Ma’lumotlarni optik saqlash vositalariga yozadi |
+| `md5sum` | MD5 nazorat yig‘indisini hisoblaydi |
+
+<Eslatma>
+  Optik disklar (CD/DVD) bugun kamdan-kam ishlatiladi va ko‘pgina kompyuterlarda yozuvchi qurilma umuman yo‘q. Bobdagi CD bo‘limlarini tarixiy kontekst sifatida o‘qing — `dd`, ISO tasvirlar, `mount -o loop` va `md5sum` esa bugun ham juda dolzarb: masalan, Linux o‘rnatish fleshkasini aynan `dd` bilan ISO tasvirdan yozish mumkin.
+</Eslatma>
+
+## Saqlash qurilmalarini ulash va uzish
+
+Linux ish stolidagi so‘nggi yutuqlar ish stoli foydalanuvchilari uchun saqlash qurilmalarini boshqarishni nihoyatda osonlashtirdi. Ko‘p hollarda biz qurilmani tizimga ulaymiz va u “shunchaki ishlaydi”. Eski zamonlarda (aytaylik, 2004-yilda) bu ishlarni qo‘lda bajarish kerak edi. Ish stoli bo‘lmagan tizimlarda (ya’ni serverlarda) bu hali ham asosan qo‘lda bajariladigan jarayon, chunki serverlarning saqlash ehtiyojlari ko‘pincha juda katta va konfiguratsiya talablari murakkab bo‘ladi.
+
+Saqlash qurilmasini boshqarishdagi birinchi qadam — qurilmani fayl tizimi daraxtiga biriktirish. <Atama en="mounting">Ulash (mount)</Atama> deb ataladigan bu jarayon qurilmaga operatsion tizim bilan o‘zaro ishlash imkonini beradi. 2-bobdan eslaganimizdek, Unix’ga o‘xshash operatsion tizimlar (masalan, Linux) turli nuqtalarga qurilmalar biriktirilgan yagona fayl tizimi daraxtini yuritadi. Bu har bir qurilma uchun alohida fayl tizimi daraxtini yurituvchi Windows kabi boshqa operatsion tizimlardan farq qiladi (masalan, `C:\`, `D:\` va hokazo).
+
+<Tarif atama="Ulash (mount) va ulanish nuqtasi" asl="mounting / mount point">
+  Ulash — qurilmadagi (yoki tasvir faylidagi, tarmoqdagi) fayl tizimini umumiy katalog daraxtining biror katalogiga “osib qo‘yish”. O‘sha katalog ulanish nuqtasi deb ataladi: ulangandan keyin uning ichida qurilmaning ildiz katalogi ko‘rinadi. Uzish (`umount`) bu bog‘lanishni bekor qiladi va kutilayotgan barcha yozuvlarni qurilmaga yozib tugatadi.
+</Tarif>
+
+`/etc/fstab` (“file system table” — fayl tizimlari jadvali) deb ataladigan fayl yuklanish vaqtida ulanishi kerak bo‘lgan qurilmalarni (odatda qattiq disk bo‘limlarini) sanab beradi. Mana dastlabki Fedora tizimidan olingan `/etc/fstab` fayliga misol:
+
+```text
+LABEL=/12         /                         ext4     defaults         1 1
+LABEL=/home       /home                     ext4     defaults         1 2
+LABEL=/boot       /boot                     ext4     defaults         1 2
+tmpfs             /dev/shm                  tmpfs    defaults         0 0
+devpts            /dev/pts                  devpts   gid=5,mode=620   0 0
+sysfs             /sys                      sysfs    defaults         0 0
+proc              /proc                     proc     defaults         0 0
+LABEL=SWAP-sda3   swap                      swap     defaults         0 0
+```
+
+Bu misol faylda sanab o‘tilgan fayl tizimlarining aksariyati virtual bo‘lib, muhokamamizga taalluqli emas. Bizning maqsadlarimiz uchun birinchi uchtasi qiziqarli:
+
+```text
+LABEL=/12         /                         ext4     defaults         1 1
+LABEL=/home       /home                     ext4     defaults         1 2
+LABEL=/boot       /boot                     ext4     defaults         1 2
+```
+
+Bular qattiq disk bo‘limlari. Faylning har bir qatori 15.1-jadvalda tasvirlanganidek oltita maydondan iborat.
+
+**15.1-jadval.** `/etc/fstab` maydonlari
+
+| Maydon | Tarkibi | Tavsifi |
+| --- | --- | --- |
+| 1 | Qurilma | An’anaga ko‘ra bu maydonda fizik qurilma bilan bog‘liq qurilma faylining haqiqiy nomi bo‘ladi, masalan, `/dev/sda1` (birinchi aniqlangan qattiq diskning birinchi bo‘limi). Ammo bugungi kompyuterlarda (USB disklar kabi) “issiq ulanadigan” (hot pluggable) qurilmalar ko‘p bo‘lgani uchun ko‘plab zamonaviy Linux distributivlari qurilmani uning o‘rniga matnli yorliq bilan bog‘laydi. Bu yorliq (saqlash vositasi formatlanganda unga qo‘shiladi) oddiy matnli yorliq yoki tasodifiy yaratilgan UUID (Universally Unique Identifier — universal noyob identifikator) bo‘lishi mumkin. Qurilma tizimga ulanganda operatsion tizim bu yorliqni o‘qiydi. Shu tarzda haqiqiy fizik qurilmaga qaysi qurilma fayli tayinlanganidan qat’i nazar, uni baribir to‘g‘ri aniqlash mumkin. |
+| 2 | Ulanish nuqtasi | Qurilma fayl tizimi daraxtiga biriktiriladigan katalog. |
+| 3 | Fayl tizimi turi | Linux ko‘plab fayl tizimi turlarini ulash imkonini beradi. Linux’ning o‘z fayl tizimlarining aksariyati Fourth Extended File System (`ext4`), lekin boshqa ko‘plari ham qo‘llab-quvvatlanadi, masalan, FAT16 (`msdos`), FAT32 (`vfat`), NTFS (`ntfs`), CD-ROM (`iso9660`) va hokazo. |
+| 4 | Parametrlar | Fayl tizimlarini turli parametrlar bilan ulash mumkin. Masalan, fayl tizimlarini faqat o‘qish uchun ulash yoki ulardan biror dasturni ishga tushirishni taqiqlash mumkin (olinadigan vositalar uchun foydali xavfsizlik imkoniyati). |
+| 5 | Chastota | Fayl tizimining `dump` buyrug‘i bilan zaxira nusxasi olinishi kerakmi va qachon olinishini belgilovchi bitta son. |
+| 6 | Tartib | Fayl tizimlari `fsck` buyrug‘i bilan qaysi tartibda tekshirilishini belgilovchi bitta son. |
+
+<QatorTahlili
+  izoh="15.1-rasm. /etc/fstab qatorining oltita maydoni (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "LABEL=/home", nom: "1 · qurilma", izoh: "Qaysi qurilma: bu yerda yorliq bo‘yicha. Boshqa shakllar: /dev/sda5, UUID=3e6be9de-8139-11d1-9106-a43f08d823a6." },
+    { matn: "/home", nom: "2 · ulanish nuqtasi", izoh: "Qurilma daraxtning qaysi katalogiga biriktiriladi." },
+    { matn: "ext4", nom: "3 · fayl tizimi turi", izoh: "ext4, vfat, ntfs, iso9660, swap … Bugun ko‘pincha auto ham yoziladi — turi avtomatik aniqlanadi." },
+    { matn: "defaults", nom: "4 · parametrlar", izoh: "rw, suid, dev, exec, auto, nouser, async birikmasi. Vergul bilan boshqalar qo‘shiladi: ro (faqat o‘qish), noexec, nosuid, noatime." },
+    { matn: "1", nom: "5 · chastota (dump)", izoh: "dump zaxira dasturi uchun: 1 — zaxiralansin, 0 — yo‘q. Bugun deyarli doim 0." },
+    { matn: "2", nom: "6 · tekshirish tartibi (fsck)", izoh: "Ildiz fayl tizimi — 1, qolganlari — 2, tekshirilmaydiganlar (virtual, swap) — 0." },
+  ]}
+/>
+
+### Ulangan fayl tizimlari ro‘yxatini ko‘rish
+
+`mount` buyrug‘i fayl tizimlarini ulash uchun ishlatiladi. Buyruqni argumentlarsiz kiritsak, hozir ulangan fayl tizimlari ro‘yxati chiqadi.
+
+<Terminal session={`
+$ mount
+/dev/sda2 on / type ext4 (rw)
+proc on /proc type proc (rw)
+sysfs on /sys type sysfs (rw)
+devpts on /dev/pts type devpts (rw,gid=5,mode=620)
+/dev/sda5 on /home type ext4 (rw)
+/dev/sda1 on /boot type ext4 (rw)
+tmpfs on /dev/shm type tmpfs (rw)
+none on /proc/sys/fs/binfmt_misc type binfmt_misc (rw)
+sunrpc on /var/lib/nfs/rpc_pipefs type rpc_pipefs (rw)
+fusectl on /sys/fs/fuse/connections type fusectl (rw)
+/dev/sdd1 on /media/disk type vfat (rw,nosuid,nodev,noatime,uhelper=hal,uid=500,utf8,shortname=lower)
+twin4:/musicbox on /misc/musicbox type nfs4 (rw,addr=192.168.1.4)
+`} />
+
+Ro‘yxat formati quyidagicha: `qurilma on ulanish_nuqtasi type fayl_tizimi_turi (parametrlar)`. Masalan, birinchi qator `/dev/sda2` qurilmasi ildiz fayl tizimi sifatida ulanganini, `ext4` turida ekanini hamda ham o‘qish, ham yozish mumkinligini (`rw` parametri) ko‘rsatadi. Bu ro‘yxatning oxirida ikkita qiziqarli yozuv ham bor. Oxiridan oldingi yozuv kartalar o‘quvchisidagi `/media/disk` ga ulangan 2 GB hajmli SD xotira kartasini, oxirgi yozuv esa `/misc/musicbox` ga ulangan tarmoq diskini ko‘rsatadi.
+
+Birinchi tajribamizda CD-ROM bilan ishlaymiz. Avval CD-ROM qo‘yilishidan oldingi tizimga nazar tashlaylik.
+
+<Terminal session={`
+$ mount
+/dev/mapper/VolGroup00-LogVol00 on / type ext4 (rw)
+proc on /proc type proc (rw)
+sysfs on /sys type sysfs (rw)
+devpts on /dev/pts type devpts (rw,gid=5,mode=620)
+/dev/sda1 on /boot type ext4 (rw)
+tmpfs on /dev/shm type tmpfs (rw)
+none on /proc/sys/fs/binfmt_misc type binfmt_misc (rw)
+sunrpc on /var/lib/nfs/rpc_pipefs type rpc_pipefs (rw)
+`} />
+
+Bu ro‘yxat ildiz fayl tizimini yaratish uchun LVM’dan (Logical Volume Manager) foydalanuvchi CentOS tizimidan olingan. Ko‘pgina zamonaviy Linux distributivlari singari bu tizim ham CD-ROM qo‘yilgandan keyin uni avtomatik ulashga harakat qiladi. Diskni qo‘yganimizdan keyin quyidagini ko‘ramiz:
+
+<Terminal session={`
+$ mount
+/dev/mapper/VolGroup00-LogVol00 on / type ext4 (rw)
+proc on /proc type proc (rw)
+sysfs on /sys type sysfs (rw)
+devpts on /dev/pts type devpts (rw,gid=5,mode=620)
+/dev/hda1 on /boot type ext4 (rw)
+tmpfs on /dev/shm type tmpfs (rw)
+none on /proc/sys/fs/binfmt_misc type binfmt_misc (rw)
+sunrpc on /var/lib/nfs/rpc_pipefs type rpc_pipefs (rw)
+/dev/sdc on /media/live-1.0.10-8 type iso9660 (ro,noexec,nosuid,nodev,uid=500)
+`} />
+
+Diskni qo‘yganimizdan keyin avvalgi ro‘yxatning o‘zini bitta qo‘shimcha yozuv bilan ko‘ramiz. Ro‘yxat oxirida CD-ROM (bu tizimda `/dev/sdc` qurilmasi) `/media/live-1.0.10-8` ga ulanganini va `iso9660` (CD-ROM) turida ekanini ko‘ramiz. Tajribamiz maqsadlari uchun bizni qurilma nomi qiziqtiradi. Bu tajribani o‘zingiz o‘tkazganingizda qurilma nomi, ehtimol, boshqacha bo‘ladi.
+
+<Eslatma tur="ogohlantirish">
+  **Muallif ogohlantirishi.** Keyingi misollarda tizimingizda ishlatilayotgan haqiqiy qurilma nomlariga diqqat bilan e’tibor berishingiz va bu matndagi nomlardan foydalanmasligingiz juda muhim! Shuningdek, audio CD’lar CD-ROM bilan bir xil emasligini yodda tuting. Audio CD’larda fayl tizimi bo‘lmaydi, shuning uchun ularni odatiy ma’noda ulab bo‘lmaydi.
+</Eslatma>
+
+Endi CD-ROM qurilmasining nomini bilganimizdan keyin keling, diskni uzib, uni fayl tizimi daraxtining boshqa joyiga qayta ulaylik. Buning uchun superfoydalanuvchiga aylanamiz (tizimingizga mos buyruq yordamida) va diskni `umount` (yozilishiga e’tibor bering) buyrug‘i bilan uzamiz.
+
+<Terminal session={`
+$ su -
+Password:
+[root@linuxbox ~]# umount /dev/sdc
+`} root />
+
+Keyingi qadam — disk uchun yangi <Atama en="mount point">ulanish nuqtasi</Atama> yaratish. Ulanish nuqtasi — shunchaki fayl tizimi daraxtining biror joyidagi katalog. Unda hech qanday alohida narsa yo‘q. U hatto bo‘sh katalog bo‘lishi ham shart emas, lekin qurilmani bo‘sh bo‘lmagan katalogga ulasangiz, qurilmani uzmaguningizcha katalogning avvalgi tarkibini ko‘ra olmaysiz. Bizning maqsadlarimiz uchun yangi katalog yaratamiz.
+
+<Terminal session={`
+[root@linuxbox ~]# mkdir /mnt/cdrom
+`} root />
+
+Va nihoyat, CD-ROM’ni yangi ulanish nuqtasiga ulaymiz. `-t` parametri fayl tizimi turini ko‘rsatish uchun ishlatiladi.
+
+<Terminal session={`
+[root@linuxbox ~]# mount -t iso9660 /dev/sdc /mnt/cdrom
+`} root />
+
+Shundan keyin CD-ROM tarkibini yangi ulanish nuqtasi orqali ko‘rishimiz mumkin.
+
+<Terminal session={`
+[root@linuxbox ~]# cd /mnt/cdrom
+[root@linuxbox cdrom]# ls
+`} root />
+
+CD-ROM’ni uzishga harakat qilganimizda nima bo‘lishiga e’tibor bering.
+
+<Terminal session={`
+[root@linuxbox cdrom]# umount /dev/sdc
+umount: /mnt/cdrom: device is busy
+`} root />
+
+Nega bunday? Sababi shundaki, agar qurilmadan kimdir yoki biror jarayon foydalanayotgan bo‘lsa, uni uzib bo‘lmaydi. Bu holda biz ishchi katalogimizni CD-ROM’ning ulanish nuqtasiga o‘zgartirdik va bu qurilmaning band bo‘lishiga sabab bo‘ldi. Ishchi katalogni ulanish nuqtasidan boshqa joyga o‘zgartirib, bu muammoni osongina hal qilishimiz mumkin.
+
+<Terminal session={`
+[root@linuxbox cdrom]# cd
+[root@linuxbox ~]# umount /dev/hdc
+`} root />
+
+Endi qurilma muvaffaqiyatli uziladi.
+
+<Eslatma>
+  Kitobdagi oxirgi buyruqda `/dev/hdc` yozilgan — bu asl matndagi xato, avvalgi misollardagi kabi `/dev/sdc` bo‘lishi kerak. Qurilmani kim band qilib turganini `fuser -vm /mnt/cdrom` yoki `lsof /mnt/cdrom` ko‘rsatadi. Zamonaviy `umount` xabari: `target is busy`.
+</Eslatma>
+
+<YonLavha sarlavha="Nega uzish muhim" asl="Why Unmounting Is Important">
+  Xotiradan foydalanish statistikasini ko‘rsatuvchi `free` buyrug‘ining natijasiga qarasangiz, `buffers` (buferlar) degan statistikani ko‘rasiz. Kompyuter tizimlari imkon qadar tez ishlashga mo‘ljallangan. Tizim tezligiga to‘sqinlik qiluvchi omillardan biri — sekin qurilmalar. Printerlar yaxshi misol. Hatto eng tez printer ham kompyuter standartlari bo‘yicha juda sekin. Agar kompyuter printer sahifani chop etib bo‘lishini to‘xtab kutishi kerak bo‘lganida, u haqiqatan ham juda sekin bo‘lardi. Shaxsiy kompyuterlarning dastlabki davrida (ko‘p vazifalilikdan oldin) bu haqiqiy muammo edi. Elektron jadval yoki matnli hujjat ustida ishlayotgan bo‘lsangiz, har safar chop etganingizda kompyuter to‘xtab, foydalanib bo‘lmaydigan holatga kelardi. Kompyuter ma’lumotlarni printerga u qabul qila oladigan darajada tez yuborardi, lekin printerlar juda tez chop etmagani uchun bu juda sekin edi. Bu muammo <Atama en="printer buffer">printer buferi</Atama> paydo bo‘lishi bilan hal qilindi — bu kompyuter va printer o‘rtasida turadigan, biroz RAM xotiraga ega qurilma edi. Printer buferi o‘rnatilgach, kompyuter chop etiladigan ma’lumotni buferga yuborar, u esa tezkor RAM’da tezda saqlanar va kompyuter kutmasdan ishga qaytishi mumkin edi. Bu orada printer buferi ma’lumotlarni o‘z xotirasidan printerga u qabul qila oladigan tezlikda asta-sekin uzatib borardi.
+
+  Buferlash g‘oyasi kompyuterlarni tezroq qilish uchun keng qo‘llaniladi. Vaqti-vaqti bilan sekin qurilmalardan ma’lumot o‘qish yoki ularga yozish zarurati tizim tezligiga xalaqit bermasin. Operatsion tizimlar saqlash qurilmalaridan o‘qilgan va ularga yozilishi kerak bo‘lgan ma’lumotlarni sekinroq qurilma bilan haqiqatan muloqot qilish zarur bo‘lgunicha imkon qadar uzoq vaqt xotirada saqlaydi. Masalan, Linux tizimida tizim qancha uzoq ishlatilsa, xotira shuncha to‘lib borayotganini payqaysiz. Bu Linux barcha xotirani “ishlatayotganini” anglatmaydi; bu Linux imkon qadar ko‘proq buferlash uchun barcha mavjud xotiradan foydalanayotganini anglatadi.
+
+  Bu buferlash saqlash qurilmalariga yozishni juda tez bajarish imkonini beradi, chunki fizik qurilmaga yozish kelajakdagi vaqtga qoldiriladi. Bu orada qurilmaga mo‘ljallangan ma’lumotlar xotirada to‘planib boradi. Vaqti-vaqti bilan operatsion tizim bu ma’lumotlarni fizik qurilmaga yozadi.
+
+  Qurilmani uzish qolgan barcha ma’lumotlarni qurilmaga yozishni o‘z ichiga oladi, shunda uni xavfsiz olib qo‘yish mumkin bo‘ladi. Agar qurilma avval uzilmasdan olib qo‘yilsa, qurilmaga mo‘ljallangan barcha ma’lumotlar uzatilmagan bo‘lishi ehtimoli bor. Ba’zi hollarda bu ma’lumotlar muhim katalog yangilanishlarini ham o‘z ichiga olishi mumkin, bu esa fayl tizimining buzilishiga olib keladi — bu kompyuterda yuz berishi mumkin bo‘lgan eng yomon narsalardan biri.
+</YonLavha>
+
+<HayotiyMisol sarlavha="Pochta qutisi va pochtachi">
+  Xat yozib, uni ko‘cha pochta qutisiga tashladingiz — siz uchun ish tugadi, lekin xat hali manzilga yetmagan: pochtachi qutini kuniga bir-ikki marta bo‘shatadi. `cp` ham shunday: buyruq tugashi bilan fayl “nusxalangandek” ko‘rinadi, aslida u hali RAM buferida yotgan bo‘lishi mumkin. `umount` (yoki `sync`) — pochtachini chaqirib, qutidagi barcha xatlarni hoziroq olib ketishni talab qilish. Fleshkani `umount` siz sug‘urib olish esa pochta qutisini xatlari bilan birga ko‘tarib ketishga o‘xshaydi.
+</HayotiyMisol>
+
+### Qurilma nomlarini aniqlash
+
+Ba’zan qurilma nomini aniqlash qiyin bo‘ladi. Eski zamonlarda bu unchalik qiyin emas edi. Qurilma har doim bir joyda bo‘lardi va o‘zgarmasdi. Unix’ga o‘xshash tizimlar shuni yaxshi ko‘radi. Unix ishlab chiqilgan paytda “disk yurituvchisini almashtirish” kompyuter xonasidan kir yuvish mashinasi kattaligidagi qurilmani yuk ko‘targich (forklift) yordamida olib chiqishni anglatardi. So‘nggi yillarda odatiy ish stoli apparat konfiguratsiyasi ancha dinamik bo‘lib qoldi va Linux o‘z ajdodlariga qaraganda moslashuvchanroq bo‘lib rivojlandi.
+
+Oldingi bo‘limdagi misollarda biz zamonaviy Linux ish stolining qurilmani “avtomagik” ravishda ulash imkoniyatidan foydalandik va nomini keyin aniqladik. Lekin agar biz server yoki bu sodir bo‘lmaydigan boshqa muhitni boshqarayotgan bo‘lsak-chi? Nomni qanday aniqlashimiz mumkin?
+
+Avval tizim qurilmalarni qanday nomlashini ko‘rib chiqaylik. Agar `/dev` katalogi (barcha qurilmalar “yashaydigan” joy) tarkibini ro‘yxat qilsak, juda ko‘p qurilmalar borligini ko‘ramiz.
+
+<Terminal session={`
+$ ls /dev
+`} />
+
+Bu ro‘yxat tarkibi qurilmalarni nomlashdagi ba’zi qonuniyatlarni ochib beradi. 15.2-jadvalda shu qonuniyatlarning bir nechtasi keltirilgan.
+
+**15.2-jadval.** Linux saqlash qurilmalari nomlari
+
+| Shablon | Qurilma |
+| --- | --- |
+| `/dev/fd*` | Disketa yurituvchilari. |
+| `/dev/hd*` | Eski tizimlardagi IDE (PATA) disklar. Odatiy ona platalarda ikkita IDE ulagichi yoki kanali bo‘ladi, har birida disklar uchun ikkita ulanish nuqtasi bor kabel bo‘ladi. Kabeldagi birinchi disk <Atama en="master">asosiy (master)</Atama> qurilma, ikkinchisi esa <Atama en="slave">qo‘shimcha (slave)</Atama> qurilma deb ataladi. Qurilma nomlari shunday tartiblanganki, `/dev/hda` birinchi kanaldagi asosiy qurilmani, `/dev/hdb` birinchi kanaldagi qo‘shimcha qurilmani, `/dev/hdc` ikkinchi kanaldagi asosiy qurilmani bildiradi va hokazo. Oxiridagi raqam qurilmadagi bo‘lim raqamini bildiradi. Masalan, `/dev/hda1` tizimdagi birinchi qattiq diskning birinchi bo‘limini, `/dev/hda` esa butun diskni bildiradi. |
+| `/dev/lp*` | Printerlar. |
+| `/dev/sd*` | SCSI disklar. Zamonaviy Linux tizimlarida yadro diskka o‘xshash barcha qurilmalarni (jumladan, PATA/SATA qattiq disklar, fleshkalar, portativ musiqa pleyerlari va raqamli kameralar kabi USB ommaviy xotira qurilmalarini) SCSI disklar sifatida ko‘radi. Nomlash tizimining qolgan qismi yuqorida tasvirlangan eski `/dev/hd*` sxemasiga o‘xshaydi. |
+| `/dev/sr*` | Optik yurituvchilar (CD/DVD o‘quvchi va yozuvchilar). |
+
+Bundan tashqari, biz ko‘pincha qulaylik uchun taqdim etilgan, haqiqiy qurilma fayllariga ishora qiluvchi `/dev/cdrom`, `/dev/dvd` va `/dev/floppy` kabi simvolik havolalarni ko‘ramiz.
+
+<Eslatma>
+  Zamonaviy kompyuterlarda yana ikki muhim shablon bor: `/dev/nvme0n1` — birinchi NVMe SSD, `/dev/nvme0n1p1` — uning birinchi bo‘limi (raqamdan keyin `p` qo‘shiladi); `/dev/mmcblk0p1` — SD karta yoki o‘rnatilgan eMMC xotira bo‘limi (Raspberry Pi’da shunday). Virtual mashinalarda `/dev/vda` uchraydi. Barcha blokli qurilmalarni daraxt ko‘rinishida eng qulay ko‘rsatadigan buyruq — `lsblk` (`lsblk -f` fayl tizimi turi, yorliq va UUID bilan). Doimiy nomlar `/dev/disk/by-uuid/` va `/dev/disk/by-label/` kataloglarida simvolik havola sifatida turadi.
+</Eslatma>
+
+Agar olinadigan qurilmalarni avtomatik ulamaydigan tizimda ishlayotgan bo‘lsangiz, olinadigan qurilma ulanganda qanday nomlanishini aniqlash uchun quyidagi usuldan foydalanishingiz mumkin. Avval `/var/log/messages` yoki `/var/log/syslog` faylini real vaqtda kuzatishni boshlang (buning uchun superfoydalanuvchi huquqi kerak bo‘lishi mumkin).
+
+<Terminal yakuniy={false} session={`
+$ sudo tail -f /var/log/messages
+`} />
+
+Faylning oxirgi bir necha qatori ko‘rsatiladi, so‘ng chiqish to‘xtab turadi. Keyin olinadigan qurilmani ulang. Bu misolda biz 16 MB hajmli fleshkadan foydalanamiz. Deyarli darhol yadro qurilmani payqaydi va uni tekshiradi.
+
+```text
+Jul 23 10:07:53 linuxbox kernel: usb 3-2: new full speed USB device using uhci_hcd and address 2
+Jul 23 10:07:53 linuxbox kernel: usb 3-2: configuration #1 chosen from 1 choice
+Jul 23 10:07:53 linuxbox kernel: scsi3 : SCSI emulation for USB Mass Storage devices
+Jul 23 10:07:58 linuxbox kernel: scsi scan: INQUIRY result too short (5), using 36
+Jul 23 10:07:58 linuxbox kernel: scsi 3:0:0:0: Direct-Access Easy Disk .00 PQ: 0 ANSI: 2
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] 31263 512-byte hardware sectors (16 MB)
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] Write Protect is off
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] Assuming drive cache: write through
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] 31263 512-byte hardware sectors (16 MB)
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] Write Protect is off
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] Assuming drive cache: write through
+Jul 23 10:07:59 linuxbox kernel: sdb: sdb1
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] Attached SCSI removable disk
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: Attached scsi generic sg3 type 0
+```
+
+Chiqish yana to‘xtagach, taklif satrini qaytarish uchun <Klavish k="Ctrl+C" /> ni bosing. Natijaning qiziqarli qismlari — `[sdb]` ga takroriy ishoralar; bu bizning SCSI disk qurilmasi nomi haqidagi kutganimizga mos keladi. Buni bilgan holda quyidagi ikki qator ayniqsa ko‘p narsani oydinlashtiradi:
+
+```text
+Jul 23 10:07:59 linuxbox kernel: sdb: sdb1
+Jul 23 10:07:59 linuxbox kernel: sd 3:0:0:0: [sdb] Attached SCSI removable disk
+```
+
+Bu bizga qurilma nomi butun qurilma uchun `/dev/sdb`, qurilmadagi birinchi bo‘lim uchun esa `/dev/sdb1` ekanini aytadi. Ko‘rib turganimizdek, Linux bilan ishlash qiziqarli “detektivlik” ishlariga to‘la!
+
+<Eslatma tur="maslahat">
+  **Muallif maslahati.** `tail -f /var/log/messages` usulidan foydalanish tizim deyarli real vaqtda nima qilayotganini kuzatishning ajoyib usuli.
+</Eslatma>
+
+<Eslatma>
+  systemd ishlatadigan zamonaviy tizimlarda `/var/log/messages` bo‘lmasligi mumkin; yadro xabarlarini kuzatishning bugungi usullari: `sudo dmesg -w` yoki `journalctl -kf`. Ular xuddi shu `sdb: sdb1` qatorlarini ko‘rsatadi.
+</Eslatma>
+
+Qurilma nomini bilganimizdan keyin endi fleshkani ulashimiz mumkin.
+
+<Terminal session={`
+$ sudo mkdir /mnt/flash
+$ sudo mount /dev/sdb1 /mnt/flash
+$ df
+Filesystem           1K-blocks      Used Available Use% Mounted on
+/dev/sda2             15115452   5186944   9775164  35% /
+/dev/sda5             59631908  31777376  24776480  57% /home
+/dev/sda1               147764     17277    122858  13% /boot
+tmpfs                   776808         0    776808   0% /dev/shm
+/dev/sdb1                15560         0     15560   0% /mnt/flash
+`} />
+
+Qurilma kompyuterga fizik ulangan ekan va kompyuter qayta yuklanmasa, qurilma nomi o‘zgarmay qoladi.
+
+<Rasm izoh="15.2-rasm. Ulash va uzish laboratoriyasi: fleshkani ulang, mount qiling, fayl nusxalang (u avval RAM buferiga tushadi), cd /mnt/flash dan keyin umount ni sinang — so‘ng fleshkani umount siz sug‘urib, oqibatini ko‘ring">
+  <MountLab />
+</Rasm>
+
+## Yangi fayl tizimlarini yaratish
+
+Aytaylik, biz fleshkani hozirgi FAT32 tizimi o‘rniga Linux’ning o‘z fayl tizimi bilan qayta formatlamoqchimiz. Bu ikki qadamni o‘z ichiga oladi:
+
+1. (ixtiyoriy) Agar mavjud bo‘limlar tuzilishi bizga ma’qul bo‘lmasa, yangi <Atama en="partition layout">bo‘limlar tuzilishi</Atama>ni yaratish.
+2. Diskda yangi, bo‘sh fayl tizimini yaratish.
+
+<Eslatma tur="ogohlantirish">
+  **Muallif ogohlantirishi.** Keyingi mashqda fleshkani formatlaymiz. Siz uchun qimmatli hech narsa bo‘lmagan diskdan foydalaning, chunki u o‘chiriladi! Yana bir bor: matnda ko‘rsatilgan nomni emas, aynan o‘z tizimingizdagi to‘g‘ri qurilma nomini ko‘rsatayotganingizga mutlaqo ishonch hosil qiling. Bu ogohlantirishga amal qilmaslik noto‘g‘ri diskni formatlashga (ya’ni o‘chirib yuborishga) olib kelishi mumkin!
+</Eslatma>
+
+<Tarif atama="Bo‘lim va fayl tizimi" asl="partition / file system">
+  Bo‘lim (partition) — diskning bo‘limlar jadvalida boshlanishi va oxiri bilan belgilangan uzluksiz qismi; jadvalda unga “tur” (Id) yorlig‘i ham yoziladi. Fayl tizimi esa bo‘lim ichidagi tuzilma: kataloglar, inode’lar, bo‘sh bloklar ro‘yxati va hokazo. `fdisk` faqat jadvalni (chegaralar va yorliqlarni) o‘zgartiradi, `mkfs` esa bo‘lim ichida yangi, bo‘sh fayl tizimini quradi.
+</Tarif>
+
+<Qatlamlar
+  izoh="15.3-rasm. Saqlash qurilmasidan katalog daraxtigacha: har bir qatlamni o‘z vositasi boshqaradi"
+  ramka="USB fleshka /dev/sdb"
+  qatlamlar={[
+    { nom: "Ulanish nuqtasi", misol: "/mnt/flash — mount / umount, /etc/fstab" },
+    { nom: "Fayl tizimi", misol: "ext4, vfat … — mkfs yaratadi, fsck tekshiradi", urgu: true },
+    { nom: "Bo‘lim", misol: "/dev/sdb1, Id 83 (Linux) yoki b (W95 FAT32) — fdisk", urgu: true },
+    { nom: "Bo‘limlar jadvali", misol: "diskning boshidagi MBR (yoki GPT)" },
+  ]}
+  tashqi={{ nom: "Butun qurilma bloklari", misol: "/dev/sdb — dd shu darajada nusxalaydi" }}
+/>
+
+### fdisk bilan bo‘limlarni boshqarish
+
+`fdisk` — diskka o‘xshash qurilmalar (qattiq disklar va fleshkalar kabi) bilan juda past darajada bevosita ishlash imkonini beruvchi ko‘plab mavjud dasturlardan (ham buyruqlar qatori, ham grafik) biri. Bu vosita bilan qurilmadagi bo‘limlarni tahrirlashimiz, o‘chirishimiz va yaratishimiz mumkin. Fleshkamiz bilan ishlash uchun avval uni uzishimiz (kerak bo‘lsa), so‘ng `fdisk` dasturini quyidagicha chaqirishimiz kerak:
+
+<Terminal session={`
+$ sudo umount /dev/sdb1
+$ sudo fdisk /dev/sdb
+`} />
+
+E’tibor bering, qurilmani bo‘lim raqami bilan emas, butun qurilma sifatida ko‘rsatishimiz kerak. Dastur ishga tushgandan keyin quyidagi taklif satrini ko‘ramiz:
+
+```text
+Command (m for help):
+```
+
+`m` kiritilsa, dastur menyusi chiqadi:
+
+```text
+Command action
+   a   toggle a bootable flag
+   b   edit bsd disklabel
+   c   toggle the dos compatibility flag
+   d   delete a partition
+   l   list known partition types
+   m   print this menu
+   n   add a new partition
+   o   create a new empty DOS partition table
+   p   print the partition table
+   q   quit without saving changes
+   s   create a new empty Sun disklabel
+   t   change a partition's system id
+   u   change display/entry units
+   v   verify the partition table
+   w   write table to disk and exit
+   x   extra functionality (experts only)
+
+Command (m for help):
+```
+
+Birinchi qilmoqchi bo‘lgan ishimiz — mavjud bo‘limlar tuzilishini ko‘rib chiqish. Buni qurilmaning bo‘limlar jadvalini chop etish uchun `p` kiritib bajaramiz.
+
+```text
+Command (m for help): p
+
+Disk /dev/sdb: 16 MB, 16006656 bytes
+1 heads, 31 sectors/track, 1008 cylinders
+Units = cylinders of 31 * 512 = 15872 bytes
+
+   Device Boot      Start         End      Blocks   Id  System
+/dev/sdb1               2        1008       15608+   b  W95 FAT32
+```
+
+Bu misolda qurilmadagi mavjud 1 008 silindrdan 1 006 tasini egallagan bitta bo‘limli (1) 16 MB hajmli qurilmani ko‘ramiz. Bo‘lim Windows 95 FAT32 bo‘limi sifatida belgilangan. Ba’zi dasturlar bu identifikatordan diskda bajarilishi mumkin bo‘lgan amallar turini cheklash uchun foydalanadi, lekin ko‘p hollarda uni o‘zgartirish muhim emas. Biroq bu namoyish manfaatlari uchun biz uni Linux bo‘limini bildiradigan qilib o‘zgartiramiz. Buning uchun avval Linux bo‘limini belgilash uchun qaysi identifikator ishlatilishini bilishimiz kerak. Yuqoridagi ro‘yxatda mavjud bo‘limni belgilash uchun `b` identifikatori ishlatilganini ko‘ramiz. Mavjud bo‘lim turlari ro‘yxatini ko‘rish uchun dastur menyusiga murojaat qilamiz. U yerda quyidagi tanlovni ko‘rishimiz mumkin:
+
+```text
+   l   list known partition types
+```
+
+Agar taklif satriga `l` kiritsak, mumkin bo‘lgan turlarning katta ro‘yxati chiqadi. Ular orasida mavjud bo‘lim turimiz uchun `b` ni va Linux uchun `83` ni ko‘ramiz.
+
+Menyuga qaytib, bo‘lim identifikatorini o‘zgartirish uchun quyidagi tanlovni ko‘ramiz:
+
+```text
+   t   change a partition's system id
+```
+
+Taklif satriga `t` kiritamiz va yangi identifikatorni kiritamiz.
+
+```text
+Command (m for help): t
+Selected partition 1
+Hex code (type L to list codes): 83
+Changed system type of partition 1 to 83 (Linux)
+```
+
+Bu bilan kerakli barcha o‘zgarishlar tugadi. Shu paytgacha qurilmaga tegilmadi (barcha o‘zgarishlar fizik qurilmada emas, xotirada saqlandi), shuning uchun o‘zgartirilgan bo‘limlar jadvalini qurilmaga yozib, chiqamiz. Buning uchun taklif satriga `w` kiritamiz.
+
+```text
+Command (m for help): w
+The partition table has been altered!
+
+Calling ioctl() to re-read partition table.
+
+WARNING: If you have created or modified any DOS 6.x
+partitions, please see the fdisk manual page for additional
+information.
+Syncing disks.
+[me@linuxbox ~]$
+```
+
+Agar qurilmani o‘zgartirmasdan qoldirishga qaror qilganimizda, taklif satriga `q` kiritishimiz mumkin edi — bu o‘zgarishlarni yozmasdan dasturdan chiqadi. Qo‘rqinchli ko‘rinadigan ogohlantirish xabarini bemalol e’tiborsiz qoldirishimiz mumkin.
+
+### mkfs bilan yangi fayl tizimini yaratish
+
+Bo‘limlarni tahrirlash tugagach (u qanchalik yengil bo‘lmasin), fleshkamizda yangi fayl tizimini yaratish vaqti keldi. Buning uchun turli formatlarda fayl tizimlarini yarata oladigan `mkfs` (“make file system” — fayl tizimi yaratish so‘zlarining qisqartmasi) dan foydalanamiz. Qurilmada `ext4` fayl tizimini yaratish uchun “ext4” tizim turini ko‘rsatadigan `-t` parametridan, so‘ng formatlamoqchi bo‘lgan bo‘limni o‘z ichiga olgan qurilma nomidan foydalanamiz.
+
+<Terminal session={`
+$ sudo mkfs -t ext4 /dev/sdb1
+mke2fs 2.23.2 (12-Jul-2011)
+Filesystem label=
+OS type: Linux
+Block size=1024 (log=0)
+Fragment size=1024 (log=0)
+3904 inodes, 15608 blocks
+780 blocks (5.00%) reserved for the super user
+First data block=1
+Maximum filesystem blocks=15990784
+2 block groups
+8192 blocks per group, 8192 fragments per group
+1952 inodes per group
+Superblock backups stored on blocks:
+    8193
+
+Writing inode tables: done
+Creating journal (1024 blocks): done
+Writing superblocks and filesystem accounting information: done
+
+This filesystem will be automatically checked every 34 mounts or
+180 days, whichever comes first. Use tune2fs -c or -i to override.
+`} />
+
+Fayl tizimi turi sifatida `ext4` tanlanganda dastur juda ko‘p ma’lumot chiqaradi. Qurilmani asl FAT32 fayl tizimiga qayta formatlash uchun fayl tizimi turi sifatida `vfat` ni ko‘rsating.
+
+<Terminal session={`
+$ sudo mkfs -t vfat /dev/sdb1
+`} />
+
+Bo‘limlarga ajratish va formatlashning bu jarayoni tizimga qo‘shimcha saqlash qurilmalari qo‘shilganda istalgan vaqtda qo‘llanilishi mumkin. Biz kichkina fleshka bilan ishlagan bo‘lsak-da, xuddi shu jarayonni ichki qattiq disklarga va USB qattiq disklar kabi boshqa olinadigan saqlash qurilmalariga ham qo‘llash mumkin.
+
+<Rasm izoh="15.4-rasm. fdisk + mkfs simulyatori: buyruqlarni yozing yoki tugmalarni bosing (m, p, t → 83, w), so‘ng mkfs va fsck ni sinang. Diagramma xotiradagi va diskdagi jadval farqini hamda bo‘lim turi bilan fayl tizimi alohida narsa ekanini ko‘rsatadi">
+  <FdiskLab />
+</Rasm>
+
+<Eslatma>
+  Kitobdagi `fdisk` chiqishi eski versiyaga tegishli: hozirgi `fdisk` silindr o‘rniga sektorlarda hisoblaydi, `t` dan keyin bo‘lim turini taxallus bilan ham qabul qiladi (`linux`) va MBR bilan bir qatorda GPT bo‘limlar jadvalini ham qo‘llab-quvvatlaydi (`g` buyrug‘i). 2 TB dan katta disklar va UEFI tizimlari uchun GPT ishlatiladi; GPT bilan `gdisk`, umumiy holda esa `parted` (va grafik `gparted`) ham qulay. `mkfs -t ext4` ning qisqa shakli — `mkfs.ext4`; yorliq berish: `mkfs.ext4 -L FLESH /dev/sdb1`, `mkfs.vfat -n FLESH /dev/sdb1`. Windows va macOS bilan almashish uchun bugun ko‘pincha `exfat` tanlanadi (`mkfs.exfat`).
+</Eslatma>
+
+## Fayl tizimlarini tekshirish va tuzatish
+
+`/etc/fstab` faylini muhokama qilganimizda har bir qator oxirida sirli raqamlarni ko‘rdik. Har safar tizim yuklanganda u fayl tizimlarini ulashdan oldin ularning yaxlitligini muntazam tekshiradi. Buni `fsck` dasturi (“file system check” — fayl tizimini tekshirish so‘zlarining qisqartmasi) bajaradi. Har bir `fstab` yozuvidagi oxirgi raqam qurilmalar qaysi tartibda tekshirilishini belgilaydi. Avvalgi misolimizda avval ildiz fayl tizimi, so‘ng `home` va `boot` fayl tizimlari tekshirilishini ko‘ramiz. Oxirgi raqami nol bo‘lgan qurilmalar muntazam tekshirilmaydi.
+
+Fayl tizimlarining yaxlitligini tekshirishdan tashqari `fsck` shikastlanish darajasiga qarab buzilgan fayl tizimlarini turli muvaffaqiyat bilan tuzata ham oladi. Unix’ga o‘xshash fayl tizimlarida fayllarning tiklangan qismlari har bir fayl tizimining ildizida joylashgan `lost+found` katalogiga joylashtiriladi.
+
+Fleshkamizni tekshirish uchun (u avval uzilgan bo‘lishi kerak) quyidagini bajarishimiz mumkin:
+
+<Terminal session={`
+$ sudo fsck /dev/sdb1
+fsck 1.40.8 (13-Mar-2016)
+e2fsck 1.40.8 (13-Mar-2016)
+/dev/sdb1: clean, 11/3904 files, 1661/15608 blocks
+`} />
+
+Hozirgi kunda, agar nosoz disk kabi apparat muammosi bo‘lmasa, fayl tizimining buzilishi juda kam uchraydi. Ko‘pchilik tizimlarda yuklanish vaqtida aniqlangan fayl tizimi buzilishi tizimni to‘xtatadi va davom etishdan oldin `fsck` ni ishga tushirishni taklif qiladi.
+
+<YonLavha sarlavha="fsck nima?" asl="What the fsck?">
+  Unix madaniyatida `fsck` so‘zi ko‘pincha u bilan uchta harfi umumiy bo‘lgan mashhur (va odobsiz) so‘z o‘rnida ishlatiladi. Bu ayniqsa o‘rinli, chunki `fsck` ni ishga tushirishga majbur bo‘lgan vaziyatga tushib qolsangiz, ehtimol, o‘sha so‘zni o‘zingiz ham aytib yuborasiz.
+</YonLavha>
+
+<Eslatma tur="ogohlantirish">
+  `fsck` ni hech qachon ulangan (ayniqsa yozish uchun ulangan) fayl tizimida ishga tushirmang — bu uni tuzatish o‘rniga buzib qo‘yishi mumkin. Ildiz fayl tizimini tekshirish yuklanish vaqtida avtomatik bajariladi yoki tiklash (rescue) rejimida qilinadi.
+</Eslatma>
+
+## Ma’lumotlarni qurilmalarga bevosita ko‘chirish va ulardan olish
+
+Odatda kompyuterimizdagi ma’lumotlarni fayllar ko‘rinishida tashkil etilgan deb o‘ylasak-da, ma’lumotlarni “xom” (raw) ko‘rinishda tasavvur qilish ham mumkin. Masalan, disk yurituvchiga qarasak, u operatsion tizim kataloglar va fayllar sifatida ko‘radigan juda ko‘p ma’lumot “bloklari”dan iborat ekanini ko‘ramiz. Biroq agar disk yurituvchini shunchaki ma’lumot bloklarining katta to‘plami sifatida ko‘ra olsak, qurilmalarni klonlash kabi foydali vazifalarni bajarishimiz mumkin bo‘lardi.
+
+Bu vazifani `dd` dasturi bajaradi. U ma’lumot bloklarini bir joydan boshqasiga nusxalaydi. U (tarixiy sabablarga ko‘ra) o‘ziga xos sintaksisdan foydalanadi va odatda quyidagicha ishlatiladi:
+
+```text
+dd if=input_file of=output_file [bs=block_size [count=blocks]]
+```
+
+<QatorTahlili
+  izoh="15.5-rasm. dd buyrug‘ining tuzilishi (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "dd", nom: "buyruq", izoh: "Bloklarni bir joydan boshqasiga nusxalaydi; fayl tizimi tuzilishiga qaramaydi." },
+    { matn: "if=/dev/sdb", nom: "kirish (input file)", izoh: "Qayerdan o‘qiladi: qurilma, bo‘lim yoki oddiy fayl." },
+    { matn: "of=/dev/sdc", nom: "chiqish (output file)", izoh: "Qayerga yoziladi. Bu yerda xato qilish — maqsaddagi barcha ma’lumotni yo‘q qilish demak: if va of ni ikki marta tekshiring!" },
+    { matn: "bs=4M", nom: "blok hajmi", izoh: "Bir martada o‘qib-yoziladigan blok hajmi (sukut bo‘yicha 512 bayt — sekin). Kattaroq blok tezroq ishlaydi." },
+    { matn: "count=100", nom: "bloklar soni", izoh: "Faqat shuncha blok nusxalanadi; yozilmasa — kirish oxirigacha." },
+  ]}
+/>
+
+<Eslatma tur="ogohlantirish">
+  **Muallif ogohlantirishi.** `dd` buyrug‘i juda kuchli. Uning nomi “data definition” (ma’lumotlarni aniqlash) so‘zlaridan kelib chiqqan bo‘lsa-da, uni ba’zan “destroy disk” (diskni yo‘q qilish) deb ham atashadi, chunki foydalanuvchilar ko‘pincha `if` yoki `of` ni noto‘g‘ri yozib qo‘yishadi. <Klavish k="Enter" /> ni bosishdan oldin har doim kirish va chiqish ko‘rsatkichlaringizni ikki marta tekshiring!
+</Eslatma>
+
+Aytaylik, bizda bir xil hajmli ikkita USB fleshka bor va birinchisini ikkinchisiga aynan nusxalamoqchimiz. Agar ikkala diskni kompyuterga ulasak va ularga mos ravishda `/dev/sdb` va `/dev/sdc` qurilmalari tayinlansa, birinchi diskdagi hamma narsani ikkinchisiga quyidagicha nusxalashimiz mumkin:
+
+```bash
+dd if=/dev/sdb of=/dev/sdc
+```
+
+Muqobil ravishda, agar kompyuterga faqat birinchi qurilma ulangan bo‘lsa, uning tarkibini keyinchalik tiklash yoki nusxalash uchun oddiy faylga ko‘chirishimiz mumkin.
+
+```bash
+dd if=/dev/sdb of=flash_drive.img
+```
+
+<HayotiyMisol sarlavha="Kitobni nusxalash va kitobni sahifama-sahifa skanerlash">
+  `cp` kitobdagi hikoyalarni birma-bir ko‘chirib yozishga o‘xshaydi: u fayllar va kataloglarni “o‘qib tushunadi”. `dd` esa kitobni muqovasidan muqovasigacha sahifama-sahifa skanerlaydi — ichida nima yozilganini umuman bilmaydi, lekin natija asl nusxaning aynan o‘zi: bo‘sh sahifalar, mundarija va hatto yashirin belgilar ham. Shuning uchun `dd` bilan butun diskni, uning bo‘limlar jadvali va yuklovchisi bilan birga klonlash mumkin.
+</HayotiyMisol>
+
+<Eslatma>
+  Zamonaviy `dd` da progress ko‘rsatish uchun `status=progress` parametri bor, katta blok bilan yozish tezroq: `sudo dd if=ubuntu.iso of=/dev/sdb bs=4M status=progress conv=fsync`. Ubuntu o‘rnatish fleshkasi aynan shunday tayyorlanadi (`/dev/sdb1` emas, butun `/dev/sdb` ga). Oddiy `cp ubuntu.iso /dev/sdb` ham xuddi shunday ishlaydi.
+</Eslatma>
+
+## CD-ROM tasvirlarini yaratish
+
+Yoziladigan CD-ROM’ni (CD-R yoki CD-RW) yozish ikki qadamdan iborat:
+
+1. CD-ROM’ning aniq fayl tizimi tasviri bo‘lgan ISO tasvir faylini yaratish.
+2. Tasvir faylini CD-ROM diskiga yozish.
+
+### CD-ROM’ning tasvir nusxasini yaratish
+
+Agar mavjud CD-ROM’ning ISO tasvirini yaratmoqchi bo‘lsak, CD-ROM’dagi barcha ma’lumot bloklarini o‘qib, ularni lokal faylga nusxalash uchun `dd` dan foydalanishimiz mumkin. Aytaylik, bizda Ubuntu CD’si bor va keyinchalik undan ko‘proq nusxa yaratishda foydalanish mumkin bo‘lgan ISO fayl yaratmoqchimiz. CD’ni qo‘yib, uning qurilma nomini aniqlagandan keyin (biz `/dev/cdrom` deb faraz qilamiz) ISO faylni quyidagicha yaratishimiz mumkin:
+
+```bash
+dd if=/dev/cdrom of=ubuntu.iso
+```
+
+Bu usul ma’lumotli DVD’lar uchun ham ishlaydi, lekin audio CD’lar uchun ishlamaydi, chunki ular saqlash uchun fayl tizimidan foydalanmaydi. Audio CD’lar uchun `cdrdao` buyrug‘iga qarang.
+
+### Fayllar to‘plamidan tasvir yaratish
+
+Katalog tarkibini o‘z ichiga olgan ISO tasvir faylini yaratish uchun `genisoimage` dasturidan foydalanamiz. Buning uchun avval tasvirga kiritmoqchi bo‘lgan barcha fayllarni o‘z ichiga olgan katalog yaratamiz, so‘ng tasvir faylini yaratish uchun `genisoimage` buyrug‘ini bajaramiz. Masalan, agar biz `~/cd-rom-files` deb ataladigan katalog yaratib, uni CD-ROM’imiz uchun fayllar bilan to‘ldirgan bo‘lsak, `cd-rom.iso` nomli tasvir faylini quyidagi buyruq bilan yaratishimiz mumkin:
+
+```bash
+genisoimage -o cd-rom.iso -R -J ~/cd-rom-files
+```
+
+`-R` parametri uzun fayl nomlari va POSIX uslubidagi fayl ruxsatlaridan foydalanish imkonini beruvchi Rock Ridge kengaytmalari uchun metama’lumotlarni qo‘shadi. Xuddi shunday, `-J` parametri Windows uchun uzun fayl nomlariga ruxsat beruvchi Joliet kengaytmalarini yoqadi.
+
+<YonLavha sarlavha="Boshqa nomdagi dastur…" asl="A Program by Any Other Name…">
+  CD-ROM va DVD kabi optik disklarni yaratish va yozish bo‘yicha onlayn qo‘llanmalarga qarasangiz, `mkisofs` va `cdrecord` deb ataladigan ikkita dasturga tez-tez duch kelasiz. Bu dasturlar Jörg Schilling muallifligidagi `cdrtools` deb ataladigan mashhur paketning bir qismi edi. 2006-yil yozida janob Schilling `cdrtools` paketining bir qismi litsenziyasini o‘zgartirdi va bu Linux hamjamiyatining ko‘pchiligi fikricha GNU GPL bilan litsenziya nomuvofiqligini keltirib chiqardi. Natijada `cdrtools` loyihasidan ajralib chiqqan (fork) loyiha boshlandi; u hozir `cdrecord` va `mkisofs` o‘rnini bosuvchi mos ravishda `wodim` va `genisoimage` nomli dasturlarni o‘z ichiga oladi.
+</YonLavha>
+
+## CD-ROM tasvirlarini yozish
+
+Tasvir fayliga ega bo‘lgach, uni optik diskimizga yozishimiz mumkin. Keyingi bo‘limlarda muhokama qiladigan buyruqlarning aksariyati ham yoziladigan CD-ROM, ham DVD disklariga qo‘llanilishi mumkin.
+
+### ISO tasvirni bevosita ulash
+
+ISO tasvirni u hali qattiq diskimizda turgan paytda ulash va unga go‘yo u allaqachon optik diskda turgandek munosabatda bo‘lish uchun ishlatishimiz mumkin bo‘lgan bir hiyla bor. `mount` ga `-o loop` parametrini (talab qilinadigan `-t iso9660` fayl tizimi turi bilan birga) qo‘shib, tasvir faylini go‘yo u qurilmadek ulab, fayl tizimi daraxtiga biriktirishimiz mumkin.
+
+```bash
+mkdir /mnt/iso_image
+mount -t iso9660 -o loop image.iso /mnt/iso_image
+```
+
+Bu misolda biz `/mnt/iso_image` nomli ulanish nuqtasini yaratdik, so‘ng `image.iso` tasvir faylini shu ulanish nuqtasiga uladik. Tasvir ulangandan keyin unga xuddi haqiqiy CD-ROM yoki DVD kabi munosabatda bo‘lish mumkin. Tasvir endi kerak bo‘lmaganda uni uzishni unutmang.
+
+<Tarif atama="Loop qurilma" asl="loop device">
+  Oddiy faylni blokli qurilmadek ko‘rsatadigan yadro mexanizmi (`/dev/loop0`, `/dev/loop1` …). `mount -o loop` faylni avtomatik ravishda bo‘sh loop qurilmaga bog‘laydi va uni ulaydi. Ubuntu’dagi Snap paketlari ham aynan shu usulda — har biri alohida loop qurilma sifatida ulanadi (`lsblk` natijasida ko‘p `loop` qatorlar shundan).
+</Tarif>
+
+### Qayta yoziladigan CD-ROM’ni tozalash
+
+Qayta yoziladigan CD-RW diskini qayta ishlatishdan oldin uni o‘chirish yoki tozalash (blank) kerak. Buning uchun CD yozuvchi qurilma nomini va bajariladigan tozalash turini ko‘rsatib, `wodim` dan foydalanishimiz mumkin. `wodim` dasturi bir nechta turni taklif qiladi. Eng minimal (va eng tez) turi — “fast” (tez).
+
+```bash
+wodim dev=/dev/cdrw blank=fast
+```
+
+### Tasvirni yozish
+
+Tasvirni yozish uchun yana `wodim` dan foydalanamiz va optik disk yozuvchi qurilma nomini hamda tasvir fayli nomini ko‘rsatamiz.
+
+```bash
+wodim dev=/dev/cdrw image.iso
+```
+
+Qurilma nomi va tasvir faylidan tashqari `wodim` juda ko‘p parametrlarni qo‘llab-quvvatlaydi. Keng tarqalgan ikkitasi — batafsil chiqish uchun `-v` va diskni <Atama en="disc-at-once">bir martada yozish</Atama> (disc-at-once) rejimida yozadigan `-dao`. Agar diskni tijoriy ko‘paytirish uchun tayyorlayotgan bo‘lsangiz, shu rejimdan foydalanish kerak. `wodim` ning sukut bo‘yicha rejimi — <Atama en="track-at-once">trekma-trek yozish</Atama> (track-at-once), u musiqa treklarini yozish uchun foydali.
+
+## Xulosa
+
+Ushbu bobda saqlashni boshqarishning asosiy vazifalarini ko‘rib chiqdik. Albatta, ular bundan ancha ko‘p. Linux juda katta turdagi saqlash qurilmalari va fayl tizimi sxemalarini qo‘llab-quvvatlaydi. U boshqa tizimlar bilan o‘zaro ishlash uchun ham ko‘plab imkoniyatlarni taqdim etadi.
+
+## Qo‘shimcha topshiriq
+
+Ko‘pincha yuklab olingan ISO tasvirning yaxlitligini tekshirish foydali bo‘ladi. Aksariyat hollarda ISO tasvir tarqatuvchisi <Atama en="checksum">nazorat yig‘indisi</Atama> faylini ham taqdim etadi. Nazorat yig‘indisi — maqsadli fayl tarkibini ifodalovchi son hosil qiladigan ekzotik matematik hisob-kitob natijasi. Agar fayl tarkibi hatto bitta bitga o‘zgarsa ham, natijaviy nazorat yig‘indisi butunlay boshqacha bo‘ladi. Nazorat yig‘indisini hosil qilishning eng keng tarqalgan usuli `md5sum` dasturidan foydalanadi. `md5sum` dan foydalanganingizda u noyob o‘n oltilik son hosil qiladi.
+
+<Terminal session={`
+$ md5sum image.iso
+34e354760f9bb7fbf85c96f6a3f94ece  image.iso
+`} />
+
+Tasvirni yuklab olgandan keyin unga nisbatan `md5sum` ni ishga tushirib, natijani nashriyotchi taqdim etgan `md5sum` qiymati bilan solishtirishingiz kerak.
+
+Yuklab olingan faylning yaxlitligini tekshirishdan tashqari, yangi yozilgan optik diskni tekshirish uchun ham `md5sum` dan foydalanishimiz mumkin. Buning uchun avval tasvir faylining nazorat yig‘indisini hisoblaymiz, so‘ng disk uchun nazorat yig‘indisini hisoblaymiz. Diskni tekshirishdagi hiyla — hisob-kitobni optik diskning faqat tasvirni o‘z ichiga olgan qismi bilan cheklash. Buni tasvir o‘z ichiga olgan 2 048 baytlik bloklar sonini aniqlab (optik disklar har doim 2 048 baytlik bloklarda yoziladi) va diskdan shuncha blok o‘qib bajaramiz. Ba’zi turdagi disklarda bu talab qilinmaydi. Bir martada yozish (disc-at-once) rejimida yozilgan CD-R va CD-RW disklarni shu usulda tekshirish mumkin.
+
+<Terminal session={`
+$ md5sum /dev/cdrom
+34e354760f9bb7fbf85c96f6a3f94ece  /dev/cdrom
+`} />
+
+DVD kabi ko‘plab disk turlari bloklar sonini aniq hisoblashni talab qiladi. Quyidagi misolda biz `dvd-image.iso` tasvir fayli va `/dev/dvd` DVD o‘quvchisidagi diskning yaxlitligini tekshiramiz. Bu qanday ishlashini tushuna olasizmi?
+
+```bash
+md5sum dvd-image.iso; dd if=/dev/dvd bs=2048 count=$(( $(stat -c "%s" dvd-image.iso) / 2048 )) | md5sum
+```
+
+<QatorTahlili
+  izoh="15.6-rasm. Qo‘shimcha topshiriq javobi: buyruqni qismlarga ajrating (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "md5sum dvd-image.iso;", nom: "1-buyruq", izoh: "Tasvir faylining nazorat yig‘indisi. Nuqtali vergul — keyingi buyruq undan keyin bajariladi." },
+    { matn: "dd if=/dev/dvd", nom: "o‘qish", izoh: "DVD diskdan xom bloklarni o‘qiymiz." },
+    { matn: "bs=2048", nom: "blok", izoh: "Optik disklar 2048 baytlik bloklarda yoziladi." },
+    { matn: "count=$((", nom: "arifmetik kengaytirish", izoh: "7-bobdagi $(( )) — natija bloklar soni bo‘ladi." },
+    { matn: "$(stat -c \"%s\" dvd-image.iso)", nom: "buyruq almashtirish", izoh: "stat -c %s tasvir hajmini baytlarda beradi, masalan 4700372992." },
+    { matn: "/ 2048 ))", nom: "bo‘lish", izoh: "Bayt hajmi / 2048 = tasvirdagi bloklar soni. Diskdan aynan shuncha blok o‘qiladi — oxiridagi bo‘sh joy hisobga kirmaydi." },
+    { matn: "| md5sum", nom: "konveyer", izoh: "dd o‘qigan baytlar md5sum ga uzatiladi. Ikkala yig‘indi bir xil bo‘lsa — disk to‘g‘ri yozilgan." },
+  ]}
+/>
+
+<Eslatma>
+  MD5 bugun kriptografik jihatdan zaif hisoblanadi (ataylab bir xil yig‘indili ikki fayl yasash mumkin), shuning uchun distributivlar endi `SHA256SUMS` fayllarini taqdim etadi: `sha256sum ubuntu.iso` yoki to‘g‘ridan-to‘g‘ri tekshirish — `sha256sum -c SHA256SUMS --ignore-missing`. Faylning soxta emasligini kafolatlash uchun `SHA256SUMS` ning o‘zi GPG imzosi bilan tekshiriladi. Tasodifiy buzilishni (yuklab olishdagi xato) aniqlash uchun esa MD5 hali ham yetarli.
+</Eslatma>
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `mount` | Ulangan fayl tizimlari ro‘yxati |
+| `mount -t tur qurilma katalog` | Fayl tizimini ulash |
+| `mount -t iso9660 -o loop image.iso katalog` | ISO tasvirni ulash |
+| `umount qurilma` | Fayl tizimini uzish (oldin buferlar yoziladi) |
+| `/etc/fstab` | Yuklanishda ulanadigan fayl tizimlari jadvali |
+| `tail -f /var/log/messages` | Yadro xabarlarini kuzatib, qurilma nomini aniqlash |
+| `df` | Ulangan fayl tizimlari va bo‘sh joy |
+| `fdisk /dev/sdb` (`m`, `p`, `l`, `t`, `w`, `q`) | Bo‘limlar jadvalini tahrirlash |
+| `mkfs -t ext4` / `-t vfat qurilma` | Yangi fayl tizimi yaratish |
+| `fsck qurilma` | Fayl tizimini tekshirish va tuzatish |
+| `dd if=… of=… [bs=… count=…]` | Bloklarni bevosita nusxalash |
+| `genisoimage -o x.iso -R -J katalog` | Katalogdan ISO tasvir yaratish |
+| `wodim dev=… blank=fast` / `wodim dev=… image.iso` | CD-RW ni tozalash / tasvirni yozish |
+| `md5sum fayl` | Nazorat yig‘indisi |
+
+### O‘zingizni tekshiring
+
+<Savol s="umount /dev/sdb1 buyrug‘i “device is busy” xatosini berdi. Eng keng tarqalgan sabab nima va qanday hal qilinadi?">
+  Qurilmadan kimdir foydalanmoqda — ko‘pincha shellning o‘zi: ishchi katalog ulanish nuqtasi ichida turibdi (yoki u yerdagi fayl biror dasturda ochiq). `cd` bilan boshqa katalogga o‘tib (yoki dasturni yopib), qayta `umount` qilish kerak. Kim band qilayotganini `fuser -vm` yoki `lsof` ko‘rsatadi.
+</Savol>
+
+<Savol s="Nega fleshkani umount qilmasdan sug‘urib olish xavfli, axir cp allaqachon tugagan-ku?">
+  Linux yozuvlarni tezlik uchun RAM buferida ushlab turadi va qurilmaga keyinroq yozadi. `cp` tugagan bo‘lsa ham, ma’lumot (va katalog yangilanishlari) hali buferda bo‘lishi mumkin. `umount` (yoki `sync`) buferni qurilmaga yozib tugatadi; busiz ma’lumot yo‘qolishi va fayl tizimi buzilishi mumkin.
+</Savol>
+
+<Savol s="/dev/sdb va /dev/sdb1 ning farqi nimada? fdisk va mkfs ga qaysi biri beriladi?">
+  `/dev/sdb` — butun qurilma (ikkinchi aniqlangan SCSI/SATA/USB disk), `/dev/sdb1` — undagi birinchi bo‘lim. `fdisk` butun qurilma bilan ishlaydi (`fdisk /dev/sdb`), chunki bo‘limlar jadvalini tahrirlaydi; `mkfs` esa fayl tizimini bo‘lim ichida yaratadi (`mkfs -t ext4 /dev/sdb1`).
+</Savol>
+
+<Savol s="fdisk da t bilan bo‘lim turini 83 (Linux) ga o‘zgartirib, w bilan yozdingiz. Fleshkadagi fayl tizimi endi ext4 bo‘ldimi?">
+  Yo‘q. Bo‘lim turi — bo‘limlar jadvalidagi yorliq xolos; bo‘lim ichidagi ma’lumotga tegilmaydi va u yerda hali ham FAT32 (vfat) fayl tizimi turibdi. ext4 kerak bo‘lsa, `mkfs -t ext4 /dev/sdb1` bajarilishi kerak (bu esa barcha ma’lumotni o‘chiradi).
+</Savol>
+
+<Savol s="/etc/fstab dagi “UUID=… /data ext4 defaults 0 2” qatori nimani bildiradi?">
+  Shu UUID’li bo‘lim (qaysi `/dev/sdX` nomini olishidan qat’i nazar) yuklanishda `/data` katalogiga `ext4` sifatida sukut parametrlari bilan ulanadi; `dump` uni zaxiralamaydi (0); `fsck` uni ildiz fayl tizimidan keyin tekshiradi (2).
+</Savol>
