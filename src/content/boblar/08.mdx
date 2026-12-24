@@ -1,0 +1,364 @@
+import ReadlineLab from "@/components/animations/ReadlineLab";
+import CompletionLab from "@/components/animations/CompletionLab";
+import HistoryLab from "@/components/animations/HistoryLab";
+
+Men ko‘pincha hazil aralash Unix’ni “yozishni yaxshi ko‘radigan odamlar uchun operatsion tizim” deb ta’riflayman. Albatta, unda buyruqlar qatori borligining o‘zi bunga dalil; shunga qaramay, buyruqlar qatori foydalanuvchilari ko‘p yozishni unchalik yoqtirmaydi. Aks holda nega shuncha ko‘p buyruqlar `cp`, `ls`, `mv` va `rm` kabi qisqa nomlarga ega bo‘lardi? Aslida buyruqlar qatorining eng qadrli maqsadlaridan biri — dangasalik: eng kam tugma bosish bilan eng ko‘p ishni bajarish. Yana bir maqsad — barmoqlarni klaviaturadan hech qachon uzmaslik va sichqonchaga qo‘l cho‘zmaslik. Ushbu bobda klaviaturadan foydalanishni tezroq va samaraliroq qiladigan bash imkoniyatlarini ko‘rib chiqamiz.
+
+Quyidagi buyruqlar sahnaga chiqadi:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `clear` | Terminal ekranini tozalaydi |
+| `history` | Tarix ro‘yxatini ko‘rsatadi yoki boshqaradi |
+
+## Buyruq satrini tahrirlash
+
+bash <Atama en="command line editing">buyruq satrini tahrirlash</Atama> imkoniyatini amalga oshirish uchun Readline deb ataladigan <Atama en="library">kutubxona</Atama>dan (turli dasturlar foydalanishi mumkin bo‘lgan umumiy funksiyalar to‘plamidan) foydalanadi. Uning ba’zi imkoniyatlarini allaqachon ko‘rganmiz. Masalan, strelka tugmalari kursorni siljitishini bilamiz, ammo imkoniyatlar bundan ancha ko‘p. Ularni ishimizda qo‘llashimiz mumkin bo‘lgan qo‘shimcha asboblar deb tasavvur qiling. Ularning hammasini o‘rganish muhim emas, lekin ko‘plari juda foydali. Xohlaganingizni tanlab oling.
+
+<Eslatma tur="eslatma">
+  Bu bobda ko‘rib chiqiladigan ba’zi tugmalar birikmalarini (ayniqsa <Klavish k="Alt" /> tugmasidan foydalanadiganlarini) grafik muhit boshqa vazifalar uchun “ushlab qolishi” mumkin. Virtual konsolda esa barcha tugmalar birikmalari to‘g‘ri ishlashi kerak.
+</Eslatma>
+
+<Tarif atama="Readline" asl="GNU Readline library">
+  bash (va boshqa ko‘plab interaktiv dasturlar — `python`, `gdb`, `psql` va hokazo) foydalanadigan kutubxona: u klaviaturadan kiritilayotgan qatorni tahrirlash, tarixni saqlash va qidirish hamda to‘ldirish imkoniyatlarini ta’minlaydi. Shu sababli bu bobda o‘rganadigan tugmalar faqat bash’da emas, Readline ishlatadigan har qanday dasturda ishlaydi.
+</Tarif>
+
+### Kursor harakati
+
+8.1-jadvalda kursorni siljitish uchun ishlatiladigan tugmalar tavsiflangan.
+
+**8.1-jadval. Kursor harakati buyruqlari**
+
+| Tugma | Amal |
+| --- | --- |
+| <Klavish k="Ctrl+A" /> | Kursorni qator boshiga o‘tkazadi. |
+| <Klavish k="Ctrl+E" /> | Kursorni qator oxiriga o‘tkazadi. |
+| <Klavish k="Ctrl+F" /> | Kursorni bir belgi oldinga siljitadi; o‘ng strelka bilan bir xil. |
+| <Klavish k="Ctrl+B" /> | Kursorni bir belgi orqaga siljitadi; chap strelka bilan bir xil. |
+| <Klavish k="Alt+F" /> | Kursorni bir so‘z oldinga siljitadi. |
+| <Klavish k="Alt+B" /> | Kursorni bir so‘z orqaga siljitadi. |
+| <Klavish k="Ctrl+L" /> | Ekranni tozalaydi va kursorni yuqori chap burchakka o‘tkazadi. `clear` buyrug‘i ham xuddi shu ishni qiladi. |
+
+### Matnni o‘zgartirish
+
+Buyruqlarni yozayotganda xato qilishimiz mumkinligi sababli, ularni samarali tuzatish usuli kerak. 8.2-jadvalda buyruqlar qatoridagi belgilarni tahrirlash uchun ishlatiladigan klaviatura buyruqlari tavsiflangan.
+
+**8.2-jadval. Matnni tahrirlash buyruqlari**
+
+| Tugma | Amal |
+| --- | --- |
+| <Klavish k="Ctrl+D" /> | Kursor turgan joydagi belgini o‘chiradi. |
+| <Klavish k="Ctrl+T" /> | Kursor turgan joydagi belgini undan oldingi belgi bilan almashtiradi (o‘rnini almashtiradi). |
+| <Klavish k="Alt+T" /> | Kursor turgan joydagi so‘zni undan oldingi so‘z bilan almashtiradi. |
+| <Klavish k="Alt+L" /> | Kursor turgan joydan so‘z oxirigacha bo‘lgan belgilarni kichik harfga aylantiradi. |
+| <Klavish k="Alt+U" /> | Kursor turgan joydan so‘z oxirigacha bo‘lgan belgilarni katta harfga aylantiradi. |
+
+### Matnni kesish va qo‘yish (killing va yanking)
+
+Readline hujjatlarida odatda kesish va qo‘yish deb ataydigan amallarimiz uchun <Atama en="killing and yanking">killing va yanking</Atama> (so‘zma-so‘z “o‘ldirish” va “sug‘urib olish”) atamalari ishlatiladi (8.3-jadvalga qarang). Kesilgan bo‘laklar <Atama en="kill-ring">kill-ring</Atama> deb ataladigan <Atama en="buffer">bufer</Atama>da (xotiradagi vaqtinchalik saqlash joyida) saqlanadi.
+
+**8.3-jadval. Kesish va qo‘yish buyruqlari**
+
+| Tugma | Amal |
+| --- | --- |
+| <Klavish k="Ctrl+K" /> | Kursor turgan joydan qator oxirigacha bo‘lgan matnni kesadi. |
+| <Klavish k="Ctrl+U" /> | Kursor turgan joydan qator boshigacha bo‘lgan matnni kesadi. |
+| <Klavish k="Alt+D" /> | Kursor turgan joydan joriy so‘z oxirigacha bo‘lgan matnni kesadi. |
+| <Klavish k="Alt+Backspace" /> | Kursor turgan joydan joriy so‘z boshigacha bo‘lgan matnni kesadi. Agar kursor so‘z boshida tursa, oldingi so‘zni kesadi. |
+| <Klavish k="Ctrl+Y" /> | Kill-ring dagi matnni “sug‘urib olib”, kursor turgan joyga qo‘yadi. |
+
+<Tarif atama="Kill-ring" asl="kill-ring">
+  Readline kesilgan matn bo‘laklarini saqlaydigan bufer. Uning tizimning umumiy almashinuv buferi (clipboard) bilan aloqasi yo‘q: u faqat shu shell ichida ishlaydi. Ketma-ket bajarilgan bir nechta kesish bitta yozuvga birlashadi; <Klavish k="Ctrl+Y" /> eng so‘nggi yozuvni qo‘yadi, undan keyin darhol bosilgan <Klavish k="Alt+Y" /> esa “halqa”ni aylantirib, avvalroq kesilganlarini taklif qiladi — nomi ham shundan.
+</Tarif>
+
+<HayotiyMisol sarlavha="Tikuvchining qaychi va qutichasi">
+  Tikuvchi matodan ortiqcha bo‘lakni qirqib tashlasa, uni axlatga emas, yonidagi qutichaga soladi — keyin kerak bo‘lib qolishi mumkin. Biroz o‘tib, bo‘lakni qutichadan olib, kerakli joyga tikib qo‘yadi. Uzun buyruqda argumentlar tartibini almashtirish kerak bo‘lsa, xuddi shunday qilinadi: <Klavish k="Alt+Backspace" /> bilan so‘zni kesasiz (u kill-ring qutichasiga tushadi), kursorni yangi joyga olib borasiz va <Klavish k="Ctrl+Y" /> bilan qo‘yasiz — hech narsani qaytadan yozmasdan.
+</HayotiyMisol>
+
+Uchala jadvaldagi buyruqlarni quyidagi simulyatorda sinab ko‘ring. Masalan: <Klavish k="Alt+B" /> bilan so‘zma-so‘z orqaga yurib, <Klavish k="Alt+T" /> bilan ikki so‘z o‘rnini almashtiring; keyin <Klavish k="Ctrl+U" /> bilan butun qatorni kesing va <Klavish k="Ctrl+Y" /> bilan uni qaytaring. Readline “so‘z” deb faqat harf va raqamlar ketma-ketligini hisoblashiga e’tibor bering: `ls-output.txt` uchta so‘zdan iborat.
+
+<Rasm izoh="8.1-rasm. Readline simulyatori: tugmalarni bosing yoki terminal maydonini tanlab, klaviaturadan foydalaning. Pastda kill-ring tarkibi ko‘rinadi">
+  <ReadlineLab />
+</Rasm>
+
+<YonLavha sarlavha="Meta tugmasi" asl="The Meta Key">
+
+Agar bash man sahifasining “READLINE” bo‘limida joylashgan Readline hujjatlarini o‘qishga jazm qilsangiz, <Atama en="meta key">meta tugmasi</Atama> atamasiga duch kelasiz. Zamonaviy klaviaturalarda u <Klavish k="Alt" /> tugmasiga mos keladi, ammo har doim ham shunday bo‘lmagan.
+
+Qorong‘i zamonlarda (shaxsiy kompyuterlardan oldin, ammo Unix’dan keyin) hammaning ham o‘z kompyuteri bo‘lmagan. Ularda bo‘lishi mumkin bo‘lgan narsa — terminal deb ataladigan qurilma edi. Terminal matnli displey ekrani, klaviatura va matn belgilarini ko‘rsatish hamda kursorni siljitish uchun yetarli bo‘lgan elektronikadan iborat aloqa qurilmasi edi. U (odatda ketma-ket port kabeli orqali) kattaroq kompyuterga yoki kattaroq kompyuterning aloqa tarmog‘iga ulangan bo‘lardi. Terminallarning turli brendlari ko‘p bo‘lib, ularning hammasida klaviaturalar va displey imkoniyatlari turlicha edi. Ularning hammasi kamida ASCII’ni tushunishga intilgani uchun, ko‘chma (portativ) ilovalar yaratmoqchi bo‘lgan dasturchilar eng kichik umumiy maxrajga moslab yozishardi. Unix tizimlarida terminallar va ularning turli displey imkoniyatlari bilan ishlashning murakkab usuli bor. Readline ishlab chiquvchilari maxsus qo‘shimcha boshqaruv tugmasi borligiga ishonch hosil qila olmaganlari uchun, ular shunday tugmani o‘ylab topib, uni *meta* deb atashdi. Zamonaviy klaviaturalarda meta tugmasi vazifasini <Klavish k="Alt" /> bajarsa-da, agar hali ham terminaldan foydalanayotgan bo‘lsangiz (buni Linux’da hozir ham qilish mumkin!), <Klavish k="Alt" /> ni bosib turish o‘rniga <Klavish k="Esc" /> tugmasini bosib qo‘yib yuborish orqali ham xuddi shu natijaga erishishingiz mumkin.
+
+</YonLavha>
+
+<Eslatma tur="maslahat">
+  Grafik terminal emulyatorlarida <Klavish k="Alt+F" /> kabi birikmalar ko‘pincha menyuni ochadi (“File” menyusi). Bunday holatda ham <Klavish k="Esc" /> ni bosib qo‘yib yuborib, keyin <Klavish k="F" /> ni bosish ishlaydi; GNOME Terminal kabi dasturlarning sozlamalarida esa menyu tugmalarini o‘chirib qo‘yish mumkin. Kitobda keltirilmagan, ammo kundalik ishda juda qulay yana bir nechta birikma: <Klavish k="Ctrl+W" /> — oldingi so‘zni bo‘shliqqacha kesadi, <Klavish k="Ctrl+_" /> — oxirgi tahrirni bekor qiladi (undo), <Klavish k="Alt+." /> — oldingi buyruqning oxirgi argumentini qo‘yadi, <Klavish k="Ctrl+X" /> <Klavish k="Ctrl+E" /> esa joriy qatorni to‘liq matn muharririda (`$EDITOR`) ochadi.
+</Eslatma>
+
+## To‘ldirish
+
+Shell sizga yordam berishi mumkin bo‘lgan yana bir usul — <Atama en="completion">to‘ldirish</Atama> deb ataladigan mexanizm. To‘ldirish buyruq yozayotganingizda <Klavish k="Tab" /> tugmasini bosganingizda yuz beradi. Keling, bu qanday ishlashini ko‘raylik. Uy katalogimiz quyidagicha ko‘rinishda bo‘lsin:
+
+<Terminal
+  session={`
+$ ls
+Desktop    ls-output.txt   Pictures   Templates     Videos
+Documents  Music           Public
+`}
+/>
+
+Quyidagini yozib ko‘ring, lekin <Klavish k="Enter" /> ni bosmang:
+
+<Terminal animate={false} yakuniy={false} session={`
+$ ls l
+`} />
+
+Endi <Klavish k="Tab" /> ni bosing.
+
+<Terminal animate={false} yakuniy={false} session={`
+$ ls ls-output.txt
+`} />
+
+Shell qatorni siz uchun qanday to‘ldirganini ko‘rdingizmi? Yana birini sinab ko‘raylik. Yana <Klavish k="Enter" /> ni bosmang.
+
+<Terminal animate={false} yakuniy={false} session={`
+$ ls D
+`} />
+
+<Klavish k="Tab" /> ni bosing.
+
+<Terminal animate={false} yakuniy={false} session={`
+$ ls D
+`} />
+
+To‘ldirish yo‘q, hech narsa bo‘lmadi. Bunday bo‘lishining sababi — `D` katalogdagi bir nechta yozuvga mos keladi. To‘ldirish muvaffaqiyatli bo‘lishi uchun siz beradigan “ishora” bir ma’noli bo‘lishi kerak. Agar quyidagicha davom ettirsak:
+
+<Terminal animate={false} yakuniy={false} session={`
+$ ls Do
+`} />
+
+va keyin <Klavish k="Tab" /> ni bossak:
+
+<Terminal animate={false} yakuniy={false} session={`
+$ ls Documents
+`} />
+
+to‘ldirish muvaffaqiyatli bo‘ladi.
+
+Bu misolda yo‘l nomlarini to‘ldirish ko‘rsatilgan bo‘lsa-da (bu uning eng keng tarqalgan qo‘llanilishi), to‘ldirish o‘zgaruvchilar (so‘z boshida `$` bo‘lsa), foydalanuvchi nomlari (so‘z `~` bilan boshlansa), buyruqlar (so‘z qatordagi birinchi so‘z bo‘lsa) va xost nomlari (so‘z boshida `@` bo‘lsa) uchun ham ishlaydi. Xost nomlarini to‘ldirish faqat `/etc/hosts` faylida ko‘rsatilgan xost nomlari uchun ishlaydi.
+
+<HayotiyMisol sarlavha="Telefondagi kontaktlar qidiruvi">
+  Telefon kitobchangizda “Ali” deb yozishni boshlasangiz va unda faqat bitta Alisher bo‘lsa, telefon darhol uni taklif qiladi. Agar Alisher ham, Aliya ham bo‘lsa, qaysi birini nazarda tutganingizni bilmaguncha tanlay olmaydi — ro‘yxatni ko‘rsatadi va yana bir-ikki harf kutadi. <Klavish k="Tab" /> bilan to‘ldirish ham xuddi shunday: ishora bir ma’noli bo‘lsa — to‘ldiradi, bo‘lmasa — ikkinchi <Klavish k="Tab" /> da variantlarni ko‘rsatadi.
+</HayotiyMisol>
+
+<Rasm izoh="8.2-rasm. Tab bilan to‘ldirish: misolni tanlang yoki o‘zingiz yozing va Tab ni bir-ikki marta bosing">
+  <CompletionLab />
+</Rasm>
+
+To‘ldirish bilan bog‘liq bir qancha boshqaruv va meta tugmalar birikmalari bor, ular 8.4-jadvalda keltirilgan.
+
+**8.4-jadval. To‘ldirish buyruqlari**
+
+| Tugma | Amal |
+| --- | --- |
+| <Klavish k="Alt+?" /> | Mumkin bo‘lgan to‘ldirishlar ro‘yxatini ko‘rsatadi. Ko‘pchilik tizimlarda buni <Klavish k="Tab" /> tugmasini ikkinchi marta bosish orqali ham qilish mumkin — bu ancha oson. |
+| <Klavish k="Alt+*" /> | Mumkin bo‘lgan barcha to‘ldirishlarni qatorga qo‘yadi. Bu bir nechta moslikdan foydalanmoqchi bo‘lganingizda qulay. |
+
+Yana ancha kam ma’lum bo‘lgan birikmalar ham bor. Ularning ro‘yxati bash man sahifasining “READLINE” bo‘limida keltirilgan.
+
+<YonLavha sarlavha="Dasturlanadigan to‘ldirish" asl="Programmable Completion">
+
+bash’ning so‘nggi versiyalarida <Atama en="programmable completion">dasturlanadigan to‘ldirish</Atama> deb ataladigan imkoniyat bor. Dasturlanadigan to‘ldirish sizga (yoki, ehtimol, distributiv tayyorlovchingizga) qo‘shimcha to‘ldirish qoidalarini qo‘shish imkonini beradi. Odatda bu muayyan ilovalarni qo‘llab-quvvatlash uchun qilinadi. Masalan, buyruqning parametrlari ro‘yxati uchun to‘ldirishlar qo‘shish yoki ilova qo‘llab-quvvatlaydigan muayyan fayl turlarini moslashtirish mumkin. Ubuntu’da sukut bo‘yicha anchagina katta to‘plam aniqlangan. Dasturlanadigan to‘ldirish shell funksiyalari — keyingi boblarda ko‘rib chiqadigan kichik shell skriptlarining bir turi — yordamida amalga oshiriladi. Qiziqsangiz, quyidagini sinab ko‘ring:
+
+<Terminal animate={false} session={`
+$ set | less
+`} />
+
+Endi ularni topa olasizmi, ko‘ring. Hamma distributivlarda ham ular sukut bo‘yicha mavjud emas.
+
+</YonLavha>
+
+<Eslatma tur="eslatma">
+  Bugungi kunda bu qoidalar odatda `bash-completion` paketi bilan keladi va `/usr/share/bash-completion/completions/` katalogida har bir dastur uchun alohida fayl sifatida saqlanadi. Shu tufayli, masalan, `git ch` dan keyin <Klavish k="Tab" /> bosilsa `checkout`/`cherry-pick` taklif qilinadi, `ssh` dan keyin esa `~/.ssh/config` dagi xostlar ko‘rsatiladi. Joriy shellda qaysi buyruqlar uchun qoida borligini `complete -p | less` bilan ko‘rish mumkin.
+</Eslatma>
+
+## Tarixdan foydalanish
+
+1-bobda bilib olganimizdek, bash kiritilgan buyruqlar tarixini saqlab boradi. Bu buyruqlar ro‘yxati uy katalogingizdagi `.bash_history` nomli faylda saqlanadi. Tarix imkoniyati yoziladigan matn hajmini kamaytirish uchun foydali vosita, ayniqsa buyruq satrini tahrirlash bilan birgalikda ishlatilganda.
+
+### Tarixni qidirish
+
+Istalgan vaqtda buyruqlar tarixi ro‘yxatining tarkibini quyidagicha ko‘rishimiz mumkin:
+
+<Terminal
+  session={`
+$ history | less
+`}
+/>
+
+Sukut bo‘yicha bash biz kiritgan oxirgi 500 ta buyruqni saqlaydi, ammo ko‘pchilik zamonaviy distributivlar bu qiymatni 1 000 ga o‘rnatadi. Bu qiymatni qanday o‘zgartirishni 11-bobda ko‘ramiz. Faraz qilaylik, biz `/usr/bin` ro‘yxatini olish uchun ishlatgan buyruqlarni topmoqchimiz. Buni quyidagi usulda qilishimiz mumkin:
+
+<Terminal
+  session={`
+$ history | grep /usr/bin
+`}
+/>
+
+Aytaylik, natijalar orasida quyidagi kabi qiziqarli buyruq bo‘lgan qatorni topdik:
+
+<Terminal animate={false} yakuniy={false} session={`
+   88  ls -l /usr/bin > ls-output.txt
+`} />
+
+Bu yerdagi 88 — buyruqning tarix ro‘yxatidagi qator raqami. Undan darhol <Atama en="history expansion">tarix kengaytirish</Atama> deb ataladigan yana bir kengaytirish turi yordamida foydalanishimiz mumkin. Topilgan qatordan foydalanish uchun quyidagini qilamiz:
+
+<Terminal animate={false} session={`
+$ !88
+`} />
+
+bash `!88` ni tarix ro‘yxatidagi 88-qatorning tarkibiga kengaytiradi. Tarix kengaytirishning boshqa shakllari ham bor, ularni keyingi bo‘limda ko‘rib chiqamiz.
+
+bash tarix ro‘yxatini <Atama en="incremental search">inkremental</Atama> qidirish imkoniyatini ham taqdim etadi. Bu shuni anglatadiki, biz belgilarni kiritishimiz bilan bash tarix ro‘yxatini qidiradi va har bir qo‘shimcha belgi qidiruvni yanada aniqlashtiradi. Inkremental qidiruvni boshlash uchun <Klavish k="Ctrl+R" /> ni bosib, keyin izlayotgan matningizni yozing. Uni topganingizda buyruqni bajarish uchun <Klavish k="Enter" /> ni bosishingiz yoki qatorni tarix ro‘yxatidan joriy buyruq satriga nusxalash uchun <Klavish k="Ctrl+J" /> ni bosishingiz mumkin. Matnning keyingi uchrashini topish uchun (tarix ro‘yxati bo‘ylab “yuqoriga” harakatlanib) <Klavish k="Ctrl+R" /> ni yana bosing. Qidiruvdan chiqish uchun <Klavish k="Ctrl+G" /> yoki <Klavish k="Ctrl+C" /> ni bosing. Mana, u amalda:
+
+<Terminal animate={false} session={`
+[me@linuxbox ~]$
+`} />
+
+Avval <Klavish k="Ctrl+R" /> ni bosing.
+
+<Terminal animate={false} yakuniy={false} session={`
+(reverse-i-search)\`':
+`} />
+
+Taklif satri teskari inkremental qidiruv bajarilayotganini bildirish uchun o‘zgaradi. U “teskari” deb ataladi, chunki biz “hozirdan” o‘tmishdagi qaysidir vaqt tomon qidiryapmiz. Keyin qidiruv matnini yoza boshlaymiz. Bu misolda biz `/usr/bin` ni qidiryapmiz:
+
+<Terminal animate={false} yakuniy={false} session={`
+(reverse-i-search)\`/usr/bin': ls -l /usr/bin > ls-output.txt
+`} />
+
+Natija darhol qaytariladi. Natija bilan buyruqni <Klavish k="Enter" /> ni bosib bajarishimiz yoki uni qo‘shimcha tahrirlash uchun joriy buyruq satrimizga <Klavish k="Ctrl+J" /> ni bosib nusxalashimiz mumkin. Keling, uni nusxalaylik. <Klavish k="Ctrl+J" /> ni bosing.
+
+<Terminal animate={false} yakuniy={false} session={`
+[me@linuxbox ~]$ ls -l /usr/bin > ls-output.txt
+`} />
+
+Shell taklif satrimiz qaytdi, buyruq satrimiz esa yuklangan va harakatga tayyor!
+
+<Mermaid
+  izoh="8.3-rasm. Ctrl-R qidiruvi: har bir tugma sizni qayerga olib boradi"
+  chart={`
+flowchart LR
+  P["Taklif<br/>satri"] -->|Ctrl-R| S["(reverse-i-search)<br/>matn yoziladi"]
+  S -->|Ctrl-R| S
+  S -->|Enter| X["Buyruq<br/>bajariladi"]
+  S -->|Ctrl-J| E["Satrga yuklanadi,<br/>tahrirlash mumkin"]
+  S -->|Ctrl-G / Ctrl-C| P
+  style S fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+`}
+/>
+
+<HayotiyMisol sarlavha="Kundalik daftarni oxiridan varaqlash">
+  Kecha yoki o‘tgan hafta yozgan retseptni qidirayotganingizda kundalik daftarni boshidan emas, oxirgi sahifasidan orqaga qarab varaqlaysiz — eng yaqin yozuv odatda kerakligi bo‘ladi. “Palov” so‘zini ko‘rsangiz, to‘xtaysiz; bu boshqa palov bo‘lsa, yana orqaga varaqlaysiz. <Klavish k="Ctrl+R" /> aynan shunday ishlaydi: eng yangi buyruqdan boshlab orqaga qarab qidiradi, qayta bosilgan <Klavish k="Ctrl+R" /> esa “yana orqaga varaqla” degani.
+</HayotiyMisol>
+
+8.5-jadvalda tarix ro‘yxati bilan ishlash uchun ishlatiladigan ba’zi tugmalar birikmalari keltirilgan.
+
+**8.5-jadval. Tarix buyruqlari**
+
+| Tugma | Amal |
+| --- | --- |
+| <Klavish k="Ctrl+P" /> | Tarixdagi oldingi yozuvga o‘tadi. Yuqoriga strelka bilan bir xil amal. |
+| <Klavish k="Ctrl+N" /> | Tarixdagi keyingi yozuvga o‘tadi. Pastga strelka bilan bir xil amal. |
+| <Klavish k="Alt+<" /> | Tarix ro‘yxatining boshiga (eng yuqorisiga) o‘tadi. |
+| <Klavish k="Alt+>" /> | Tarix ro‘yxatining oxiriga (eng pastiga), ya’ni joriy buyruq satriga o‘tadi. |
+| <Klavish k="Ctrl+R" /> | Teskari inkremental qidiruv. Joriy buyruq satridan tarix ro‘yxati bo‘ylab yuqoriga qarab inkremental qidiradi. |
+| <Klavish k="Alt+P" /> | Teskari qidiruv, inkremental bo‘lmagan. Bu tugma bilan qidiruv satrini yozasiz va qidiruv bajarilishidan oldin <Klavish k="Enter" /> ni bosasiz. |
+| <Klavish k="Alt+N" /> | Oldinga qidiruv, inkremental bo‘lmagan. |
+| <Klavish k="Ctrl+O" /> | Tarix ro‘yxatidagi joriy elementni bajaradi va keyingisiga o‘tadi. Bu tarixdagi buyruqlar ketma-ketligini qayta bajarmoqchi bo‘lganingizda qulay. |
+
+### Tarix kengaytirish
+
+Shell `!` belgisi yordamida tarix ro‘yxatidagi elementlar uchun maxsus kengaytirish turini taklif qiladi. Undov belgisidan keyin raqam qo‘yib, tarix ro‘yxatidagi yozuvni qo‘yish mumkinligini allaqachon ko‘rdik. 8.6-jadvalda tasvirlanganidek, kengaytirishning boshqa ko‘plab imkoniyatlari ham bor.
+
+**8.6-jadval. Tarix kengaytirish buyruqlari**
+
+| Ketma-ketlik | Amal |
+| --- | --- |
+| `!!` | Oxirgi buyruqni takrorlaydi. Ehtimol, yuqoriga strelka va <Klavish k="Enter" /> ni bosish osonroqdir. |
+| `!raqam` | Tarix ro‘yxatidagi *raqam*-elementni takrorlaydi. |
+| `!satr` | *satr* bilan boshlanadigan oxirgi tarix elementini takrorlaydi. |
+| `!?satr` | Ichida *satr* bo‘lgan oxirgi tarix elementini takrorlaydi. |
+
+Tarix elementlarining tarkibiga mutlaqo ishonchingiz komil bo‘lmasa, `!satr` va `!?satr` shakllaridan foydalanmaslikni maslahat beraman.
+
+Tarix kengaytirish mexanizmida yana ko‘plab elementlar mavjud, ammo bu mavzu allaqachon juda sirli va davom ettirsak, boshimiz yorilib ketishi mumkin. bash man sahifasining “HISTORY EXPANSION” bo‘limida barcha mayda tafsilotlar yoritilgan. Bemalol o‘rganing!
+
+<Rasm izoh="8.4-rasm. Tarix laboratoriyasi: Ctrl-R qidiruvi (qidiruv matnini o‘zgartiring, Ctrl-R ni qayta bosing) va ! bilan kengaytirish — nega !satr shakli xavfli ekanini ko‘ring">
+  <HistoryLab />
+</Rasm>
+
+<Eslatma tur="maslahat">
+  Ehtiyotkorlik uchun `shopt -s histverify` buyrug‘ini `~/.bashrc` ga qo‘shish mumkin: shunda `!88` kabi kengaytirish darhol bajarilmaydi, balki avval buyruq satriga yuklanadi — tekshirib, keyin <Klavish k="Enter" /> bosasiz. Ko‘p ishlatiladigan yana ikki shakl: `!$` — oldingi buyruqning oxirgi argumenti (masalan, `mkdir yangi_katalog` dan keyin `cd !$`) va `^eski^yangi` — oldingi buyruqdagi matnni almashtirib, qayta bajarish. `sudo !!` esa oxirgi buyruqni superfoydalanuvchi sifatida qaytaradi.
+</Eslatma>
+
+<Eslatma tur="eslatma">
+  Sukut bo‘yicha bash tarixni `.bash_history` fayliga shell *yopilganda* yozadi, shuning uchun bir vaqtda ochilgan ikki terminal bir-birining buyruqlarini darhol ko‘rmaydi. Takroriy va bo‘shliq bilan boshlangan buyruqlarni tarixga yozmaslik uchun ko‘plab distributivlar `HISTCONTROL=ignoreboth` ni o‘rnatadi — bo‘shliq bilan boshlangan buyruq (masalan, parol yozilgan qator) tarixda qolmaydi. Bu o‘zgaruvchilar haqida 11-bobda batafsil gaplashamiz. Ko‘pchilik terminallarda <Klavish k="Ctrl+S" /> (oldinga qidiruv) o‘rniga ekranni “muzlatib” qo‘yadi — bunday holatda <Klavish k="Ctrl+Q" /> uni qayta jonlantiradi.
+</Eslatma>
+
+<YonLavha sarlavha="script" asl="script">
+
+bash’dagi buyruqlar tarixi imkoniyatidan tashqari, ko‘pchilik Linux distributivlarida butun shell seansini yozib olib, faylda saqlashga imkon beradigan `script` nomli dastur mavjud. Buyruqning asosiy sintaksisi quyidagicha:
+
+```
+script fayl
+```
+
+bu yerda *fayl* — yozuvni saqlash uchun ishlatiladigan fayl nomi. Agar fayl ko‘rsatilmasa, `typescript` fayli ishlatiladi. Dasturning parametrlari va imkoniyatlarining to‘liq ro‘yxati uchun `script` man sahifasiga qarang.
+
+</YonLavha>
+
+<Eslatma tur="maslahat">
+  Yozib olishni tugatish uchun `exit` yoki <Klavish k="Ctrl+D" /> kiritiladi. Zamonaviy `script` vaqt ma’lumotini ham saqlay oladi: `script --log-timing vaqt.log seans.log` bilan yozib olingan seansni keyinroq `scriptreplay --log-timing vaqt.log seans.log` bilan “video” kabi qayta ko‘rish mumkin.
+</Eslatma>
+
+## Xulosa
+
+Ushbu bobda shell qattiqqo‘l “yozuvchilar”ga ish yukini kamaytirishda yordam berish uchun taqdim etadigan ba’zi klaviatura hiylalarini ko‘rib chiqdik. Vaqt o‘tishi bilan, buyruqlar qatoriga ko‘proq kirishib borganimiz sari, bu hiylalardan yana bir nechtasini o‘zlashtirish uchun shu bobga qaytishimiz mumkin. Hozircha ularni ixtiyoriy va foydali bo‘lishi mumkin bo‘lgan vositalar deb hisoblang.
+
+### Bobda o‘rganilgan buyruqlar va tugmalar
+
+| Buyruq / tugma | Vazifasi |
+| --- | --- |
+| `clear`, <Klavish k="Ctrl+L" /> | Ekranni tozalaydi |
+| `history` | Buyruqlar tarixini raqamlari bilan ko‘rsatadi |
+| `script fayl` | Butun terminal seansini faylga yozib oladi |
+| <Klavish k="Ctrl+A" /> / <Klavish k="Ctrl+E" /> | Qator boshi / oxiri |
+| <Klavish k="Alt+F" /> / <Klavish k="Alt+B" /> | Bir so‘z oldinga / orqaga |
+| <Klavish k="Ctrl+T" /> / <Klavish k="Alt+T" /> | Belgilar / so‘zlar o‘rnini almashtirish |
+| <Klavish k="Alt+U" /> / <Klavish k="Alt+L" /> | So‘zni katta / kichik harfga aylantirish |
+| <Klavish k="Ctrl+K" /> / <Klavish k="Ctrl+U" /> | Qator oxirigacha / boshigacha kesish |
+| <Klavish k="Alt+D" /> / <Klavish k="Alt+Backspace" /> | So‘z oxirigacha / boshigacha kesish |
+| <Klavish k="Ctrl+Y" /> | Kill-ring dan qo‘yish |
+| <Klavish k="Tab" />, <Klavish k="Tab" /> <Klavish k="Tab" /> | To‘ldirish; variantlar ro‘yxati |
+| <Klavish k="Ctrl+R" /> | Tarixda teskari inkremental qidiruv (<Klavish k="Ctrl+J" /> — nusxalash, <Klavish k="Ctrl+G" /> — bekor qilish) |
+| `!!`, `!raqam`, `!satr`, `!?satr` | Tarix kengaytirish |
+
+### O‘zingizni tekshiring
+
+<Savol s="Uzun buyruqning oxirida xato topdingiz, kursor esa qator boshida. Strelkalarsiz eng tez usulda qanday qilib oxiriga borasiz va oxirgi so‘zni o‘chirasiz?">
+  <Klavish k="Ctrl+E" /> bilan qator oxiriga o‘tiladi, keyin <Klavish k="Alt+Backspace" /> bilan oxirgi so‘z kesiladi. Kesilgan so‘z kill-ring da qoladi va kerak bo‘lsa <Klavish k="Ctrl+Y" /> bilan qaytarish mumkin.
+</Savol>
+
+<Savol s="ls D yozib Tab bosganingizda nega hech narsa bo‘lmadi va qanday davom etish kerak?">
+  Uy katalogida `D` bilan boshlanadigan ikkita nom bor (`Desktop` va `Documents`), ishora bir ma’noli emas. Ikkinchi marta <Klavish k="Tab" /> bosib variantlarni ko‘rish yoki yana bir-ikki harf (`Do`) qo‘shib, <Klavish k="Tab" /> ni qayta bosish kerak.
+</Savol>
+
+<Savol s="Meta tugmasi nima va Alt tugmasi ishlamagan terminalda uning o‘rniga nima ishlatiladi?">
+  Meta — Readline ishlab chiquvchilari turli terminallarda mavjudligiga ishonib bo‘lmaydigan qo‘shimcha boshqaruv tugmasi uchun o‘ylab topgan nom. Zamonaviy klaviaturalarda unga <Klavish k="Alt" /> mos keladi; uning o‘rniga <Klavish k="Esc" /> ni bosib qo‘yib yuborib, keyin kerakli harfni bosish mumkin.
+</Savol>
+
+<Savol s="Ctrl-R qidiruvida topilgan buyruqni bajarmasdan, avval tahrirlamoqchisiz. Qaysi tugmani bosasiz?">
+  <Klavish k="Ctrl+J" /> — topilgan buyruq joriy buyruq satriga nusxalanadi va uni tahrirlab, keyin <Klavish k="Enter" /> bilan bajarish mumkin. <Klavish k="Enter" /> esa uni darhol bajaradi.
+</Savol>
+
+<Savol s="Nega muallif !satr va !?satr shakllaridan ehtiyot bo‘lishni maslahat beradi?">
+  Ular *oxirgi* mos buyruqni ko‘rmasdan darhol bajaradi. Tarixda siz kutmagan, keyinroq kiritilgan mos buyruq bo‘lsa (masalan, `!rm` siz o‘ylagan emas, boshqa `rm` buyrug‘ini topsa), natija kutilmagan va hatto xavfli bo‘lishi mumkin. Avval `history | grep` bilan tekshirish yoki `!raqam` dan foydalanish xavfsizroq.
+</Savol>

@@ -31,6 +31,7 @@ export function Terminal({
   root = false,
   animate = true,
   speed = 45,
+  yakuniy = true,
 }: {
   session: string;
   title?: string;
@@ -38,6 +39,8 @@ export function Terminal({
   root?: boolean;
   animate?: boolean;
   speed?: number;
+  /** false — oxirida yangi prompt chiqmaydi, kursor oxirgi satrda qoladi (Enter bosilmagan holat). */
+  yakuniy?: boolean;
 }) {
   const lines = useMemo(() => parse(session), [session]);
   const ref = useRef<HTMLDivElement>(null);
@@ -105,6 +108,7 @@ export function Terminal({
             return current ? null : (
               <div key={i} className="text-term-text/80">
                 {l.text || " "}
+                {done && !yakuniy && i === lines.length - 1 && <Cursor />}
               </div>
             );
           }
@@ -113,11 +117,11 @@ export function Terminal({
             <div key={i}>
               <span className="text-term-green">{l.prompt ?? p}</span>{" "}
               <span className="text-white">{shown}</span>
-              {current && <Cursor />}
+              {(current || (done && !yakuniy && i === lines.length - 1)) && <Cursor />}
             </div>
           );
         })}
-        {done && (
+        {done && yakuniy && (
           <div>
             <span className="text-term-green">{endPrompt}</span> <Cursor />
           </div>
