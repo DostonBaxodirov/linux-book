@@ -75,7 +75,7 @@ export const chapters: Chapter[] = [
   c(12, 2, "A Gentle Introduction to vi", "vi muharririga yengil kirish", [159, 176], "done"),
   c(13, 2, "Customizing the Prompt", "Taklif satrini sozlash", [177, 186], "done"),
   // III qism
-  c(14, 3, "Package Management", "Paketlarni boshqarish", [187, 196]),
+  c(14, 3, "Package Management", "Paketlarni boshqarish", [187, 196], "done"),
   c(15, 3, "Storage Media", "Saqlash qurilmalari", [197, 212]),
   c(16, 3, "Networking", "Tarmoq bilan ishlash", [213, 226]),
   c(17, 3, "Searching for Files", "Fayllarni qidirish", [227, 240]),

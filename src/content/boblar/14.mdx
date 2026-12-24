@@ -1,0 +1,371 @@
+import PackageLab from "@/components/animations/PackageLab";
+
+Linux hamjamiyatida biroz vaqt o‘tkazsak, ko‘plab Linux distributivlaridan qaysi biri “eng yaxshi” ekani haqida turli fikrlarni eshitamiz. Ko‘pincha bu muhokamalar juda bema’ni tus oladi va ish stoli fon rasmining chiroyliligi kabi narsalarga (ba’zilar Ubuntu’dan uning sukut bo‘yicha rang sxemasi tufayli foydalanmaydi!) va boshqa arzimas masalalarga qaratiladi.
+
+Distributiv sifatini belgilovchi eng muhim omil — uning <Atama en="packaging system">paketlash tizimi</Atama> va distributivni qo‘llab-quvvatlovchi hamjamiyatning faolligi. Linux bilan ko‘proq vaqt o‘tkazganimiz sari uning dasturiy ta’minot olami nihoyatda dinamik ekanini ko‘ramiz. Hamma narsa doimo o‘zgarib turadi. Yetakchi Linux distributivlarining aksariyati har olti oyda yangi versiya chiqaradi va har kuni ko‘plab alohida dasturlar yangilanadi. Bu dasturiy ta’minot “bo‘roni”dan ortda qolmaslik uchun bizga paketlarni boshqarishning yaxshi vositalari kerak.
+
+<Atama en="package management">Paketlarni boshqarish</Atama> — tizimga dasturiy ta’minotni o‘rnatish va uni yuritish usuli. Bugun ko‘pchilik o‘zining barcha dasturiy ehtiyojlarini Linux distributori taqdim etgan paketlarni o‘rnatish orqali qondira oladi. Bu Linux’ning dastlabki kunlaridan farq qiladi: o‘shanda dasturni o‘rnatish uchun uning manba kodini yuklab olib, kompilyatsiya qilish kerak edi. Manba kodini kompilyatsiya qilishda hech qanday yomon narsa yo‘q; aksincha, manba kodiga ega bo‘lish — Linux’ning eng katta mo‘jizasi. U bizga (va boshqa hammaga) tizimni o‘rganish va takomillashtirish imkonini beradi. Shunchaki oldindan kompilyatsiya qilingan paket bilan ishlash tezroq va osonroq.
+
+Ushbu bobda paketlarni boshqarish uchun ishlatiladigan buyruqlar qatori vositalarining bir qismini ko‘rib chiqamiz. Barcha yirik distributivlar tizimni yuritish uchun kuchli va murakkab grafik dasturlarni taqdim etsa-da, buyruqlar qatori dasturlarini ham o‘rganish muhim. Ular grafik muqobillari bilan bajarish qiyin (yoki imkonsiz) bo‘lgan ko‘plab vazifalarni bajara oladi.
+
+<Tarif atama="Paketlarni boshqarish" asl="package management">
+  Dasturlarni tayyor paketlar ko‘rinishida o‘rnatish, yangilash, olib tashlash va ular haqidagi ma’lumotni yuritish tizimi. Paket menejeri qaysi fayl qaysi paketga tegishli ekanini, qaysi paket qaysi boshqa paketlarga muhtojligini va o‘rnatilgan versiyalarni o‘z ma’lumotlar bazasida saqlaydi, shuning uchun dasturni toza olib tashlash va butun tizimni bitta buyruq bilan yangilash mumkin.
+</Tarif>
+
+## Paketlash tizimlari
+
+Turli distributivlar turli paketlash tizimlaridan foydalanadi va umumiy qoida sifatida bir distributiv uchun mo‘ljallangan paket boshqa distributiv bilan mos kelmaydi. Ko‘pchilik distributivlar paketlash texnologiyalarining ikki “lageri”dan biriga mansub: Debian `.deb` lageri va Red Hat `.rpm` lageri. Gentoo, Slackware va Arch kabi ba’zi muhim istisnolar bor, lekin qolganlarining aksariyati 14.1-jadvalda ko‘rsatilganidek shu ikki asosiy tizimdan biridan foydalanadi.
+
+**14.1-jadval.** Asosiy paketlash tizimlari oilalari
+
+| Paketlash tizimi | Distributivlar (qisman ro‘yxat) |
+| --- | --- |
+| Debian uslubi (`.deb`) | Debian, Ubuntu, Linux Mint, Raspbian |
+| Red Hat uslubi (`.rpm`) | Fedora, CentOS, Red Hat Enterprise Linux, OpenSUSE |
+
+<Eslatma>
+  Bugungi kunda Raspbian “Raspberry Pi OS” deb ataladi; CentOS Linux 2021-yildan keyin to‘xtatildi, uning o‘rnini AlmaLinux va Rocky Linux (RHEL bilan mos) hamda CentOS Stream egalladi. Arch Linux `pacman`, Gentoo `emerge`, openSUSE esa `.rpm` ustida `zypper` dan foydalanadi. Distributivdan qat’i nazar ishlaydigan universal formatlar ham paydo bo‘ldi: Flatpak, Snap va AppImage — ular dasturni o‘z kutubxonalari bilan birga “qadoqlaydi”.
+</Eslatma>
+
+## Paket tizimi qanday ishlaydi
+
+Xususiy (proprietary) dasturiy ta’minot sanoatida dasturiy ta’minotni tarqatish usuli odatda “o‘rnatish diski” kabi o‘rnatish vositasini sotib olishni yoki har bir sotuvchining veb-saytiga kirib, mahsulotni yuklab olishni, so‘ng tizimga yangi ilovani o‘rnatish uchun “o‘rnatish ustasi”ni (installation wizard) ishga tushirishni nazarda tutadi.
+
+Linux bunday ishlamaydi. Linux tizimi uchun deyarli barcha dasturiy ta’minot Internetda topiladi. Uning aksariyati distributiv ishlab chiqaruvchisi tomonidan paket fayllari ko‘rinishida taqdim etiladi, qolgani esa qo‘lda o‘rnatilishi mumkin bo‘lgan manba kodi ko‘rinishida mavjud bo‘ladi. Manba kodini kompilyatsiya qilib dasturiy ta’minotni qanday o‘rnatish haqida 23-bobda gaplashamiz.
+
+### Paket fayllari
+
+Paketlash tizimidagi dasturiy ta’minotning asosiy birligi — <Atama en="package file">paket fayli</Atama>. Paket fayli — dasturiy paketni tashkil etuvchi fayllarning siqilgan to‘plami. Paket ko‘plab dasturlardan va bu dasturlarni qo‘llab-quvvatlovchi ma’lumot fayllaridan iborat bo‘lishi mumkin. O‘rnatiladigan fayllardan tashqari paket fayli paket haqidagi <Atama en="metadata">metama’lumotlarni</Atama> ham o‘z ichiga oladi, masalan, paket va uning tarkibining matnli tavsifi. Bundan tashqari, ko‘plab paketlar paket o‘rnatilishidan oldin va keyin sozlash vazifalarini bajaradigan o‘rnatishdan oldingi va keyingi skriptlarni ham o‘z ichiga oladi.
+
+Paket fayllarini <Atama en="package maintainer">paket qo‘llab-quvvatlovchisi</Atama> (maintainer) deb ataladigan shaxs yaratadi; u ko‘pincha (lekin har doim emas) distributiv ishlab chiqaruvchisining xodimi bo‘ladi. Paket qo‘llab-quvvatlovchisi dasturiy ta’minotni manba kodi ko‘rinishida <Atama en="upstream provider">yuqori oqim manbasi</Atama>dan (upstream — dastur muallifidan) oladi, uni kompilyatsiya qiladi va paket metama’lumotlari hamda kerakli o‘rnatish skriptlarini yaratadi. Ko‘pincha paket qo‘llab-quvvatlovchisi dasturning Linux distributivining boshqa qismlari bilan integratsiyasini yaxshilash uchun asl manba kodiga o‘zgartirishlar kiritadi.
+
+### Repozitoriylar
+
+Ba’zi dasturiy loyihalar o‘z paketlarini o‘zlari tayyorlab, tarqatishni tanlasa-da, bugungi kunda paketlarning aksariyati distributiv ishlab chiqaruvchilari va qiziqqan uchinchi tomonlar tomonidan yaratiladi. Paketlar distributiv foydalanuvchilariga minglab paketlarni o‘z ichiga olishi mumkin bo‘lgan markaziy <Atama en="repositories">repozitoriylar</Atama>da taqdim etiladi; ularning har biri aynan shu distributiv uchun maxsus yig‘ilgan va qo‘llab-quvvatlanadi.
+
+<Tarif atama="Repozitoriy" asl="repository">
+  Muayyan distributiv (va uning versiyasi) uchun yig‘ilgan paketlar va ularning ro‘yxati (indeksi) joylashgan server yoki katalog. Paket menejeri qaysi repozitoriylardan foydalanishni konfiguratsiya faylidan biladi (Debian’da `/etc/apt/sources.list` va `/etc/apt/sources.list.d/`, Red Hat’da `/etc/yum.repos.d/`).
+</Tarif>
+
+Distributiv dasturiy ta’minotni ishlab chiqish hayot siklining turli bosqichlari uchun bir nechta turli repozitoriylarni yuritishi mumkin. Masalan, odatda “testing” (sinov) repozitoriysi bo‘ladi; unda endigina yig‘ilgan va paketlar umumiy foydalanishga chiqarilishidan oldin xatolarni izlayotgan jasur foydalanuvchilar uchun mo‘ljallangan paketlar saqlanadi. Distributivda ko‘pincha “development” (ishlab chiqish) repozitoriysi ham bo‘ladi; unda distributivning keyingi yirik relizi tarkibiga kiritilishi rejalashtirilgan, hali tayyor bo‘lmagan paketlar saqlanadi.
+
+Distributivning tegishli uchinchi tomon repozitoriylari ham bo‘lishi mumkin. Ular ko‘pincha patentlar yoki DRM himoyasini aylanib o‘tishga qarshi qonunlar kabi huquqiy sabablarga ko‘ra distributiv tarkibiga kiritilishi mumkin bo‘lmagan dasturiy ta’minotni taqdim etish uchun kerak bo‘ladi. Ehtimol, eng mashhur holat — Qo‘shma Shtatlarda qonuniy bo‘lmagan shifrlangan DVD’larni qo‘llab-quvvatlash. Uchinchi tomon repozitoriylari dasturiy patentlar va himoyani aylanib o‘tishga qarshi qonunlar amal qilmaydigan mamlakatlarda faoliyat yuritadi. Bu repozitoriylar odatda o‘zlari qo‘llab-quvvatlaydigan distributivdan butunlay mustaqil bo‘ladi va ulardan foydalanish uchun ular haqida bilish va ularni paketlarni boshqarish tizimining konfiguratsiya fayllariga qo‘lda qo‘shish kerak.
+
+<Mermaid
+  izoh="14.1-rasm. Dastur muallifidan foydalanuvchi kompyuterigacha: paket qanday tayyorlanadi va yetkaziladi"
+  chart={`flowchart TB
+  subgraph T["Tayyorlash"]
+    direction LR
+    A["Dastur muallifi<br/>(upstream)<br/>manba kodi"] --> B["Paket qo‘llab-quvvatlovchisi<br/>kompilyatsiya, metama’lumot,<br/>skriptlar"] --> C["Repozitoriy<br/>.deb / .rpm va indeks"]
+  end
+  subgraph F["Foydalanuvchi kompyuteri"]
+    direction LR
+    D["Yuqori darajali vosita<br/>apt-get / yum"] --> E["Quyi darajali vosita<br/>dpkg / rpm"] --> G["O‘rnatilgan fayllar<br/>va paketlar bazasi"]
+  end
+  C -->|"Internet"| D`}
+/>
+
+<HayotiyMisol sarlavha="Dorixona va retsept">
+  Paket tizimini ishonchli dorixonalar tarmog‘iga o‘xshatish mumkin. Dorini zavod (dastur muallifi) ishlab chiqaradi, dorixona farmatsevti (paket qo‘llab-quvvatlovchisi) uni tekshiradi, qadoqlaydi va yo‘riqnoma (metama’lumot) qo‘shadi, so‘ng tarmoq omboriga (repozitoriy) joylashtiradi. Siz notanish saytdan noma’lum dori izlab yurmaysiz — dorixonaga borib, nomini aytasiz. Agar dori boshqa bir dori bilan birga qabul qilinishi shart bo‘lsa (bog‘liqlik), farmatsevt ikkalasini ham beradi.
+</HayotiyMisol>
+
+### Bog‘liqliklar
+
+Dasturlar kamdan-kam hollarda “mustaqil” bo‘ladi; aksincha, ular o‘z ishini bajarish uchun boshqa dasturiy komponentlar mavjudligiga tayanadi. Masalan, kiritish-chiqarish kabi umumiy amallar ko‘plab dasturlar umumiy foydalanadigan protseduralar tomonidan bajariladi. Bu protseduralar bir nechta dasturga muhim xizmatlarni ko‘rsatuvchi umumiy kutubxonalarda saqlanadi. Agar paket umumiy kutubxona kabi umumiy resursni talab qilsa, uning <Atama en="dependency">bog‘liqligi</Atama> bor deyiladi. Zamonaviy paketlarni boshqarish tizimlarining barchasi paket o‘rnatilganda uning barcha bog‘liqliklari ham o‘rnatilishini ta’minlash uchun <Atama en="dependency resolution">bog‘liqliklarni yechish</Atama>ning qandaydir usulini taqdim etadi.
+
+<Tarif atama="Bog‘liqlik" asl="dependency">
+  Paket to‘g‘ri ishlashi uchun oldindan o‘rnatilgan bo‘lishi shart bo‘lgan boshqa paket (ko‘pincha umumiy kutubxona). Bog‘liqliklarning o‘zi ham bog‘liqliklarga ega bo‘lishi mumkin — natijada daraxt hosil bo‘ladi. Bog‘liqliklarni yechish — shu daraxtni aylanib chiqib, hali o‘rnatilmagan barcha paketlarni to‘g‘ri tartibda o‘rnatish.
+</Tarif>
+
+### Yuqori va quyi darajali paket vositalari
+
+Paketlarni boshqarish tizimlari odatda ikki turdagi vositalardan iborat:
+
+- paket fayllarini o‘rnatish va olib tashlash kabi vazifalarni bajaradigan **quyi darajali vositalar**;
+- metama’lumotlarni qidirish va bog‘liqliklarni yechishni bajaradigan **yuqori darajali vositalar**.
+
+Ushbu bobda Debian uslubidagi tizimlar (masalan, Ubuntu va boshqa ko‘plab tizimlar) bilan birga keladigan vositalarni va Red Hat mahsulotlari ishlatadigan vositalarni ko‘rib chiqamiz. Barcha Red Hat uslubidagi distributivlar bir xil quyi darajali dasturga (`rpm`) tayansa-da, ular turli yuqori darajali vositalardan foydalanadi. Muhokamamizda Red Hat Enterprise Linux va CentOS ishlatadigan yuqori darajali `yum` dasturini ko‘rib chiqamiz. Boshqa Red Hat uslubidagi distributivlar shunga o‘xshash imkoniyatlarga ega yuqori darajali vositalarni taqdim etadi (14.2-jadvalga qarang).
+
+**14.2-jadval.** Paketlash tizimi vositalari
+
+| Distributivlar | Quyi darajali vositalar | Yuqori darajali vositalar |
+| --- | --- | --- |
+| Debian uslubi | `dpkg` | `apt-get`, `apt`, `aptitude` |
+| Fedora, Red Hat Enterprise Linux, CentOS | `rpm` | `yum`, `dnf` |
+
+<Qatlamlar
+  izoh="14.2-rasm. Paketlarni boshqarish vositalari qatlamlari: yuqori darajali vosita quyi darajali vositani chaqiradi"
+  ramka="Paketlarni boshqarish tizimi"
+  qatlamlar={[
+    { nom: "Grafik dasturlar", misol: "GNOME Software, KDE Discover, Synaptic" },
+    { nom: "Yuqori darajali vositalar", misol: "apt-get, apt, aptitude / yum, dnf — qidiruv, yuklab olish, bog‘liqliklarni yechish", urgu: true },
+    { nom: "Quyi darajali vositalar", misol: "dpkg / rpm — bitta paket faylini o‘rnatish, olib tashlash, so‘rov", urgu: true },
+    { nom: "Paketlar ma’lumotlar bazasi", misol: "/var/lib/dpkg/, /var/lib/rpm/ — nima o‘rnatilgan, qaysi fayl qaysi paketdan" },
+  ]}
+  tashqi={{ nom: "Repozitoriylar (Internet)", misol: "archive.ubuntu.com, mirror.centos.org …" }}
+/>
+
+<Eslatma>
+  Fedora 22 dan beri va RHEL 8 dan boshlab `yum` o‘rnini `dnf` egalladi (RHEL 8/9 da `yum` buyrug‘i `dnf` ga havola sifatida qolgan); Fedora 41 da esa `dnf5` chiqdi. Debian/Ubuntu’da `apt` buyrug‘i (2014-yildan) interaktiv ishlash uchun `apt-get` va `apt-cache` ning eng ko‘p ishlatiladigan imkoniyatlarini bitta qulay buyruqqa birlashtiradi (rang, progress chizig‘i bilan). Skriptlarda esa natija formati barqaror bo‘lgani uchun hamon `apt-get` tavsiya qilinadi.
+</Eslatma>
+
+## Paketlarni boshqarishning umumiy vazifalari
+
+Buyruqlar qatori paket boshqaruv vositalari bilan ko‘plab amallarni bajarish mumkin. Biz eng keng tarqalganlarini ko‘rib chiqamiz. Shuni yodda tutingki, quyi darajali vositalar paket fayllarini yaratishni ham qo‘llab-quvvatlaydi, lekin bu faoliyat ushbu kitob doirasidan tashqarida.
+
+Keyingi muhokamada `package_name` (paket nomi) atamasi paketning haqiqiy nomini bildiradi; `package_file` (paket fayli) esa paketni o‘z ichiga olgan fayl nomini bildiradi.
+
+<Eslatma tur="ogohlantirish">
+  Paketlarni o‘rnatish, olib tashlash va yangilash superfoydalanuvchi huquqini talab qiladi. Kitobdagi misollar buyruqlarni root sifatida bajarishni nazarda tutadi; Ubuntu kabi tizimlarda ularning oldiga `sudo` qo‘shiladi: `sudo apt-get install emacs`. Qidirish, ro‘yxat va ma’lumot ko‘rish buyruqlari esa oddiy foydalanuvchi uchun ham ishlaydi.
+</Eslatma>
+
+Quyidagi simulyatorda bo‘limdagi barcha vazifalarni ikki uslubda ham sinab ko‘rishingiz mumkin. Ayniqsa, paketni yuqori darajali vosita bilan repozitoriydan o‘rnatish va quyi darajali vosita bilan paket faylidan o‘rnatish o‘rtasidagi farqqa e’tibor bering.
+
+<Rasm izoh="14.3-rasm. Paketlarni boshqarish simulyatori: uslubni tanlang va buyruqlarni bajaring — terminal natijasi va emacs bog‘liqliklar daraxti o‘zgarishini kuzating (avval dpkg -i / rpm -i, keyin apt-get install / yum install ni sinang)">
+  <PackageLab />
+</Rasm>
+
+### Repozitoriyda paketni topish
+
+Yuqori darajali vositalar yordamida repozitoriy metama’lumotlarini qidirib, paketni uning nomi yoki tavsifi bo‘yicha topish mumkin (14.3-jadvalga qarang).
+
+**14.3-jadval.** Paketni qidirish buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `apt-get update`<br/>`apt-cache search search_string` |
+| Red Hat | `yum search search_string` |
+
+Masalan, `yum` repozitoriysidan `emacs` matn muharririni qidirish uchun quyidagi buyruqdan foydalanishimiz mumkin:
+
+```bash
+yum search emacs
+```
+
+<Eslatma tur="maslahat">
+  `apt-get update` paketlarni yangilamaydi — u faqat repozitoriylardagi mavjud paketlar **ro‘yxatini** (indeksini) yangidan yuklab oladi. Shuning uchun Debian uslubidagi tizimlarda qidirish yoki o‘rnatishdan oldin uni bajarish tavsiya qilinadi: aks holda eski ro‘yxat bo‘yicha allaqachon serverda yo‘q versiyani yuklab olishga urinib, “404 Not Found” xatosini olish mumkin.
+</Eslatma>
+
+### Repozitoriydan paketni o‘rnatish
+
+Yuqori darajali vositalar paketni repozitoriydan yuklab olib, bog‘liqliklarni to‘liq yechgan holda o‘rnatish imkonini beradi (14.4-jadvalga qarang).
+
+**14.4-jadval.** Paketni o‘rnatish buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `apt-get update`<br/>`apt-get install package_name` |
+| Red Hat | `yum install package_name` |
+
+Masalan, Debian tizimida `apt` repozitoriysidan `emacs` matn muharririni o‘rnatish uchun quyidagi buyruqdan foydalanishimiz mumkin:
+
+```bash
+apt-get update; apt-get install emacs
+```
+
+### Paket faylidan paketni o‘rnatish
+
+Agar paket fayli repozitoriydan boshqa manbadan yuklab olingan bo‘lsa, uni quyi darajali vosita yordamida bevosita (lekin bog‘liqliklarni yechmasdan) o‘rnatish mumkin (14.5-jadvalga qarang).
+
+**14.5-jadval.** Quyi darajali paket o‘rnatish buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `dpkg -i package_file` |
+| Red Hat | `rpm -i package_file` |
+
+Masalan, agar `emacs-22.1-7.fc7-i386.rpm` paket fayli repozitoriy bo‘lmagan saytdan yuklab olingan bo‘lsa, u quyidagicha o‘rnatiladi:
+
+```bash
+rpm -i emacs-22.1-7.fc7-i386.rpm
+```
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** Bu usul o‘rnatishni bajarish uchun quyi darajali `rpm` dasturidan foydalangani sababli bog‘liqliklar yechilmaydi. Agar `rpm` yetishmayotgan bog‘liqlikni aniqlasa, xato bilan chiqib ketadi.
+</Eslatma>
+
+<Eslatma>
+  `dpkg` bu holatda boshqacha yo‘l tutadi: u paketni baribir ochib (unpack) qo‘yadi, lekin sozlamaydi va paket “buzilgan” (`iU`) holatda qoladi — simulyatorda buni ko‘rishingiz mumkin. Vaziyatni `apt-get -f install` (yoki `apt --fix-broken install`) tuzatadi: u yetishmayotgan bog‘liqliklarni repozitoriydan yuklab olib, paketni sozlashni yakunlaydi. Bugun eng qulay yo‘l — mahalliy paket faylini ham yuqori darajali vosita orqali o‘rnatish: `apt install ./fayl.deb` yoki `dnf install ./fayl.rpm` — shunda bog‘liqliklar avtomatik yechiladi (`./` majburiy, aks holda `apt` uni repozitoriydagi paket nomi deb tushunadi). Faqat ishonchli manbadan olingan paket fayllarini o‘rnating: ularning o‘rnatish skriptlari root huquqi bilan bajariladi.
+</Eslatma>
+
+### Paketni olib tashlash
+
+Paketlarni yuqori darajali yoki quyi darajali vositalar yordamida o‘chirib tashlash (uninstall) mumkin. 14.6-jadvalda yuqori darajali vositalar keltirilgan.
+
+**14.6-jadval.** Paketni olib tashlash buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `apt-get remove package_name` |
+| Red Hat | `yum erase package_name` |
+
+Masalan, Debian uslubidagi tizimdan `emacs` paketini olib tashlash uchun quyidagi buyruqdan foydalanishimiz mumkin:
+
+```bash
+apt-get remove emacs
+```
+
+<Eslatma>
+  `apt-get remove` konfiguratsiya fayllarini qoldiradi; ularni ham o‘chirish uchun `apt-get purge` ishlatiladi. Bog‘liqlik sifatida avtomatik o‘rnatilgan va endi hech kimga kerak bo‘lmagan paketlarni `apt-get autoremove` tozalaydi (simulyatorda `emacs` ni olib tashlagandan keyin shu tugma paydo bo‘ladi). `dnf remove` esa bunday keraksiz bog‘liqliklarni sukut bo‘yicha o‘zi olib tashlaydi.
+</Eslatma>
+
+### Repozitoriydan paketlarni yangilash
+
+Paketlarni boshqarishdagi eng keng tarqalgan vazifa — tizimni paketlarning eng so‘nggi versiyalari bilan dolzarb holatda saqlash. Yuqori darajali vositalar bu muhim vazifani bitta qadamda bajara oladi (14.7-jadvalga qarang).
+
+**14.7-jadval.** Paketlarni yangilash buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `apt-get update; apt-get upgrade` |
+| Red Hat | `yum update` |
+
+Masalan, Debian uslubidagi tizimda o‘rnatilgan paketlarga barcha mavjud yangilanishlarni qo‘llash uchun quyidagi buyruqdan foydalanishimiz mumkin:
+
+```bash
+apt-get update; apt-get upgrade
+```
+
+<HayotiyMisol sarlavha="Telefon ilovalari do‘koni">
+  Smartfoningizdagi “Barchasini yangilash” tugmasi aynan shu ishni qiladi: do‘kon avval qaysi ilovalarning yangi versiyasi borligini tekshiradi (`apt-get update`), so‘ng ularni birdaniga yangilaydi (`apt-get upgrade`). Linux bu g‘oyani ancha oldin qo‘llagan — va u faqat ilovalarni emas, yadro, kutubxonalar va tizim vositalarini ham birgalikda yangilaydi.
+</HayotiyMisol>
+
+### Paket faylidan paketni yangilash
+
+Agar paketning yangilangan versiyasi repozitoriy bo‘lmagan manbadan yuklab olingan bo‘lsa, uni avvalgi versiya o‘rniga o‘rnatish mumkin (14.8-jadvalga qarang).
+
+**14.8-jadval.** Quyi darajali paket yangilash buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `dpkg -i package_file` |
+| Red Hat | `rpm -U package_file` |
+
+Masalan, Red Hat tizimida `emacs` ning mavjud o‘rnatmasini `emacs-22.1-7.fc7-i386.rpm` paket faylidagi versiyaga yangilash uchun quyidagi buyruqdan foydalanishimiz mumkin:
+
+```bash
+rpm -U emacs-22.1-7.fc7-i386.rpm
+```
+
+<Eslatma tur="eslatma">
+  **Muallif izohi.** `dpkg` da, `rpm` dagidan farqli o‘laroq, paketni o‘rnatish va yangilash uchun alohida parametr yo‘q.
+</Eslatma>
+
+### O‘rnatilgan paketlar ro‘yxatini chiqarish
+
+14.9-jadvalda tizimda o‘rnatilgan barcha paketlar ro‘yxatini ko‘rsatish uchun ishlatiladigan buyruqlar keltirilgan.
+
+**14.9-jadval.** Paketlar ro‘yxatini chiqarish buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `dpkg -l` |
+| Red Hat | `rpm -qa` |
+
+### Paket o‘rnatilganligini aniqlash
+
+14.10-jadvalda ko‘rsatilgan paket o‘rnatilgan yoki o‘rnatilmaganini ko‘rsatish uchun ishlatiladigan quyi darajali vositalar keltirilgan.
+
+**14.10-jadval.** Paket holatini tekshirish buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `dpkg -s package_name` |
+| Red Hat | `rpm -q package_name` |
+
+Masalan, Debian uslubidagi tizimda `emacs` paketi o‘rnatilgan-o‘rnatilmaganini aniqlash uchun quyidagidan foydalanishimiz mumkin:
+
+```bash
+dpkg -s emacs
+```
+
+### O‘rnatilgan paket haqidagi ma’lumotni ko‘rsatish
+
+Agar o‘rnatilgan paketning nomi ma’lum bo‘lsa, paket tavsifini ko‘rsatish uchun 14.11-jadvaldagi buyruqlardan foydalanishimiz mumkin.
+
+**14.11-jadval.** Paket haqida ma’lumot buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `apt-cache show package_name` |
+| Red Hat | `yum info package_name` |
+
+Masalan, Debian uslubidagi tizimda `emacs` paketining tavsifini ko‘rish uchun quyidagidan foydalanishimiz mumkin:
+
+```bash
+apt-cache show emacs
+```
+
+### Faylni qaysi paket o‘rnatganini aniqlash
+
+Muayyan faylni qaysi paket o‘rnatganini aniqlash uchun 14.12-jadvaldagi buyruqlardan foydalanishimiz mumkin.
+
+**14.12-jadval.** Paket faylini aniqlash buyruqlari
+
+| Uslub | Buyruq(lar) |
+| --- | --- |
+| Debian | `dpkg -S file_name` |
+| Red Hat | `rpm -qf file_name` |
+
+Red Hat tizimida `/usr/bin/vim` faylini qaysi paket o‘rnatganini ko‘rish uchun quyidagidan foydalanishimiz mumkin:
+
+```bash
+rpm -qf /usr/bin/vim
+```
+
+<Eslatma>
+  Debian/Ubuntu’da `dpkg -S /usr/bin/vim` hech narsa topmaydi: `/usr/bin/vim` u yerda “alternativlar” tizimi boshqaradigan simvolik havola (`/etc/alternatives/vim` → `/usr/bin/vim.basic`). Haqiqiy faylni topish uchun `dpkg -S "$(readlink -f /usr/bin/vim)"` dan foydalaning. Hali o‘rnatilmagan paketdagi faylni izlash uchun `apt-file search fayl` (avval `apt-file update`) yoki `dnf provides fayl` qulay; paketdagi barcha fayllar ro‘yxati — `dpkg -L paket` / `rpm -ql paket`.
+</Eslatma>
+
+## Xulosa
+
+Keyingi boblarda keng ko‘lamdagi qo‘llanish sohalarini qamrab oluvchi ko‘plab turli dasturlarni o‘rganamiz. Bu dasturlarning aksariyati odatda sukut bo‘yicha o‘rnatilgan bo‘lsa-da, agar kerakli dasturlar tizimimizda hali o‘rnatilmagan bo‘lsa, qo‘shimcha paketlarni o‘rnatishimiz kerak bo‘lishi mumkin. Paketlarni boshqarish haqidagi yangi bilimlarimiz (va uni qadrlashimiz) bilan kerakli dasturlarni o‘rnatish va boshqarishda hech qanday muammo bo‘lmasligi kerak.
+
+<YonLavha sarlavha="Linux’da dastur o‘rnatish afsonasi" asl="The Linux Software Installation Myth">
+  Boshqa platformalardan o‘tayotgan odamlar ba’zan Linux’da dasturiy ta’minotni o‘rnatish qandaydir qiyin va turli distributivlar ishlatadigan paketlash sxemalarining xilma-xilligi to‘siq bo‘ladi, degan afsonaning qurboniga aylanadi. Ha, bu to‘siq, lekin faqat o‘zlarining maxfiy dasturlarini faqat ikkilik (binary) ko‘rinishda tarqatmoqchi bo‘lgan xususiy dasturiy ta’minot sotuvchilari uchun.
+
+  Linux dasturiy ta’minot ekotizimi ochiq manba kodi g‘oyasiga asoslangan. Agar dastur ishlab chiquvchisi dasturning manba kodini e’lon qilsa, distributiv bilan bog‘liq biror kishi dasturni paketlab, o‘z repozitoriysiga kiritishi ehtimoli katta. Bu usul dasturning distributivga yaxshi integratsiya qilinishini ta’minlaydi va foydalanuvchiga har bir dasturning veb-saytini izlash o‘rniga dasturiy ta’minotni “bir joydan xarid qilish” qulayligini beradi. So‘nggi paytlarda yirik xususiy platforma ishlab chiqaruvchilari ham shu g‘oyani takrorlaydigan ilovalar do‘konlarini qura boshladi.
+
+  Qurilma drayverlari bilan ham deyarli xuddi shunday ish tutiladi, faqat ular distributiv repozitoriysida alohida elementlar bo‘lish o‘rniga Linux yadrosining bir qismiga aylanadi. Umuman olganda, Linux’da “drayverlar diski” degan narsa yo‘q. Yadro qurilmani yo qo‘llab-quvvatlaydi, yo qo‘llab-quvvatlamaydi, va Linux yadrosi juda ko‘p qurilmalarni — aslida Windows’dan ham ko‘proq qurilmalarni — qo‘llab-quvvatlaydi. Albatta, sizga kerak bo‘lgan aynan o‘sha qurilma qo‘llab-quvvatlanmasa, bu taskin bermaydi. Bunday bo‘lganda sababini ko‘rib chiqishingiz kerak. Drayver qo‘llab-quvvatlashining yo‘qligi odatda uch sababdan biriga bog‘liq:
+
+  - **Qurilma juda yangi.** Ko‘plab apparat ishlab chiqaruvchilari Linux ishlab chiqilishini faol qo‘llab-quvvatlamagani sababli yadro drayveri kodini yozish Linux hamjamiyati a’zosining zimmasiga tushadi. Bu vaqt talab qiladi.
+  - **Qurilma juda ekzotik.** Hamma distributivlar ham barcha mumkin bo‘lgan qurilma drayverlarini o‘z ichiga olmaydi. Har bir distributiv o‘z yadrolarini yig‘adi va yadrolar sozlanuvchan bo‘lgani uchun (Linux’ni qo‘l soatlaridan tortib meynfreymlargacha bo‘lgan hamma narsada ishga tushirish aynan shu tufayli mumkin) ular muayyan qurilmani e’tibordan chetda qoldirgan bo‘lishi mumkin. Drayverning manba kodini topib yuklab olib, uni o‘zingiz (ha, aynan siz) kompilyatsiya qilib o‘rnatishingiz mumkin. Bu jarayon unchalik qiyin emas, lekin ancha murakkab. Dasturiy ta’minotni kompilyatsiya qilish haqida keyingi boblardan birida gaplashamiz.
+  - **Apparat ishlab chiqaruvchisi nimanidir yashirmoqda.** U na Linux drayveri uchun manba kodini, na boshqa birov drayver yaratishi uchun texnik hujjatlarni e’lon qilgan. Bu apparat ishlab chiqaruvchisi qurilmaning dasturlash interfeyslarini sir saqlashga urinayotganini bildiradi. Kompyuterlarimizda maxfiy qurilmalar bo‘lishini istamaganimiz uchun bunday mahsulotlardan qochganingiz ma’qul.
+</YonLavha>
+
+### Bobda o‘rganilgan buyruqlar
+
+| Vazifa | Debian uslubi | Red Hat uslubi |
+| --- | --- | --- |
+| Paket ro‘yxatini yangilash va qidirish | `apt-get update`; `apt-cache search satr` | `yum search satr` |
+| Repozitoriydan o‘rnatish | `apt-get install paket` | `yum install paket` |
+| Paket faylidan o‘rnatish | `dpkg -i fayl.deb` | `rpm -i fayl.rpm` |
+| Olib tashlash | `apt-get remove paket` | `yum erase paket` |
+| Tizimni yangilash | `apt-get update; apt-get upgrade` | `yum update` |
+| Paket faylidan yangilash | `dpkg -i fayl.deb` | `rpm -U fayl.rpm` |
+| O‘rnatilganlar ro‘yxati | `dpkg -l` | `rpm -qa` |
+| O‘rnatilganmi? | `dpkg -s paket` | `rpm -q paket` |
+| Paket haqida ma’lumot | `apt-cache show paket` | `yum info paket` |
+| Fayl qaysi paketdan? | `dpkg -S fayl` | `rpm -qf fayl` |
+
+### O‘zingizni tekshiring
+
+<Savol s="Yuqori darajali va quyi darajali paket vositalarining farqi nimada? Har biriga misol keltiring.">
+  Quyi darajali vositalar (`dpkg`, `rpm`) bitta paket faylini o‘rnatadi, olib tashlaydi va o‘rnatilgan paketlar bazasiga so‘rov beradi, lekin bog‘liqliklarni yuklab olmaydi. Yuqori darajali vositalar (`apt-get`, `apt`, `yum`, `dnf`) repozitoriy metama’lumotlarini qidiradi, bog‘liqliklarni yechadi, kerakli paketlarni yuklab oladi va ularni quyi darajali vosita orqali o‘rnatadi.
+</Savol>
+
+<Savol s="rpm -i paket.rpm buyrug‘i “Failed dependencies” xatosini berdi. Bu nimani anglatadi va qanday hal qilinadi?">
+  Paket boshqa paketlarga (ko‘pincha kutubxonalarga) bog‘liq, ular esa tizimda yo‘q; `rpm` bog‘liqliklarni yechmaydi va hech narsa o‘rnatmasdan chiqadi. Yechim — paketni yuqori darajali vosita bilan o‘rnatish (`yum install paket` yoki mahalliy fayl uchun `dnf install ./paket.rpm`), shunda yetishmayotgan bog‘liqliklar repozitoriydan avtomatik olinadi.
+</Savol>
+
+<Savol s="apt-get update va apt-get upgrade buyruqlarining farqi nimada?">
+  `apt-get update` repozitoriylardagi mavjud paketlar ro‘yxatini (indeksini) yangilaydi, hech narsa o‘rnatmaydi. `apt-get upgrade` o‘rnatilgan paketlarni shu ro‘yxatdagi yangi versiyalarga yangilaydi. Shuning uchun ular odatda ketma-ket bajariladi.
+</Savol>
+
+<Savol s="Tizimdagi /bin/ls faylini qaysi paket o‘rnatganini qanday bilasiz (Debian va Red Hat’da)?">
+  Debian uslubida `dpkg -S /bin/ls` (natija: `coreutils: /bin/ls`), Red Hat uslubida `rpm -qf /bin/ls` (natija: `coreutils-…`).
+</Savol>
+
+<Savol s="Nega Ubuntu uchun mo‘ljallangan .deb paketni Fedora’ga o‘rnatib bo‘lmaydi?">
+  Ular turli paketlash tizimlariga mansub (`.deb` va `.rpm`): fayl formati, metama’lumotlar va paket menejerlari boshqacha. Bundan tashqari, paket muayyan distributiv versiyasidagi kutubxonalar va ularning nomlari/versiyalariga bog‘liq qilib yig‘ilgan, ular boshqa distributivda mos kelmaydi.
+</Savol>
