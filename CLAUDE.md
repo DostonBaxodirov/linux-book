@@ -20,8 +20,8 @@
 ## Joriy holat
 
 - **Oxirgi yangilanish:** 2026-12-24
-- **Bosqich:** Kirish, 1–8-boblar to‘liq tarjima qilindi. I qism (1–11) davom etmoqda.
-- **Keyingi vazifa:** 9-bob — “Ruxsatlar” (`docs/source/09.txt`, PDF 113–130): foydalanuvchi/guruh/boshqalar, `id`, `chmod` (sakkizlik va simvolik yozuv), `umask`, setuid/setgid/sticky, `su`, `sudo`, `chown`, `chgrp`, `passwd`. Tavsiya: interaktiv `rwxr-xr-x` ↔ 755 ↔ `u=rwx,g=rx,o=rx` konvertori (bitlarni bosib almashtirish) va `umask` hisoblagichi; 9-1 rasmdagi atributlar uchun QatorTahlili.
+- **Bosqich:** Kirish, 1–9-boblar to‘liq tarjima qilindi. I qism (1–11) davom etmoqda.
+- **Keyingi vazifa:** 10-bob — “Jarayonlar” (`docs/source/10.txt`, PDF 131–146): `ps`, `top`, `jobs`, `bg`, `fg`, `kill`, `killall`, `shutdown`; jarayon holatlari (10-1 jadval), signallar (10-4, 10-5 jadvallar), fon/oldingi plan. Tavsiya: jarayonlar daraxti (init/systemd → bash → dasturlar) animatsiyasi, `&`/Ctrl-Z/`bg`/`fg` holat mashinasi interaktiv komponenti, `top` simulyatori, signallar jadvali uchun interaktiv `kill` misoli.
 - **Ochiq masalalar:** `npm run dev` da har bir bob sahifasida konsolga `Could not validate \`instant\`… module factory is not available` (client reference proxy, `environmentName: 'Prefetch'`) xatosi chiqadi — 03-bobda ham bor, ya’ni 4-bobga bog‘liq emas. Sahifa to‘g‘ri render bo‘ladi, `npm run build` toza. Loyihada `instant` sozlanmagan; Next 16.5 dev ichki tekshiruvi bo‘lishi mumkin — keyinroq `node_modules/next/dist/docs/` dan tekshirish kerak.
 
 ## Progress jadvali
@@ -39,7 +39,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 6 | Yo‘naltirish | 81–92 | ✅ | RedirectLab (fd 0/1/2, `>`/`>>`/`2>`/`2>&1`/`&>`/`/dev/null`, tartib muhimligi — yozish mumkin), PipelineLab (sort/uniq/uniq -d/grep/wc bosqichlari, sort’siz uniq ogohlantirishi), 2 ta Mermaid (`>` va `\|` farqi; `tee`); zamonaviy izohlar: `sort f > f` tuzog‘i, `noclobber`, `cat -A`, usrmerge va `uniq -d`, `journalctl -f`, `sudo tee` |
 | 7 | Dunyoga shell ko‘zi bilan qarash | 93–104 | ✅ | ExpansionLab ×2 (kichik bash simulyatori: tokenlash → `{}` → `~` → `$`/`$(( ))`/`$( )` → so‘zlarni bo‘lish → globbing → qo‘shtirnoqlarni olib tashlash, argumentlar va `echo` natijasi; guruhlangan misollar, 2-chi nusxa faqat qo‘shtirnoqlar), QatorTahlili (preambula/qavs/postskript), Mermaid (kengaytirish tartibi, 2 qator); qo‘shimcha jadval (qo‘shtirnoqlar × kengaytirishlar); zamonaviy izohlar: `globskipdots`/`dotglob`/`nullglob`, `bc`/`$[ ]`, `{0..20..5}`, `cp f{,.bak}`, `set -u`, `$( )` afzalligi, `printf`, `{1..$n}` ishlamasligi |
 | 8 | Klaviatura bilan ilg‘or usullar | 105–112 | ✅ | ReadlineLab (8.1–8.3-jadvallar tugmalari, kill-ring, klaviatura bilan ham), CompletionLab (Tab/Tab-Tab: fayl, buyruq, `$`, `~`, `@`), HistoryLab (Ctrl-R qidiruvi + `!!`/`!n`/`!satr`/`!?satr` xavfi), Mermaid (Ctrl-R oqimi); Terminal’ga `yakuniy={false}` qo‘shildi; zamonaviy izohlar: Esc=meta, Ctrl-W/Ctrl-_/Alt-./Ctrl-X Ctrl-E, `bash-completion`, `histverify`, `!$`, `^a^b`, `HISTCONTROL`, Ctrl-S/Ctrl-Q, `scriptreplay` |
-| 9 | Ruxsatlar | 113–130 | ⬜ | |
+| 9 | Ruxsatlar | 113–130 | ✅ | ChmodLab (rwx bitlari + setuid/setgid/sticky, sakkizlik/simvolik, `chmod` argumentini qo‘llash, 9.3-jadval namunalari, fayl/katalog semantikasi), UmaskLab (fayl 666 / katalog 777 dan niqob bitlari), NumberBases (“Sakkizlik nima?” — 24 bitli rang 3/4 bitdan), QatorTahlili ×3 (`/etc/passwd` qatori, `su [-[l]] [user]`, `chown [owner][:[group]]`), Mermaid (su va sudo); kitobdagi 9-1, 9-2 GUI skrinshotlari o‘rniga matn/Eslatma; zamonaviy izohlar: `sudo`/`wheel` guruhi, `getent`, `chmod -R X`, `stat -c %a`, `umask -S`, `find -perm -4000`, `visudo`, `groupadd`/`usermod -aG`, pwquality, ACL/capabilities/SELinux |
 | 10 | Jarayonlar | 131–146 | ⬜ | |
 | 11 | Muhit | 147–158 | ⬜ | |
 | 12 | vi muharririga yengil kirish | 159–176 | ⬜ | |
@@ -68,7 +68,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 35 | Massivlar | 469–478 | ⬜ | |
 | 36 | Ekzotika | 479–490 | ⬜ | |
 
-**Umumiy:** 8 / 36 bob (+ Kirish ✅)
+**Umumiy:** 9 / 36 bob (+ Kirish ✅)
 
 ## Sessiya ish tartibi (bitta bob uchun)
 
@@ -209,6 +209,16 @@ Har bir sessiya ishni tugatgach shu faylni yangilaydi:
 | completion / programmable completion | to‘ldirish / dasturlanadigan to‘ldirish |
 | history expansion | tarix kengaytirish |
 | incremental search | inkremental qidiruv |
+| multiuser / multitasking | ko‘p foydalanuvchili / ko‘p vazifali |
+| owner / group / world (others) | ega / guruh / dunyo (boshqalar) |
+| user ID / group ID | foydalanuvchi identifikatori (uid) / guruh identifikatori (gid) |
+| file mode / file attributes | fayl rejimi / fayl atributlari |
+| octal / hexadecimal / binary | sakkizlik / o‘n oltilik / ikkilik |
+| symbolic notation | simvolik yozuv |
+| mask | niqob |
+| setuid / setgid / sticky bit | setuid / setgid / sticky (yopishqoq) bit |
+| effective user ID | samarali foydalanuvchi identifikatori |
+| login shell | login shell |
 
 ## Loyiha tuzilmasi
 
@@ -245,7 +255,7 @@ src/app/globals.css              dizayn tokenlari va .prose-book uslublari
 | `<QatorTahlili>` | Buyruq/natija satrini qismlarga ajratib tushuntirish (interaktiv) | `qismlar={[{ matn: "ls", nom: "buyruq", izoh: "..." }]}`, `prompt`, `izoh`; ranglar avtomatik, `rang` (0–6) ixtiyoriy |
 | `<Qatlamlar>` | Ustma-ust tizim qatlamlari | `qatlamlar={[{ nom, misol, urgu }]}`, `ramka="..."`, `tashqi={{ nom, misol }}`, `izoh` |
 
-Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida), `CommandResolver` (5-bob, shell buyruq nomini izlash tartibi, `type`/`which`, alias), `RedirectLab` (6-bob, standart oqimlar va yo‘naltirish operatorlari), `PipelineLab` (6-bob, konveyer bosqichlari konstruktori), `ExpansionLab` (7-bob, kengaytirish bosqichlari simulyatori; `boshlangich="echo *"`, `guruhlar={["qoshtirnoq"]}` — guruhlar: yol, tilda, arifmetik, qavs, parametr, buyruq, qoshtirnoq), `ReadlineLab` (8-bob, Readline tahrirlash tugmalari va kill-ring), `CompletionLab` (8-bob, Tab bilan to‘ldirish), `HistoryLab` (8-bob, Ctrl-R qidiruvi va `!` tarix kengaytirish).
+Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida), `CommandResolver` (5-bob, shell buyruq nomini izlash tartibi, `type`/`which`, alias), `RedirectLab` (6-bob, standart oqimlar va yo‘naltirish operatorlari), `PipelineLab` (6-bob, konveyer bosqichlari konstruktori), `ExpansionLab` (7-bob, kengaytirish bosqichlari simulyatori; `boshlangich="echo *"`, `guruhlar={["qoshtirnoq"]}` — guruhlar: yol, tilda, arifmetik, qavs, parametr, buyruq, qoshtirnoq), `ReadlineLab` (8-bob, Readline tahrirlash tugmalari va kill-ring), `CompletionLab` (8-bob, Tab bilan to‘ldirish), `HistoryLab` (8-bob, Ctrl-R qidiruvi va `!` tarix kengaytirish), `ChmodLab` (9-bob, fayl rejimi bitlari va `chmod`), `UmaskLab` (9-bob, umask niqobi), `NumberBases` (9-bob, ikkilik/sakkizlik/o‘n oltilik).
 
 Mermaid’da 6+ tugunli bir qatorli `flowchart LR` ham mayda chiqadi — `subgraph … direction LR` bilan ikki qatorga bo‘ling (07.mdx, 7.3-rasm). Mermaid `timeline` va tor vertikal `flowchart TB` diagrammalar mayda va o‘qilishi qiyin chiqadi — ularning o‘rniga `<VaqtChizigi>` / `<Qatlamlar>` ishlating.
 

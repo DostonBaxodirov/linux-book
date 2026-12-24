@@ -1,0 +1,746 @@
+import ChmodLab from "@/components/animations/ChmodLab";
+import UmaskLab from "@/components/animations/UmaskLab";
+import NumberBases from "@/components/animations/NumberBases";
+
+Unix an’anasidagi operatsion tizimlar MS-DOS an’anasidagilardan shunisi bilan farq qiladiki, ular nafaqat <Atama en="multitasking">ko‘p vazifali</Atama>, balki <Atama en="multiuser">ko‘p foydalanuvchili</Atama> tizimlardir.
+
+Bu aynan nimani anglatadi? Bu kompyuterdan bir vaqtning o‘zida bir nechta odam foydalanishi mumkinligini anglatadi. Oddiy kompyuterda, ehtimol, bitta klaviatura va bitta monitor bo‘lsa-da, undan baribir bir nechta foydalanuvchi foydalanishi mumkin. Masalan, agar kompyuter tarmoqqa yoki internetga ulangan bo‘lsa, masofaviy foydalanuvchilar ssh (secure shell — xavfsiz shell) orqali tizimga kirib, kompyuterni boshqarishi mumkin. Aslida masofaviy foydalanuvchilar grafik ilovalarni ham ishga tushirishi va grafik natijani masofadagi displeyda ko‘rishi mumkin. X Window System buni o‘zining asosiy loyihasining bir qismi sifatida qo‘llab-quvvatlaydi.
+
+Linux’ning ko‘p foydalanuvchilik imkoniyati yaqinda paydo bo‘lgan “yangilik” emas, balki operatsion tizim loyihasiga chuqur singdirilgan xususiyatdir. Unix yaratilgan muhitni hisobga olsak, bu juda mantiqiy. Yillar oldin, kompyuterlar hali “shaxsiy” bo‘lmagan paytda, ular katta, qimmat va markazlashgan edi. Masalan, odatiy universitet kompyuter tizimi bir binoda joylashgan katta markaziy kompyuterdan va kampus bo‘ylab tarqalgan, har biri katta markaziy kompyuterga ulangan terminallardan iborat bo‘lardi. Kompyuter bir vaqtning o‘zida ko‘plab foydalanuvchilarga xizmat ko‘rsatardi.
+
+Buni amalda qo‘llash uchun foydalanuvchilarni bir-biridan himoya qilish usulini ishlab chiqish kerak edi. Axir bir foydalanuvchining harakatlari kompyuterni ishdan chiqarishiga yoki bir foydalanuvchi boshqa foydalanuvchiga tegishli fayllarga aralashishiga yo‘l qo‘yib bo‘lmasdi.
+
+Ushbu bobda tizim xavfsizligining ana shu muhim qismini ko‘rib chiqamiz va quyidagi buyruqlarni tanishtiramiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `id` | Foydalanuvchi shaxsini (identifikatorlarini) ko‘rsatadi |
+| `chmod` | Fayl rejimini o‘zgartiradi |
+| `umask` | Standart fayl ruxsatlarini belgilaydi |
+| `su` | Shellni boshqa foydalanuvchi sifatida ishga tushiradi |
+| `sudo` | Buyruqni boshqa foydalanuvchi sifatida bajaradi |
+| `chown` | Fayl egasini o‘zgartiradi |
+| `chgrp` | Faylning guruh egaligini o‘zgartiradi |
+| `passwd` | Foydalanuvchi parolini o‘zgartiradi |
+
+## Egalar, guruh a’zolari va qolgan hamma
+
+3-bobda tizimni o‘rganayotganimizda `/etc/shadow` kabi faylni ko‘rib chiqmoqchi bo‘lganimizda muammoga duch kelgan bo‘lishimiz mumkin.
+
+<Terminal
+  session={`
+$ file /etc/shadow
+/etc/shadow: regular file, no read permission
+$ less /etc/shadow
+/etc/shadow: Permission denied
+`}
+/>
+
+Bu xato xabarining sababi shuki, oddiy foydalanuvchilar sifatida bizda bu faylni o‘qish uchun <Atama en="permission">ruxsat</Atama> yo‘q.
+
+Unix xavfsizlik modelida foydalanuvchi fayl va kataloglarga egalik qilishi mumkin. Foydalanuvchi biror fayl yoki katalogning egasi bo‘lsa, unga kirishni o‘zi boshqaradi. Foydalanuvchilar, o‘z navbatida, bir yoki bir nechta foydalanuvchidan iborat <Atama en="group">guruh</Atama>ga a’zo bo‘lishi mumkin; fayl va kataloglarning egalari guruhlarga kirish huquqini berishi mumkin. Guruhga kirish huquqini berishdan tashqari, ega muayyan huquqlar to‘plamini hammaga ham berishi mumkin; Unix atamalarida bu “hamma” <Atama en="world">dunyo</Atama> (world) deb ataladi. O‘z shaxsingiz haqidagi ma’lumotni bilish uchun `id` buyrug‘idan foydalaning.
+
+<Terminal
+  session={`
+$ id
+uid=500(me) gid=500(me) groups=500(me)
+`}
+/>
+
+Natijani ko‘rib chiqaylik. Foydalanuvchi hisoblari yaratilganda foydalanuvchilarga <Atama en="user ID (uid)">foydalanuvchi identifikatori</Atama> (uid) deb ataladigan raqam beriladi, keyin u odamlar qulayligi uchun foydalanuvchi nomiga bog‘lanadi. Foydalanuvchiga <Atama en="group ID (gid)">guruh identifikatori</Atama> (gid) ham beriladi va u qo‘shimcha guruhlarga a’zo bo‘lishi mumkin. Yuqoridagi misol Fedora tizimidan olingan. Ubuntu kabi boshqa tizimlarda natija biroz boshqacha ko‘rinishi mumkin.
+
+<Terminal
+  session={`
+$ id
+uid=1000(me) gid=1000(me) groups=4(adm),20(dialout),24(cdrom),25(floppy),
+29(audio),30(dip),44(video),46(plugdev),108(lpadmin),114(admin),1000(me)
+`}
+/>
+
+Ko‘rib turganimizdek, Ubuntu’da uid va gid raqamlari boshqacha. Buning sababi oddiy: Fedora oddiy foydalanuvchi hisoblarini 500 dan, Ubuntu esa 1 000 dan raqamlashni boshlaydi. Shuningdek, Ubuntu foydalanuvchisi ancha ko‘p guruhlarga a’zo ekanini ko‘ramiz. Bu Ubuntu tizim qurilmalari va xizmatlari uchun imtiyozlarni qanday boshqarishi bilan bog‘liq.
+
+<Tarif atama="UID va GID" asl="user ID, group ID">
+  Yadro foydalanuvchi va guruhlarni nomlari bilan emas, butun sonlar bilan farqlaydi: har bir foydalanuvchining **uid** raqami, har bir guruhning **gid** raqami bor. Fayl egasi ham diskda raqam sifatida yoziladi; `ls -l` natijasidagi `me` kabi nomlar — raqamning odamlar uchun tarjimasi. Superfoydalanuvchi (root) uid’i har doim 0.
+</Tarif>
+
+<HayotiyMisol sarlavha="Ofis binosidagi kalitlar">
+  Katta ofis binosini tasavvur qiling. Har bir xodimning o‘z xonasi bor va uning kaliti faqat o‘zida (ega). Buxgalteriya bo‘limining umumiy arxiv xonasi bor — uning kaliti bo‘limning barcha xodimlarida (guruh). Bino foyesiga esa ko‘chadan kelgan har qanday mehmon kira oladi (dunyo). Qo‘riqchida (superfoydalanuvchi) barcha eshiklarning kaliti bor. Xodimlarning ID-kartalaridagi raqamlar — uid, bo‘lim raqami — gid.
+</HayotiyMisol>
+
+Xo‘sh, bu ma’lumotlar qayerdan keladi? Linux’dagi ko‘plab narsalar singari, u bir-ikkita matnli fayldan keladi. Foydalanuvchi hisoblari `/etc/passwd` faylida, guruhlar esa `/etc/group` faylida aniqlanadi. Foydalanuvchi hisoblari va guruhlar yaratilganda bu fayllar, shuningdek, foydalanuvchi paroli haqidagi ma’lumotlarni saqlaydigan `/etc/shadow` fayli o‘zgartiriladi. Har bir foydalanuvchi hisobi uchun `/etc/passwd` fayli foydalanuvchi (kirish) nomini, uid, gid, hisob egasining haqiqiy ismini, uy katalogini va kirish shellini belgilaydi. `/etc/passwd` va `/etc/group` fayllarining tarkibini ko‘rib chiqsak, oddiy foydalanuvchi hisoblaridan tashqari superfoydalanuvchi (uid 0) va turli boshqa tizim foydalanuvchilari uchun ham hisoblar borligini sezamiz.
+
+<QatorTahlili
+  izoh="9.1-rasm. /etc/passwd faylidagi bitta qator: maydonlar ikki nuqta bilan ajratilgan (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "me", nom: "kirish nomi", izoh: "Tizimga kirishda yoziladigan foydalanuvchi nomi." },
+    { matn: ":x", nom: "parol o‘rni", izoh: "Tarixan bu yerda shifrlangan parol turgan. Hozir “x” yoziladi — parol xeshi hamma o‘qiy olmaydigan /etc/shadow faylida saqlanadi." },
+    { matn: ":1000", nom: "uid", izoh: "Foydalanuvchi identifikatori. Ubuntu’da oddiy foydalanuvchilar 1000 dan boshlanadi." },
+    { matn: ":1000", nom: "gid", izoh: "Asosiy (kirish) guruhining identifikatori. Zamonaviy Linux’da bu foydalanuvchi nomi bilan bir xil nomli, bitta a’zoli guruh." },
+    { matn: ":Me,,,", nom: "haqiqiy ism (GECOS)", izoh: "Hisob egasining to‘liq ismi va qo‘shimcha ma’lumotlar (xona, telefon) vergul bilan ajratilgan." },
+    { matn: ":/home/me", nom: "uy katalogi", izoh: "Kirishda ishchi katalog shu yerga o‘rnatiladi; ~ ham shu yerga kengayadi." },
+    { matn: ":/bin/bash", nom: "kirish shelli", izoh: "Foydalanuvchi tizimga kirganda ishga tushadigan dastur. Tizim hisoblarida ko‘pincha /usr/sbin/nologin — ular bilan interaktiv kirib bo‘lmaydi." },
+  ]}
+/>
+
+Keyingi bobda, jarayonlarni ko‘rib chiqayotganimizda, bu boshqa “foydalanuvchilar”ning ba’zilari aslida juda band ekanini ko‘ramiz.
+
+Ko‘plab Unix’ga o‘xshash tizimlar oddiy foydalanuvchilarni `users` kabi umumiy guruhga biriktirsa-da, zamonaviy Linux amaliyotida foydalanuvchi nomi bilan bir xil nomli, yagona a’zoli noyob guruh yaratiladi. Bu ruxsatlarni belgilashning ba’zi turlarini osonlashtiradi.
+
+<Eslatma tur="eslatma">
+  Bugungi Fedora ham oddiy foydalanuvchilarni 1000 dan raqamlaydi, shuning uchun bu farq endi tarixiy. Zamonaviy Ubuntu’da superfoydalanuvchi huquqlarini beradigan guruh `admin` emas, `sudo` deb ataladi (Fedora va RHEL’da — `wheel`). Foydalanuvchi ma’lumotlarini LDAP kabi tarmoq manbalari bilan birga ko‘rish uchun `getent passwd me` va `getent group sudo` buyruqlaridan foydalanish mumkin.
+</Eslatma>
+
+## O‘qish, yozish va bajarish
+
+Fayl va kataloglarga kirish huquqlari <Atama en="read access">o‘qish</Atama>, <Atama en="write access">yozish</Atama> va <Atama en="execute access">bajarish</Atama> huquqlari orqali belgilanadi. `ls` buyrug‘ining natijasiga qarasak, bu qanday amalga oshirilgani haqida biroz tasavvur hosil qilishimiz mumkin.
+
+<Terminal
+  session={`
+$ > foo.txt
+$ ls -l foo.txt
+-rw-rw-r-- 1 me   me   0 2018-03-06 14:52 foo.txt
+`}
+/>
+
+Ro‘yxatning dastlabki 10 ta belgisi — <Atama en="file attributes">fayl atributlari</Atama>. Bu belgilarning birinchisi — fayl turi. 9.1-jadvalda siz ko‘pincha uchratadigan fayl turlari tasvirlangan (boshqa, kamroq uchraydigan turlar ham bor).
+
+**9.1-jadval. Fayl turlari**
+
+| Atribut | Fayl turi |
+| --- | --- |
+| `-` | Oddiy fayl. |
+| `d` | Katalog. |
+| `l` | Simvolik havola. E’tibor bering: simvolik havolalarda qolgan fayl atributlari har doim `rwxrwxrwx` bo‘ladi va ular soxta qiymatlardir. Haqiqiy fayl atributlari — simvolik havola ko‘rsatayotgan faylning atributlari. |
+| `c` | Belgili maxsus fayl. Bu fayl turi ma’lumotlarni baytlar oqimi sifatida qayta ishlaydigan qurilmaga — masalan, terminal yoki `/dev/null` ga ishora qiladi. |
+| `b` | Blokli maxsus fayl. Bu fayl turi ma’lumotlarni bloklar bilan qayta ishlaydigan qurilmaga — masalan, qattiq disk yoki DVD diskovodga ishora qiladi. |
+
+Fayl atributlarining qolgan to‘qqiz belgisi <Atama en="file mode">fayl rejimi</Atama> deb ataladi va ular fayl egasi, faylning guruh egasi hamda qolgan hamma uchun faylni o‘qish, yozish va bajarish ruxsatlarini ifodalaydi.
+
+```
+  Egasi    Guruh    Dunyo
+  (owner)  (group)  (world)
+   rwx      rwx      rwx
+```
+
+9.2-jadvalda `r`, `w` va `x` rejim atributlari fayl va kataloglarga o‘rnatilganda qanday ta’sir ko‘rsatishi bayon qilingan.
+
+**9.2-jadval. Ruxsat atributlari**
+
+| Atribut | Fayllar | Kataloglar |
+| --- | --- | --- |
+| `r` | Faylni ochish va o‘qishga ruxsat beradi. | Agar bajarish atributi ham o‘rnatilgan bo‘lsa, katalog tarkibini ro‘yxat qilishga ruxsat beradi. |
+| `w` | Faylga yozish yoki uni kesib tashlash (tozalash)ga ruxsat beradi; biroq bu atribut fayllarning nomini o‘zgartirish yoki ularni o‘chirishga ruxsat bermaydi. Fayllarni o‘chirish yoki nomini o‘zgartirish imkoniyati katalog atributlari bilan belgilanadi. | Agar bajarish atributi ham o‘rnatilgan bo‘lsa, katalog ichida fayllar yaratish, o‘chirish va ularning nomini o‘zgartirishga ruxsat beradi. |
+| `x` | Faylga dastur sifatida qarash va uni bajarishga ruxsat beradi. Skript tillarida yozilgan dastur fayllari bajarilishi uchun o‘qiladigan qilib ham belgilanishi kerak. | Katalogga kirishga, masalan, `cd katalog` buyrug‘iga ruxsat beradi. |
+
+<HayotiyMisol sarlavha="Katalog — bu xona, fayl — xonadagi daftar">
+  Katalog uchun `x` — xonaga kirish eshigining kaliti, `r` — xonadagi narsalar ro‘yxatini o‘qish (lekin kalitsiz uni ko‘rib bo‘lmaydi), `w` — xonaga yangi daftar olib kirish yoki u yerdan daftarni olib chiqib tashlash huquqi. Daftarning o‘zidagi `w` esa unga yozish huquqi, xolos. Shuning uchun daftarga yozish huquqingiz bo‘lmasa ham, xonaga nisbatan `w` huquqingiz bo‘lsa, uni xonadan olib chiqib tashlay (o‘chira) olasiz — 9.2-jadvaldagi eng kutilmagan qoida shu.
+</HayotiyMisol>
+
+9.3-jadvalda fayl atributlari sozlamalariga oid ba’zi misollar keltirilgan.
+
+**9.3-jadval. Ruxsat atributlariga misollar**
+
+| Fayl atributlari | Ma’nosi |
+| --- | --- |
+| `-rwx------` | Fayl egasi o‘qiy, yoza va bajara oladigan oddiy fayl. Boshqa hech kimda hech qanday huquq yo‘q. |
+| `-rw-------` | Fayl egasi o‘qiy va yoza oladigan oddiy fayl. Boshqa hech kimda hech qanday huquq yo‘q. |
+| `-rw-r--r--` | Fayl egasi o‘qiy va yoza oladigan oddiy fayl. Faylning guruh egasi a’zolari faylni o‘qiy oladi. Faylni hamma o‘qiy oladi. |
+| `-rwxr-xr-x` | Fayl egasi o‘qiy, yoza va bajara oladigan oddiy fayl. Qolgan hamma faylni o‘qiy va bajara oladi. |
+| `-rw-rw----` | Faqat fayl egasi va faylning guruh egasi a’zolari o‘qiy va yoza oladigan oddiy fayl. |
+| `lrwxrwxrwx` | Simvolik havola. Barcha simvolik havolalarda “soxta” ruxsatlar bo‘ladi. Haqiqiy ruxsatlar simvolik havola ko‘rsatayotgan haqiqiy fayl bilan birga saqlanadi. |
+| `drwxrwx---` | Katalog. Egasi va guruh egasi a’zolari katalogga kira oladi hamda katalog ichida fayllar yaratishi, nomini o‘zgartirishi va o‘chirishi mumkin. |
+| `drwxr-x---` | Katalog. Egasi katalogga kira oladi hamda katalog ichida fayllar yaratishi, nomini o‘zgartirishi va o‘chirishi mumkin. Guruh egasi a’zolari katalogga kira oladi, lekin fayllar yarata, o‘chira yoki ularning nomini o‘zgartira olmaydi. |
+
+### chmod: fayl rejimini o‘zgartirish
+
+Fayl yoki katalogning rejimini (ruxsatlarini) o‘zgartirish uchun `chmod` buyrug‘idan foydalaniladi. Shuni yodda tutingki, fayl yoki katalog rejimini faqat fayl egasi yoki superfoydalanuvchi o‘zgartira oladi. `chmod` rejim o‘zgarishlarini ko‘rsatishning ikki xil usulini qo‘llab-quvvatlaydi:
+
+- Sakkizlik sonli yozuv
+- Simvolik yozuv
+
+Avval sakkizlik sonli yozuvni ko‘rib chiqamiz. <Atama en="octal notation">Sakkizlik yozuv</Atama>da kerakli ruxsatlar namunasini belgilash uchun sakkizlik sonlardan foydalaniladi. Sakkizlik sondagi har bir raqam uchta ikkilik raqamni ifodalagani uchun, bu fayl rejimini saqlash sxemasiga juda yaxshi mos tushadi. 9.4-jadval buni ko‘rsatadi.
+
+<YonLavha sarlavha="Sakkizlik o‘zi nima?" asl="What the Heck Is Octal?">
+
+Sakkizlik (8 asosli) va uning “amakivachchasi” o‘n oltilik (16 asosli) — kompyuterlarda sonlarni ifodalash uchun ko‘p ishlatiladigan sanoq sistemalari. Biz, odamlar, (hech bo‘lmaganda ko‘pchiligimiz) 10 ta barmoq bilan tug‘ilganimiz sababli 10 asosli sanoq sistemasida sanaymiz. Kompyuterlar esa atigi bitta barmoq bilan tug‘ilgan va shuning uchun barcha hisoblarini ikkilik (2 asosli) sistemada bajaradi. Ularning sanoq sistemasida faqat ikkita raqam bor: 0 va 1. Shunday qilib, ikkilik sistemada sanash quyidagicha ko‘rinadi:
+
+```
+0, 1, 10, 11, 100, 101, 110, 111, 1000, 1001, 1010, 1011...
+```
+
+Sakkizlik sistemada noldan yettigacha bo‘lgan raqamlar bilan sanaladi:
+
+```
+0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21...
+```
+
+O‘n oltilik sistemada noldan to‘qqizgacha bo‘lgan raqamlar va A dan F gacha bo‘lgan harflar ishlatiladi:
+
+```
+0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, F, 10, 11, 12, 13...
+```
+
+Ikkilik sistemaning ma’nosini tushunsak-da (chunki kompyuterlarda faqat bitta barmoq bor), sakkizlik va o‘n oltilik nima uchun kerak? Javob odamlar qulayligi bilan bog‘liq. Ko‘pincha kompyuterlarda ma’lumotlarning kichik qismlari bitlar namunasi sifatida ifodalanadi. Masalan, RGB rangini olaylik. Ko‘pchilik kompyuter displeylarida har bir piksel uchta rang komponentidan iborat: sakkiz bit qizil, sakkiz bit yashil va sakkiz bit ko‘k. Yoqimli o‘rta ko‘k rang 24 xonali son bo‘ladi:
+
+```
+010000110110111111001101
+```
+
+Kun bo‘yi bunday sonlarni o‘qish va yozish sizga yoqarmidi? Shunday deb o‘ylamagandim. Mana shu yerda boshqa sanoq sistemasi yordam beradi. O‘n oltilik sondagi har bir raqam ikkilik sondagi to‘rtta raqamni ifodalaydi. Sakkizlik sistemada har bir raqam uchta ikkilik raqamni ifodalaydi. Shunday qilib, 24 xonali o‘rta ko‘k rangimizni olti xonali o‘n oltilik songa — `436FCD` ga qisqartirish mumkin.
+
+O‘n oltilik sondagi raqamlar ikkilik sondagi bitlar bilan “bir chiziqqa tekislangani” uchun rangimizning qizil komponenti `43`, yashili `6F`, ko‘ki esa `CD` ekanini ko‘ramiz.
+
+Hozirgi kunda o‘n oltilik yozuv (ko‘pincha *hex* deb ataladi) sakkizlikka qaraganda keng tarqalgan, ammo tez orada ko‘rganimizdek, sakkizlik sistemaning uchta ikkilik bitni ifodalash qobiliyati juda foydali bo‘ladi...
+
+<NumberBases />
+
+</YonLavha>
+
+**9.4-jadval. Fayl rejimlari ikkilik va sakkizlik sistemada**
+
+| Sakkizlik | Ikkilik | Fayl rejimi |
+| --- | --- | --- |
+| 0 | 000 | `---` |
+| 1 | 001 | `--x` |
+| 2 | 010 | `-w-` |
+| 3 | 011 | `-wx` |
+| 4 | 100 | `r--` |
+| 5 | 101 | `r-x` |
+| 6 | 110 | `rw-` |
+| 7 | 111 | `rwx` |
+
+Uchta sakkizlik raqam yordamida fayl egasi, guruh egasi va dunyo uchun fayl rejimini belgilashimiz mumkin.
+
+<Terminal
+  session={`
+$ > foo.txt
+$ ls -l foo.txt
+-rw-rw-r-- 1 me   me   0 2018-03-06 14:52 foo.txt
+$ chmod 600 foo.txt
+$ ls -l foo.txt
+-rw------- 1 me   me   0 2018-03-06 14:52 foo.txt
+`}
+/>
+
+`600` argumentini berib, egasining ruxsatlarini o‘qish va yozishga o‘rnatdik, guruh egasi va dunyodan esa barcha ruxsatlarni olib tashladik. Sakkizlikdan ikkilikka moslikni eslab qolish noqulaydek tuyulishi mumkin bo‘lsa-da, odatda faqat bir nechta keng tarqalganlaridan foydalanishga to‘g‘ri keladi: 7 (`rwx`), 6 (`rw-`), 5 (`r-x`), 4 (`r--`) va 0 (`---`).
+
+<HayotiyMisol sarlavha="Uch qavatli chiroq kaliti">
+  Har bir foydalanuvchi sinfi uchun uchta kalitli panel bor deb tasavvur qiling: “o‘qish” kaliti 4 ball, “yozish” — 2 ball, “bajarish” — 1 ball. Yoqilgan kalitlar ballari qo‘shiladi: hammasi yoqilgan bo‘lsa 4+2+1 = 7, o‘qish va bajarish — 4+1 = 5. Har qanday kombinatsiya 0 dan 7 gacha bo‘lgan yagona son beradi — shuning uchun `755` uchta panelning holatini uchta raqam bilan to‘liq aytib beradi.
+</HayotiyMisol>
+
+`chmod` fayl rejimlarini ko‘rsatish uchun <Atama en="symbolic notation">simvolik yozuv</Atama>ni ham qo‘llab-quvvatlaydi. Simvolik yozuv uch qismga bo‘linadi:
+
+- O‘zgarish kimga ta’sir qiladi
+- Qanday amal bajariladi
+- Qanday ruxsat o‘rnatiladi
+
+Kimga ta’sir qilishini ko‘rsatish uchun 9.5-jadvalda ko‘rsatilganidek, `u`, `g`, `o` va `a` belgilarining kombinatsiyasidan foydalaniladi.
+
+**9.5-jadval. chmod simvolik yozuvi**
+
+| Belgi | Ma’nosi |
+| --- | --- |
+| `u` | “user” (foydalanuvchi)ning qisqartmasi, lekin fayl yoki katalog egasini bildiradi. |
+| `g` | Guruh egasi. |
+| `o` | “others” (boshqalar)ning qisqartmasi, lekin dunyoni bildiradi. |
+| `a` | “all” (hammasi)ning qisqartmasi. Bu `u`, `g` va `o` ning birikmasi. |
+
+Agar hech qanday belgi ko‘rsatilmasa, “all” (hammasi) nazarda tutiladi. Amal ruxsat qo‘shilishini bildiruvchi `+`, ruxsat olib tashlanishini bildiruvchi `-` yoki faqat ko‘rsatilgan ruxsatlar qo‘llanib, qolgan barchasi olib tashlanishini bildiruvchi `=` bo‘lishi mumkin.
+
+Ruxsatlar `r`, `w` va `x` belgilari bilan ko‘rsatiladi. 9.6-jadvalda simvolik yozuvga oid ba’zi misollar keltirilgan.
+
+**9.6-jadval. chmod simvolik yozuviga misollar**
+
+| Yozuv | Ma’nosi |
+| --- | --- |
+| `u+x` | Egasiga bajarish ruxsatini qo‘shadi. |
+| `u-x` | Egasidan bajarish ruxsatini olib tashlaydi. |
+| `+x` | Egasi, guruh va dunyoga bajarish ruxsatini qo‘shadi. `a+x` ga teng. |
+| `o-rw` | Egasi va guruh egasidan boshqa hammadan o‘qish va yozish ruxsatlarini olib tashlaydi. |
+| `go=rw` | Guruh egasi va egasidan boshqa hammaga o‘qish va yozish ruxsatlarini o‘rnatadi. Agar guruh egasida yoki dunyoda avval bajarish ruxsati bo‘lgan bo‘lsa, u olib tashlanadi. |
+| `u+x,go=rx` | Egasiga bajarish ruxsatini qo‘shadi va guruh hamda boshqalar uchun ruxsatlarni o‘qish va bajarishga o‘rnatadi. Bir nechta ko‘rsatma vergul bilan ajratilishi mumkin. |
+
+Ba’zi odamlar sakkizlik yozuvni afzal ko‘radi, ba’zilari esa simvolik yozuvni juda yaxshi ko‘radi. Simvolik yozuvning afzalligi shundaki, u boshqa atributlarga tegmasdan bitta atributni o‘rnatish imkonini beradi.
+
+Quyidagi laboratoriyada bitlarni bosib almashtirishingiz yoki `chmod` argumentini yozib, uni joriy rejimga qo‘llashingiz mumkin. Sakkizlik argument rejimni butunlay almashtirishiga, simvolik argument esa faqat ko‘rsatilgan bitlarga tegishiga e’tibor bering.
+
+<Rasm izoh="9.2-rasm. Fayl rejimi laboratoriyasi: bitlarni bosing, 9.3-jadvaldagi namunalarni tanlang yoki chmod argumentini (600, u+x, go=rw…) yozib bajaring">
+  <ChmodLab />
+</Rasm>
+
+Batafsil ma’lumot va parametrlar ro‘yxati uchun `chmod` man sahifasini ko‘rib chiqing. `--recursive` parametri haqida bir ogohlantirish: u ham fayllarga, ham kataloglarga ta’sir qiladi, shuning uchun biz umid qilganchalik foydali emas, chunki fayllar va kataloglarning bir xil ruxsatlarga ega bo‘lishini kamdan-kam xohlaymiz.
+
+<Eslatma tur="maslahat">
+  Bu muammoni katta `X` harfi hal qiladi: `chmod -R u=rwX,go=rX loyiha/` — `X` bajarish ruxsatini faqat kataloglarga (va allaqachon kimdir uchun bajariladigan fayllarga) beradi, oddiy fayllar bajariladigan bo‘lib qolmaydi. Fayl va kataloglarga butunlay boshqa-boshqa rejim kerak bo‘lsa, 17-bobda ko‘radigan `find` bilan ajratiladi: `find loyiha -type d -exec chmod 755 {} +`. Faylning joriy rejimini sakkizlik ko‘rinishda bilish uchun: `stat -c '%a %A %n' foo.txt`.
+</Eslatma>
+
+### Grafik interfeys orqali fayl rejimini o‘rnatish
+
+Endi fayl va kataloglarga ruxsatlar qanday o‘rnatilishini ko‘rganimizdan keyin, grafik interfeysdagi ruxsatlar oynalarini yaxshiroq tushuna olamiz. Files (GNOME) va Dolphin (KDE) dasturlarida fayl yoki katalog belgisi ustida sichqonchaning o‘ng tugmasini bosish xususiyatlar oynasini ochadi. Kitobdagi 9-1-rasmda GNOME’dan misol keltirilgan: unda egasi, guruh va dunyo uchun sozlamalar ko‘rinadi — ular aynan biz o‘rgangan uchta sinf va o‘qish/yozish/bajarish ruxsatlariga mos keladi.
+
+<Eslatma tur="eslatma">
+  Bu yerda kitobdagi GNOME oynasining skrinshoti keltirilmagan; uning vazifasini yuqoridagi 9.2-rasm bajaradi. Zamonaviy GNOME Files’da ruxsatlar “Properties” → “Permissions” bo‘limida joylashgan va har bir sinf uchun “None / Read-Only / Read and Write” kabi ochiladigan ro‘yxatlar shaklida berilgan.
+</Eslatma>
+
+### umask: standart ruxsatlarni belgilash
+
+`umask` buyrug‘i fayl yaratilganda unga beriladigan standart ruxsatlarni boshqaradi. U fayl rejimi atributlaridan olib tashlanadigan bitlar <Atama en="mask">niqob</Atama>ini ifodalash uchun sakkizlik yozuvdan foydalanadi. Keling, ko‘rib chiqaylik.
+
+<Terminal
+  session={`
+$ rm -f foo.txt
+$ umask
+0002
+$ > foo.txt
+$ ls -l foo.txt
+-rw-rw-r-- 1 me   me   0 2018-03-06 14:53 foo.txt
+`}
+/>
+
+Avval yangidan boshlayotganimizga ishonch hosil qilish uchun `foo.txt` ning har qanday eski nusxasini o‘chirdik. Keyin joriy qiymatni ko‘rish uchun `umask` buyrug‘ini argumentsiz ishga tushirdik. U `0002` qiymati bilan javob berdi (`0022` ham keng tarqalgan standart qiymat), bu — niqobimizning sakkizlik ko‘rinishi. Keyin `foo.txt` faylining yangi nusxasini yaratib, uning ruxsatlarini kuzatamiz.
+
+Ko‘rib turganimizdek, egasi ham, guruh ham o‘qish va yozish ruxsatini oladi, qolgan hamma esa faqat o‘qish ruxsatini oladi. Dunyoda yozish ruxsati bo‘lmasligining sababi — niqobning qiymati. Misolimizni takrorlaylik, bu safar niqobni o‘zimiz o‘rnatamiz.
+
+<Terminal
+  session={`
+$ rm foo.txt
+$ umask 0000
+$ > foo.txt
+$ ls -l foo.txt
+-rw-rw-rw- 1 me   me   0 2018-03-06 14:58 foo.txt
+`}
+/>
+
+Niqobni `0000` ga o‘rnatganimizda (amalda uni o‘chirib qo‘yganimizda), fayl endi dunyo uchun yoziladigan bo‘lib qolganini ko‘ramiz. Bu qanday ishlashini tushunish uchun yana sakkizlik sonlarga qarashimiz kerak. Agar niqobni olib, uni ikkilik ko‘rinishga yoysak va atributlar bilan solishtirsak, nima bo‘layotganini ko‘ramiz.
+
+```
+Asl fayl rejimi   --- rw- rw- rw-
+Niqob             000 000 000 010
+Natija            --- rw- rw- r--
+```
+
+Hozircha boshidagi nollarga e’tibor bermang (ularga birozdan keyin qaytamiz) va shuni kuzatingki, niqobda 1 paydo bo‘lgan joyda atribut olib tashlandi — bu holatda dunyoning yozish ruxsati. Niqob aynan shu ishni qiladi. Niqobning ikkilik qiymatida 1 paydo bo‘lgan har bir joyda atribut o‘chiriladi. `0022` niqob qiymatiga qarasak, u nima qilishini ko‘ramiz.
+
+```
+Asl fayl rejimi   --- rw- rw- rw-
+Niqob             000 000 010 010
+Natija            --- rw- r-- r--
+```
+
+Yana ikkilik qiymatda 1 paydo bo‘lgan joyda mos atribut o‘chiriladi. Bu qanday ishlashiga ko‘nikish uchun bir nechta qiymat bilan o‘ynab ko‘ring (yettiliklarni ham sinab ko‘ring).
+
+<Rasm izoh="9.3-rasm. umask hisoblagichi: niqobdagi har bir 1 bit asl rejimdagi mos ruxsatni “o‘chiradi” (fayl uchun asl rejim 666, katalog uchun 777)">
+  <UmaskLab />
+</Rasm>
+
+Ishingiz tugagach, tozalashni unutmang.
+
+<Terminal
+  session={`
+$ rm foo.txt; umask 0002
+`}
+/>
+
+Ko‘pincha niqobni o‘zgartirishga to‘g‘ri kelmaydi; distributivingiz taqdim etgan standart qiymat yetarli bo‘ladi. Biroq ba’zi yuqori xavfsizlik talab qilinadigan vaziyatlarda uni boshqarishni xohlaymiz.
+
+<Tarif atama="umask" asl="user file-creation mode mask">
+  Jarayonning har bir yangi fayl yoki katalog yaratganida qo‘llanadigan “ruxsatlarni olib tashlash” niqobi. Dastur so‘ragan rejimdan (fayllar uchun odatda 666, kataloglar uchun 777) niqobdagi 1 bitlarga mos ruxsatlar olib tashlanadi. `umask` ayirish emas, bitli “ichida bo‘lmaganlarni qoldirish” amali: masalan, 666 va 0007 niqob 660 beradi, 666 − 7 = 659 emas.
+</Tarif>
+
+<Eslatma tur="maslahat">
+  `umask -S` niqobni simvolik ko‘rinishda — yangi fayllar oladigan ruxsatlar sifatida chiqaradi: `u=rwx,g=rwx,o=rx`. Zamonaviy tizimlarda standart `umask` ko‘pincha login vaqtida PAM tomonidan (`/etc/login.defs` dagi `UMASK` yoki `pam_umask`) o‘rnatiladi.
+</Eslatma>
+
+### Ba’zi maxsus ruxsatlar
+
+Odatda sakkizlik ruxsat niqobini uch xonali son sifatida ko‘rsak-da, uni to‘rt xonali qilib ifodalash texnik jihatdan to‘g‘riroq. Nega? Chunki o‘qish, yozish va bajarish ruxsatlaridan tashqari kamroq ishlatiladigan boshqa ruxsat sozlamalari ham bor.
+
+Ularning birinchisi — <Atama en="setuid bit">setuid biti</Atama> (sakkizlikda 4000). U bajariladigan faylga qo‘llanganda, samarali foydalanuvchi identifikatorini haqiqiy foydalanuvchinikidan (dasturni haqiqatda ishga tushirayotgan foydalanuvchinikidan) dastur egasinikiga o‘zgartiradi. Ko‘pincha bu superfoydalanuvchiga tegishli bir nechta dasturga beriladi. Oddiy foydalanuvchi setuid root dasturni ishga tushirganda, dastur superfoydalanuvchining samarali imtiyozlari bilan ishlaydi. Bu dasturga oddiy foydalanuvchi uchun odatda taqiqlangan fayl va kataloglarga kirish imkonini beradi. Albatta, bu xavfsizlik bilan bog‘liq xavotirlarni keltirib chiqargani uchun, setuid dasturlar soni mutlaq minimumda saqlanishi kerak.
+
+Ikkinchi kam ishlatiladigan sozlama — <Atama en="setgid bit">setgid biti</Atama> (sakkizlikda 2000). U ham setuid biti kabi samarali guruh identifikatorini haqiqiy foydalanuvchining haqiqiy guruh identifikatoridan fayl egasinikiga o‘zgartiradi. Agar setgid biti katalogga o‘rnatilsa, katalogda yangi yaratilgan fayllar yaratuvchining guruhiga emas, katalogning guruhiga tegishli bo‘ladi. Bu umumiy guruh a’zolari fayl egasining asosiy guruhidan qat’i nazar katalogdagi barcha fayllarga kirishi kerak bo‘lgan umumiy katalogda foydali.
+
+Uchinchisi <Atama en="sticky bit">sticky bit</Atama> (yopishqoq bit, sakkizlikda 1000) deb ataladi. Bu qadimiy Unix’dan qolgan meros bo‘lib, u yerda bajariladigan faylni “almashtirib (swap) bo‘lmaydigan” deb belgilash mumkin edi. Linux fayllardagi sticky bitga e’tibor bermaydi, ammo u katalogga qo‘llansa, foydalanuvchilarga fayllarni o‘chirish yoki nomini o‘zgartirishga yo‘l qo‘ymaydi — agar foydalanuvchi katalog egasi, fayl egasi yoki superfoydalanuvchi bo‘lmasa. Bu ko‘pincha `/tmp` kabi umumiy katalogga kirishni boshqarish uchun ishlatiladi.
+
+<HayotiyMisol sarlavha="Uch maxsus belgi hayotda">
+  **setuid** — mehmonxona xodimiga berilgan “bosh kalit” bilan ishlaydigan maxsus xizmat: mehmon (oddiy foydalanuvchi) o‘z xonasidagi seyfning kodini almashtirishni so‘raydi, xodim esa buni ma’muriyat nomidan bajaradi. `passwd` dasturi xuddi shunday: oddiy foydalanuvchi uni ishga tushiradi, lekin u faqat root yoza oladigan `/etc/shadow` ga o‘zgarishni kiritadi. **setgid katalog** — bo‘limning umumiy papkasi: kim nima qo‘ymasin, hujjat avtomatik ravishda “bo‘lim mulki” bo‘ladi. **sticky bit** — vokzaldagi saqlash kameralari: hamma o‘z yukini qo‘ya oladi, lekin faqat o‘zinikini olib keta oladi.
+</HayotiyMisol>
+
+Quyida bu maxsus ruxsatlarni o‘rnatish uchun `chmod` ni simvolik yozuv bilan ishlatish misollari keltirilgan. Avval dasturga setuid berish misoli:
+
+<Terminal animate={false} session={`
+$ chmod u+s program
+`} />
+
+Keyin katalogga setgid berish misoli:
+
+<Terminal animate={false} session={`
+$ chmod g+s dir
+`} />
+
+Va nihoyat, katalogga sticky bit berish misoli:
+
+<Terminal animate={false} session={`
+$ chmod +t dir
+`} />
+
+`ls` natijasini ko‘rib chiqayotganda maxsus ruxsatlarni aniqlash mumkin. Mana bir nechta misol. Avval setuid bo‘lgan dastur misoli:
+
+```
+-rwsr-xr-x
+```
+
+Mana setgid atributiga ega katalog misoli:
+
+```
+drwxrwsr-x
+```
+
+Mana sticky bit o‘rnatilgan katalog misoli:
+
+```
+drwxrwxrwt
+```
+
+<Eslatma tur="eslatma">
+  Bularni o‘z tizimingizda ko‘ring: `ls -l /usr/bin/passwd` (setuid, `-rwsr-xr-x`) va `ls -ld /tmp` (sticky, `drwxrwxrwt`). Agar `s` yoki `t` o‘rnida katta `S`/`T` ko‘rsangiz, maxsus bit o‘rnatilgan, lekin uning ostidagi `x` yo‘q (ko‘pincha bu xato sozlama belgisi). 9.2-rasmdagi laboratoriyada ham maxsus bitlarni yoqib, buni sinab ko‘rishingiz mumkin. Tizimdagi barcha setuid dasturlarni topish: `find / -perm -4000 -type f 2>/dev/null`.
+</Eslatma>
+
+## Shaxsni o‘zgartirish
+
+Turli vaqtlarda boshqa foydalanuvchining shaxsini olish zarur bo‘lib qolishi mumkin. Ko‘pincha biror ma’muriy vazifani bajarish uchun superfoydalanuvchi imtiyozlariga ega bo‘lishni xohlaymiz, ammo, masalan, hisobni sinash uchun boshqa oddiy foydalanuvchiga “aylanish” ham mumkin. Boshqa shaxsni olishning uchta usuli bor:
+
+1. Tizimdan chiqib, boshqa foydalanuvchi sifatida qayta kirish.
+2. `su` buyrug‘idan foydalanish.
+3. `sudo` buyrug‘idan foydalanish.
+
+Birinchi usulni o‘tkazib yuboramiz, chunki uni qanday qilishni bilamiz va unda qolgan ikkitasining qulayligi yo‘q. O‘z shell seansimiz ichidan turib `su` buyrug‘i boshqa foydalanuvchining shaxsini olish va o‘sha foydalanuvchi identifikatori bilan yangi shell seansini boshlash yoki o‘sha foydalanuvchi sifatida bitta buyruqni bajarish imkonini beradi. `sudo` buyrug‘i esa ma’murga `/etc/sudoers` deb ataladigan konfiguratsiya faylini sozlash va muayyan foydalanuvchilarga boshqa shaxs nomidan bajarishga ruxsat berilgan aniq buyruqlarni belgilash imkonini beradi. Qaysi buyruqdan foydalanish ko‘p jihatdan siz ishlatayotgan Linux distributiviga bog‘liq. Distributivingizda, ehtimol, ikkala buyruq ham bor, ammo uning sozlamalari ulardan biriga ustunlik beradi. `su` dan boshlaymiz.
+
+### su: shellni boshqa foydalanuvchi va guruh identifikatorlari bilan ishga tushirish
+
+`su` buyrug‘i shellni boshqa foydalanuvchi sifatida ishga tushirish uchun ishlatiladi. Buyruq sintaksisi quyidagicha:
+
+<QatorTahlili
+  izoh="9.4-rasm. su buyrug‘ining sintaksisi (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "su", nom: "buyruq", izoh: "“substitute user” — foydalanuvchini almashtirish. Ba’zan “super user” deb ham izohlanadi." },
+    { matn: "[-[l]]", nom: "ixtiyoriy: login shell", izoh: "-l (yoki qisqacha -) berilsa, yangi shell login shell bo‘ladi: foydalanuvchining muhiti yuklanadi va ishchi katalog uning uy katalogiga o‘zgaradi. Odatda aynan shu kerak bo‘ladi." },
+    { matn: "[user]", nom: "ixtiyoriy: foydalanuvchi", izoh: "Kimga aylanish. Ko‘rsatilmasa, superfoydalanuvchi (root) nazarda tutiladi." },
+  ]}
+/>
+
+Agar `-l` parametri berilsa, hosil bo‘lgan shell seansi ko‘rsatilgan foydalanuvchi uchun <Atama en="login shell">login shell</Atama> bo‘ladi. Bu foydalanuvchining muhiti yuklanishini va ishchi katalog foydalanuvchining uy katalogiga o‘zgarishini anglatadi. Odatda bizga aynan shu kerak bo‘ladi. Agar foydalanuvchi ko‘rsatilmasa, superfoydalanuvchi nazarda tutiladi. E’tibor bering: (g‘alati, ammo) `-l` ni `-` ga qisqartirish mumkin va u ko‘pincha shu shaklda ishlatiladi. Superfoydalanuvchi uchun shellni ishga tushirish uchun quyidagini qilamiz:
+
+<Terminal
+  session={`
+$ su -
+Password:
+[root@linuxbox ~]#
+`}
+/>
+
+Buyruqni kiritgandan keyin bizdan superfoydalanuvchi paroli so‘raladi. Agar u to‘g‘ri kiritilsa, bu shellda superfoydalanuvchi imtiyozlari borligini bildiruvchi yangi shell taklif satri paydo bo‘ladi (oxirida `$` emas, `#` turadi), joriy ishchi katalog esa endi superfoydalanuvchining uy katalogi (odatda `/root`) bo‘ladi. Yangi shellga kirgach, buyruqlarni superfoydalanuvchi sifatida bajarishimiz mumkin. Ishimiz tugagach, oldingi shellga qaytish uchun `exit` deb yozamiz.
+
+<Terminal
+  session={`
+[root@linuxbox ~]# exit
+[me@linuxbox ~]$
+`}
+/>
+
+`su` dan quyidagicha foydalanib, yangi interaktiv shell boshlash o‘rniga bitta buyruqni bajarish ham mumkin:
+
+```
+su -c 'buyruq'
+```
+
+Bu shaklda bitta buyruq qatori bajarish uchun yangi shellga uzatiladi. Buyruqni qo‘shtirnoq ichiga olish muhim, chunki kengaytirish bizning shellimizda emas, yangi shellda sodir bo‘lishini xohlaymiz.
+
+<Terminal
+  session={`
+$ su -c 'ls -l /root/*'
+Password:
+-rw------- 1 root root    754 2007-08-11 03:19 /root/anaconda-ks.cfg
+
+/root/Mail:
+total 0
+[me@linuxbox ~]$
+`}
+/>
+
+### sudo: buyruqni boshqa foydalanuvchi sifatida bajarish
+
+`sudo` buyrug‘i ko‘p jihatdan `su` ga o‘xshaydi, ammo uning muhim qo‘shimcha imkoniyatlari bor. Ma’mur `sudo` ni oddiy foydalanuvchiga buyruqlarni boshqa foydalanuvchi (odatda superfoydalanuvchi) sifatida nazorat ostida bajarishga ruxsat beradigan qilib sozlashi mumkin. Xususan, foydalanuvchi bir yoki bir nechta aniq buyruq bilan cheklanishi va boshqalariga ruxsat berilmasligi mumkin. Yana bir muhim farq shundaki, `sudo` dan foydalanish superfoydalanuvchi parolini bilishni talab qilmaydi. `sudo` orqali autentifikatsiya foydalanuvchining o‘z parolini talab qiladi. Masalan, `sudo` bizga superfoydalanuvchi imtiyozlarini talab qiladigan `backup_script` nomli to‘qima zaxira nusxa dasturini ishga tushirishga ruxsat beradigan qilib sozlangan bo‘lsin. `sudo` bilan bu quyidagicha bajariladi:
+
+<Terminal
+  session={`
+$ sudo backup_script
+Password:
+System Backup Starting...
+`}
+/>
+
+Buyruqni kiritgandan keyin bizdan (superfoydalanuvchining emas) o‘z parolimiz so‘raladi va autentifikatsiya tugagach, ko‘rsatilgan buyruq bajariladi. `su` va `sudo` o‘rtasidagi muhim farqlardan biri shuki, `sudo` yangi shell ishga tushirmaydi va boshqa foydalanuvchining muhitini ham yuklamaydi. Bu buyruqlarni `sudo` siz ishlatgandagidan boshqacha qo‘shtirnoqqa olish shart emasligini anglatadi. Shuni ta’kidlash kerakki, bu xatti-harakatni turli parametrlar bilan o‘zgartirish mumkin. Shuningdek, `-i` parametrini ko‘rsatib, `sudo` yordamida interaktiv superfoydalanuvchi seansini (xuddi `su -` kabi) boshlash mumkin. Tafsilotlar uchun `sudo` man sahifasiga qarang.
+
+`sudo` qanday imtiyozlar berishini ko‘rish uchun ularni ro‘yxat qilish uchun `-l` parametridan foydalaning.
+
+<Terminal
+  session={`
+$ sudo -l
+User me may run the following commands on this host:
+    (ALL) ALL
+`}
+/>
+
+<Mermaid
+  izoh="9.5-rasm. su va sudo: kimning paroli so‘raladi va nima ishga tushadi"
+  chart={`
+flowchart LR
+  U["Oddiy foydalanuvchi<br/>me"] -->|"su -"| SP["root paroli"] --> SH["Yangi root shell<br/>(# taklif satri)"]
+  U -->|"sudo buyruq"| MP["me ning o‘z paroli"] --> CHK{"/etc/sudoers<br/>ruxsat beradimi?"}
+  CHK -->|ha| CMD["Faqat shu buyruq<br/>root sifatida"]
+  CHK -->|yo‘q| NO["Rad etiladi<br/>va jurnalga yoziladi"]
+  style SH fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+  style CMD fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+`}
+/>
+
+<YonLavha sarlavha="Ubuntu va sudo" asl="Ubuntu and sudo">
+
+Oddiy foydalanuvchilar uchun takrorlanib turadigan muammolardan biri — superfoydalanuvchi imtiyozlarini talab qiladigan ba’zi vazifalarni qanday bajarish. Bu vazifalarga dasturlarni o‘rnatish va yangilash, tizim konfiguratsiya fayllarini tahrirlash va qurilmalarga kirish kiradi. Windows olamida bu ko‘pincha foydalanuvchilarga ma’muriy imtiyozlar berish orqali amalga oshiriladi. Bu foydalanuvchilarga ushbu vazifalarni bajarish imkonini beradi. Biroq bu foydalanuvchi ishga tushirgan dasturlarga ham xuddi shunday imkoniyatlarni beradi. Ko‘p hollarda bu ma’qul, ammo u viruslar kabi zararli dasturlarga (malware) ham kompyuterda erkin hukmronlik qilish imkonini beradi.
+
+Unix olamida, Unix’ning ko‘p foydalanuvchilik merosi tufayli, oddiy foydalanuvchilar va ma’murlar o‘rtasida har doim kattaroq farq bo‘lgan. Unix’da qo‘llaniladigan yondashuv — superfoydalanuvchi imtiyozlarini faqat kerak bo‘lganda berish. Buning uchun odatda `su` va `sudo` buyruqlaridan foydalaniladi.
+
+Bir necha yil oldingacha ko‘pchilik Linux distributivlari bu maqsadda `su` ga tayangan. `su` `sudo` talab qiladigan sozlashni talab qilmasdi, root hisobiga ega bo‘lish esa Unix’da an’anaviy. Bu muammoni keltirib chiqardi. Foydalanuvchilarda keraksiz holda root sifatida ishlash vasvasasi paydo bo‘ldi. Aslida ba’zi foydalanuvchilar o‘z tizimlarini faqat root foydalanuvchi sifatida boshqarishgan, chunki bu o‘sha jonga tegadigan “permission denied” xabarlarining hammasidan xalos qiladi. Linux tizimining xavfsizligini Windows tizimi darajasiga tushirish aynan shunday bo‘ladi. Yaxshi fikr emas.
+
+Ubuntu paydo bo‘lganda, uning yaratuvchilari boshqa yo‘l tutishdi. Sukut bo‘yicha Ubuntu root hisobiga kirishni o‘chirib qo‘yadi (hisob uchun parol o‘rnatmaslik orqali) va buning o‘rniga superfoydalanuvchi imtiyozlarini berish uchun `sudo` dan foydalanadi. Dastlabki foydalanuvchi hisobiga `sudo` orqali superfoydalanuvchi imtiyozlariga to‘liq kirish huquqi beriladi va u keyingi foydalanuvchi hisoblariga ham shunga o‘xshash vakolatlar berishi mumkin.
+
+</YonLavha>
+
+<Eslatma tur="maslahat">
+  `/etc/sudoers` faylini hech qachon oddiy matn muharriri bilan tahrirlamang — `sudo visudo` dan foydalaning: u saqlashdan oldin sintaksisni tekshiradi, xato fayl esa `sudo` ni butunlay ishdan chiqarib, sizni tizimdan “qulflab” qo‘yishi mumkin. Qo‘shimcha qoidalarni `/etc/sudoers.d/` katalogidagi alohida fayllarga yozish qulayroq. `sudo -s` joriy muhit bilan root shell ochadi, `sudo -k` esa “ishonch” taymerini darhol bekor qiladi.
+</Eslatma>
+
+### chown: fayl egasi va guruhini o‘zgartirish
+
+`chown` buyrug‘i fayl yoki katalogning egasi va guruh egasini o‘zgartirish uchun ishlatiladi. Bu buyruqdan foydalanish uchun superfoydalanuvchi imtiyozlari talab qilinadi. `chown` sintaksisi quyidagicha ko‘rinadi:
+
+<QatorTahlili
+  izoh="9.6-rasm. chown buyrug‘ining sintaksisi (qismlar ustiga bosing)"
+  qismlar={[
+    { matn: "chown", nom: "buyruq", izoh: "“change owner” — egasini o‘zgartirish. Superfoydalanuvchi huquqi talab qilinadi." },
+    { matn: "[owner]", nom: "ixtiyoriy: yangi ega", izoh: "Yangi egasining nomi yoki uid raqami. Tushirib qoldirilsa (masalan, :admins), ega o‘zgarmaydi." },
+    { matn: "[:[group]]", nom: "ixtiyoriy: ikki nuqta va guruh", izoh: "Ikki nuqtadan keyin yangi guruh. Ikki nuqta bor-u, guruh yozilmagan bo‘lsa (bob:), guruh yangi egasining kirish guruhiga o‘zgaradi." },
+    { matn: "file...", nom: "bir yoki bir nechta fayl", izoh: "Uch nuqta argument takrorlanishi mumkinligini bildiradi — bir vaqtda bir nechta fayl ko‘rsatish mumkin." },
+  ]}
+/>
+
+`chown` buyruqning birinchi argumentiga qarab fayl egasini va/yoki faylning guruh egasini o‘zgartirishi mumkin. 9.7-jadvalda ba’zi misollar keltirilgan.
+
+**9.7-jadval. chown argumentlariga misollar**
+
+| Argument | Natija |
+| --- | --- |
+| `bob` | Fayl egasini joriy egasidan `bob` foydalanuvchisiga o‘zgartiradi. |
+| `bob:users` | Fayl egasini joriy egasidan `bob` foydalanuvchisiga o‘zgartiradi va faylning guruh egasini `users` guruhiga o‘zgartiradi. |
+| `:admins` | Guruh egasini `admins` guruhiga o‘zgartiradi. Fayl egasi o‘zgarmaydi. |
+| `bob:` | Fayl egasini joriy egasidan `bob` foydalanuvchisiga o‘zgartiradi va guruh egasini `bob` foydalanuvchisining kirish guruhiga o‘zgartiradi. |
+
+Faraz qilaylik, bizda ikkita foydalanuvchi bor: superfoydalanuvchi imtiyozlariga kira oladigan `janet` va bunday huquqqa ega bo‘lmagan `tony`. `janet` foydalanuvchisi faylni o‘z uy katalogidan `tony` ning uy katalogiga nusxalamoqchi. `janet` `tony` ning faylni tahrirlay olishini xohlagani uchun, nusxalangan faylning egasini `janet` dan `tony` ga o‘zgartiradi.
+
+<Terminal
+  session={`
+[janet@linuxbox ~]$ sudo cp myfile.txt ~tony
+Password:
+[janet@linuxbox ~]$ sudo ls -l ~tony/myfile.txt
+-rw-r--r-- 1 root  root  root 2018-03-20 14:30 /home/tony/myfile.txt
+[janet@linuxbox ~]$ sudo chown tony: ~tony/myfile.txt
+[janet@linuxbox ~]$ sudo ls -l ~tony/myfile.txt
+-rw-r--r-- 1 tony  tony  tony 2018-03-20 14:30 /home/tony/myfile.txt
+`}
+/>
+
+Bu yerda `janet` foydalanuvchisi faylni o‘z katalogidan `tony` foydalanuvchisining uy katalogiga nusxalaganini ko‘ramiz. Keyin `janet` fayl egasini `root` dan (`sudo` ishlatilgani natijasi) `tony` ga o‘zgartiradi. Birinchi argumentdagi oxirgi ikki nuqtadan foydalanib, `janet` faylning guruh egaligini ham `tony` ning kirish guruhiga — u `tony` guruhi bo‘lib chiqdi — o‘zgartirdi.
+
+E’tibor bering: `sudo` ning birinchi ishlatilishidan keyin `janet` dan parol so‘ralmadi. Buning sababi — ko‘pchilik sozlamalarda `sudo` taymeri tugaguncha sizga bir necha daqiqa “ishonadi”.
+
+<Eslatma tur="eslatma">
+  Kitobdagi `ls -l` natijasida o‘lcham ustuni o‘rnida xato bilan uchinchi marta `root`/`tony` yozilgan; haqiqiy natijada u yerda faylning baytlardagi hajmi turadi. Ubuntu’da `sudo` ishonch muddati sukut bo‘yicha 15 daqiqa (sudo’ning o‘z standarti — 5 daqiqa).
+</Eslatma>
+
+### chgrp: guruh egaligini o‘zgartirish
+
+Unix’ning eski versiyalarida `chown` buyrug‘i faqat fayl egaligini o‘zgartirgan, guruh egaligini emas. Buning uchun alohida buyruq — `chgrp` ishlatilgan. U ham deyarli `chown` kabi ishlaydi, faqat imkoniyatlari cheklanganroq.
+
+## Imtiyozlarimizni amalda qo‘llash
+
+Endi ruxsatlar bilan bog‘liq bu narsalar qanday ishlashini o‘rganganimizdan keyin, ularni namoyish qilish vaqti keldi. Biz keng tarqalgan muammo — umumiy katalog sozlash yechimini ko‘rsatamiz. Tasavvur qilaylik, bizda `bill` va `karen` ismli ikkita foydalanuvchi bor. Ikkalasining ham musiqa to‘plamlari bor va ular musiqa fayllarini Ogg Vorbis yoki MP3 formatida saqlaydigan umumiy katalog sozlamoqchi. `bill` foydalanuvchisi `sudo` orqali superfoydalanuvchi imtiyozlariga kira oladi.
+
+Birinchi navbatda `bill` ham, `karen` ham a’zo bo‘ladigan guruh yaratilishi kerak. Grafik foydalanuvchilarni boshqarish vositasidan foydalanib, `bill` `music` nomli guruh yaratadi va unga `bill` hamda `karen` foydalanuvchilarini qo‘shadi (kitobdagi 9-2-rasmda bu jarayon ko‘rsatilgan).
+
+<Eslatma tur="maslahat">
+  Ko‘pchilik zamonaviy distributivlarda guruhlarni boshqaradigan grafik vosita sukut bo‘yicha o‘rnatilmagan, shuning uchun buni buyruqlar qatorida qilish osonroq: `sudo groupadd music`, so‘ng `sudo usermod -aG music bill` va `sudo usermod -aG music karen` (`-a` muhim — usiz foydalanuvchi boshqa barcha qo‘shimcha guruhlaridan chiqarib yuboriladi). Yangi guruh a’zoligi foydalanuvchi tizimga qayta kirgandan keyin kuchga kiradi (yoki joriy shellda `newgrp music`).
+</Eslatma>
+
+Keyin `bill` musiqa fayllari uchun katalog yaratadi.
+
+<Terminal
+  session={`
+[bill@linuxbox ~]$ sudo mkdir /usr/local/share/Music
+Password:
+`}
+/>
+
+`bill` o‘z uy katalogidan tashqaridagi fayllar bilan ishlayotgani uchun superfoydalanuvchi imtiyozlari talab qilinadi. Katalog yaratilgandan keyin u quyidagi egalik va ruxsatlarga ega bo‘ladi:
+
+<Terminal
+  session={`
+[bill@linuxbox ~]$ ls -ld /usr/local/share/Music
+drwxr-xr-x 2 root root 4096 2018-03-21 18:05 /usr/local/share/Music
+`}
+/>
+
+Ko‘rib turganimizdek, katalog `root` ga tegishli va uning ruxsat rejimi `755`. Bu katalogni umumiy qilish uchun `bill` guruh egaligini va guruhga yozishga ruxsat beradigan guruh ruxsatlarini o‘zgartirishi kerak.
+
+<Terminal
+  session={`
+[bill@linuxbox ~]$ sudo chown :music /usr/local/share/Music
+[bill@linuxbox ~]$ sudo chmod 775 /usr/local/share/Music
+[bill@linuxbox ~]$ ls -ld /usr/local/share/Music
+drwxrwxr-x 2 root music 4096 2018-03-21 18:05 /usr/local/share/Music
+`}
+/>
+
+Bularning hammasi nimani anglatadi? Bu endi bizda `root` ga tegishli va `music` guruhiga o‘qish va yozish huquqini beradigan `/usr/local/share/Music` katalogi borligini anglatadi. `music` guruhining a’zolari `bill` va `karen`; shunday qilib, `bill` va `karen` `/usr/local/share/Music` katalogida fayllar yarata oladi. Boshqa foydalanuvchilar katalog tarkibini ro‘yxat qila oladi, lekin u yerda fayl yarata olmaydi.
+
+Ammo bizda hali ham muammo bor. Joriy ruxsatlar bilan `Music` katalogi ichida yaratilgan fayl va kataloglar `bill` va `karen` foydalanuvchilarining odatiy ruxsatlariga ega bo‘ladi.
+
+<Terminal
+  session={`
+[bill@linuxbox ~]$ > /usr/local/share/Music/test_file
+[bill@linuxbox ~]$ ls -l /usr/local/share/Music
+-rw-r--r-- 1 bill  bill  0 2018-03-24 20:03 test_file
+`}
+/>
+
+Aslida ikkita muammo bor. Birinchidan, bu tizimdagi standart `umask` — `0022`, u guruh a’zolariga guruhning boshqa a’zolariga tegishli fayllarga yozishga yo‘l qo‘ymaydi. Agar umumiy katalogda faqat fayllar bo‘lganida, bu muammo bo‘lmasdi, ammo bu katalogda musiqa saqlanadi, musiqa esa odatda ijrochilar va albomlar ierarxiyasida tartiblanadi, shuning uchun guruh a’zolari boshqa a’zolar yaratgan kataloglar ichida fayl va kataloglar yarata olishi kerak. `bill` va `karen` foydalanadigan `umask` ni `0002` ga o‘zgartirishimiz kerak.
+
+Ikkinchidan, bir a’zo yaratgan har bir fayl va katalog `music` guruhiga emas, foydalanuvchining asosiy guruhiga tegishli bo‘ladi. Buni katalogga setgid bitini o‘rnatish orqali tuzatish mumkin.
+
+<Terminal
+  session={`
+[bill@linuxbox ~]$ sudo chmod g+s /usr/local/share/Music
+[bill@linuxbox ~]$ ls -ld /usr/local/share/Music
+drwxrwsr-x 2 root music 4096 2018-03-24 20:03 /usr/local/share/Music
+`}
+/>
+
+Endi yangi ruxsatlar muammoni hal qilganini tekshiramiz. `bill` o‘z `umask` ini `0002` ga o‘rnatadi, oldingi sinov faylini o‘chiradi va yangi sinov fayli hamda katalog yaratadi.
+
+<Terminal
+  session={`
+[bill@linuxbox ~]$ umask 0002
+[bill@linuxbox ~]$ rm /usr/local/share/Music/test_file
+[bill@linuxbox ~]$ > /usr/local/share/Music/test_file
+[bill@linuxbox ~]$ mkdir /usr/local/share/Music/test_dir
+[bill@linuxbox ~]$ ls -l /usr/local/share/Music
+drwxrwsr-x 2 bill  music 4096 2018-03-24 20:24 test_dir
+-rw-rw-r-- 1 bill  music    0 2018-03-24 20:22 test_file
+[bill@linuxbox ~]$
+`}
+/>
+
+Endi fayllar ham, kataloglar ham `music` guruhining barcha a’zolariga `Music` katalogi ichida fayl va kataloglar yaratish imkonini beradigan to‘g‘ri ruxsatlar bilan yaratiladi.
+
+Yagona qolgan masala — `umask`. Kerakli sozlama faqat seans oxirigacha amal qiladi va uni qayta o‘rnatish kerak. 11-bobda `umask` o‘zgarishini qanday doimiy qilishni ko‘rib chiqamiz.
+
+<HayotiyMisol sarlavha="Oilaviy fotoalbom javoni">
+  Ikki aka-uka umumiy javonga oilaviy fotoalbomlarni yig‘moqchi. Birinchidan, javon kalitini ikkalasiga ham berish kerak (`chown :music` va `chmod 775`). Ikkinchidan, kim albom qo‘ymasin, u “oila mulki” deb belgilanishi kerak, aks holda har bir albom faqat qo‘ygan odamniki bo‘lib qoladi (`chmod g+s`). Uchinchidan, har biri albom qo‘yganda unga boshqasi ham surat qo‘sha olishiga ruxsat berishi kerak (`umask 0002`). Uchta shartdan bittasi bajarilmasa ham, “umumiy” javon amalda umumiy bo‘lmaydi.
+</HayotiyMisol>
+
+## Parolni o‘zgartirish
+
+Ushbu bobda ko‘rib chiqadigan so‘nggi mavzu — o‘zingiz uchun (va agar superfoydalanuvchi imtiyozlaringiz bo‘lsa, boshqa foydalanuvchilar uchun ham) parol o‘rnatish. Parolni o‘rnatish yoki o‘zgartirish uchun `passwd` buyrug‘idan foydalaniladi. Buyruq sintaksisi quyidagicha:
+
+```
+passwd [user]
+```
+
+O‘z parolingizni o‘zgartirish uchun shunchaki `passwd` buyrug‘ini kiriting. Sizdan eski parolingiz va yangi parolingiz so‘raladi.
+
+<Terminal
+  session={`
+$ passwd
+(current) UNIX password:
+New UNIX password:
+`}
+/>
+
+`passwd` buyrug‘i “kuchli” parollardan foydalanishni talab qilishga harakat qiladi. Bu u juda qisqa, oldingi parollarga juda o‘xshash, lug‘atdagi so‘zlar bo‘lgan yoki osongina taxmin qilinadigan parollarni qabul qilmasligini anglatadi.
+
+<Terminal
+  session={`
+$ passwd
+(current) UNIX password:
+New UNIX password:
+BAD PASSWORD: is too similar to the old one
+New UNIX password:
+BAD PASSWORD: it is WAY too short
+New UNIX password:
+BAD PASSWORD: it is based on a dictionary word
+`}
+/>
+
+Agar sizda superfoydalanuvchi imtiyozlari bo‘lsa, boshqa foydalanuvchining parolini o‘rnatish uchun `passwd` buyrug‘iga argument sifatida foydalanuvchi nomini ko‘rsatishingiz mumkin. Superfoydalanuvchi uchun hisobni bloklash, parol muddatini belgilash va hokazolarga imkon beradigan boshqa parametrlar ham mavjud. Tafsilotlar uchun `passwd` man sahifasiga qarang.
+
+<Eslatma tur="eslatma">
+  Zamonaviy tizimlarda so‘rovlar biroz boshqacha ko‘rinadi (`Current password:`, `New password:`), parol sifatini esa `pam_pwquality` moduli `/etc/security/pwquality.conf` sozlamalari asosida tekshiradi. Parol kiritilayotganda ekranda hech narsa — hatto yulduzchalar ham — ko‘rinmaydi; bu nosozlik emas, xavfsizlik chorasi.
+</Eslatma>
+
+## Xulosa
+
+Ushbu bobda Linux kabi Unix’ga o‘xshash tizimlar fayl va kataloglarni o‘qish, yozish va bajarish huquqlarini berish uchun foydalanuvchi ruxsatlarini qanday boshqarishini ko‘rdik. Bu ruxsatlar tizimining asosiy g‘oyalari Unix’ning ilk kunlariga borib taqaladi va vaqt sinovidan ancha yaxshi o‘tdi. Biroq Unix’ga o‘xshash tizimlardagi o‘z ruxsatlar mexanizmida zamonaviyroq tizimlardagi kabi nozik taqsimlash imkoniyati yo‘q.
+
+<Eslatma tur="eslatma">
+  Muallif tilga olgan “nozik taqsimlash” bugungi Linux’da qo‘shimcha mexanizmlar bilan hal qilinadi: **ACL** (kirishni boshqarish ro‘yxatlari — `setfacl -m u:karen:rw fayl` bilan alohida foydalanuvchiga ruxsat berish, `getfacl` bilan ko‘rish; bunday fayllarda `ls -l` rejim oxirida `+` belgisini ko‘rsatadi), **capabilities** (root huquqlarini bo‘laklarga ajratish, masalan, `ping` ga setuid o‘rniga faqat tarmoq huquqi) hamda SELinux va AppArmor kabi majburiy kirishni boshqarish tizimlari.
+</Eslatma>
+
+### Bobda o‘rganilgan buyruqlar
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `id` | uid, gid va guruh a’zoliklarini ko‘rsatadi |
+| `chmod rejim fayl` | Fayl rejimini sakkizlik (`755`) yoki simvolik (`u+x,go=rx`) yozuvda o‘zgartiradi |
+| `chmod u+s` / `g+s` / `+t` | setuid / setgid / sticky bitlarini o‘rnatadi |
+| `umask [niqob]` | Yangi fayllar ruxsatlari niqobini ko‘rsatadi yoki o‘rnatadi |
+| `su [-[l]] [user]` | Boshqa foydalanuvchi (sukut bo‘yicha root) sifatida shell ochadi |
+| `su -c 'buyruq'` | Bitta buyruqni boshqa foydalanuvchi sifatida bajaradi |
+| `sudo buyruq`, `sudo -l`, `sudo -i` | Buyruqni ruxsat etilgan boshqa shaxs sifatida bajaradi; ruxsatlarni ko‘rsatadi; interaktiv root seansi |
+| `chown [owner][:[group]] fayl…` | Fayl egasi va/yoki guruhini o‘zgartiradi |
+| `chgrp guruh fayl…` | Faylning guruh egasini o‘zgartiradi |
+| `passwd [user]` | Parolni o‘zgartiradi |
+
+### O‘zingizni tekshiring
+
+<Savol s="-rw-r----- rejimini sakkizlik songa aylantiring va har bir sinf nima qila olishini ayting.">
+  `640`: egasi o‘qiy va yoza oladi (4+2), guruh a’zolari faqat o‘qiy oladi (4), boshqalarda hech qanday ruxsat yo‘q (0).
+</Savol>
+
+<Savol s="Faylda sizga yozish ruxsati yo‘q, lekin u turgan katalogda w va x ruxsatlaringiz bor. Faylni o‘chira olasizmi?">
+  Ha. Faylni o‘chirish yoki nomini o‘zgartirish fayl atributlari bilan emas, katalog atributlari bilan belgilanadi (9.2-jadval). Faqat katalogda sticky bit o‘rnatilgan bo‘lsa, begona faylni o‘chira olmaysiz.
+</Savol>
+
+<Savol s="chmod 755 skript.sh va chmod u+x skript.sh buyruqlarining farqi nimada?">
+  `755` rejimni butunlay almashtiradi — avvalgi holatdan qat’i nazar natija `rwxr-xr-x` bo‘ladi. `u+x` esa faqat egasiga bajarish ruxsatini qo‘shadi va qolgan barcha bitlarni o‘zgarishsiz qoldiradi.
+</Savol>
+
+<Savol s="umask 0027 bo‘lsa, yangi fayl va yangi katalog qanday ruxsatlar bilan yaratiladi?">
+  Fayl: 666 dan guruhning `w` va boshqalarning `rwx` bitlari olib tashlanadi → `640` (`-rw-r-----`). Katalog: 777 dan xuddi shu bitlar olib tashlanadi → `750` (`drwxr-x---`).
+</Savol>
+
+<Savol s="su - va sudo buyruq o‘rtasidagi ikkita asosiy farqni ayting.">
+  `su -` root parolini so‘raydi va to‘liq root muhiti bilan yangi shell ochadi. `sudo` esa foydalanuvchining o‘z parolini so‘raydi, `/etc/sudoers` da ruxsat berilgan bitta buyruqni bajaradi va yangi shell ochmaydi (muhit yuklanmaydi).
+</Savol>
+
+<Savol s="Umumiy katalogda yaratilgan fayllar avtomatik ravishda katalog guruhiga tegishli bo‘lishi uchun nima qilish kerak?">
+  Katalogga setgid bitini o‘rnatish kerak: `chmod g+s katalog` (`ls -ld` da `drwxrwsr-x`). Guruh a’zolari bir-birining fayllarini o‘zgartira olishi uchun ularning `umask` i ham `0002` bo‘lishi kerak.
+</Savol>
