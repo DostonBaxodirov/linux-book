@@ -1,0 +1,636 @@
+import RedirectLab from "@/components/animations/RedirectLab";
+import PipelineLab from "@/components/animations/PipelineLab";
+
+Ushbu darsda buyruqlar qatorining, ehtimol, eng ajoyib imkoniyatini ishga solamiz. U <Atama en="I/O redirection">kiritish-chiqarishni yo‘naltirish</Atama> deb ataladi. “I/O” — *input/output*, ya’ni kiritish/chiqarish degani; bu imkoniyat yordamida buyruqlarning kiritish va chiqarish oqimlarini fayllarga va fayllardan yo‘naltirish, shuningdek, bir nechta buyruqni bir-biriga ulab, qudratli buyruq <Atama en="pipelines">konveyerlari</Atama>ni hosil qilish mumkin. Bu imkoniyatni namoyish qilish uchun quyidagi buyruqlarni tanishtiramiz:
+
+| Buyruq | Vazifasi |
+| --- | --- |
+| `cat` | Fayllarni birlashtiradi (*concatenate*) |
+| `sort` | Matn qatorlarini saralaydi |
+| `uniq` | Takrorlangan qatorlarni ko‘rsatadi yoki olib tashlaydi |
+| `grep` | Shablonga mos keladigan qatorlarni chiqaradi |
+| `wc` | Har bir fayldagi qatorlar, so‘zlar va baytlar sonini chiqaradi |
+| `head` | Faylning boshlang‘ich qismini chiqaradi |
+| `tail` | Faylning oxirgi qismini chiqaradi |
+| `tee` | Standart kirishdan o‘qib, standart chiqishga va fayllarga yozadi |
+
+## Standart kirish, chiqish va xatolar
+
+Shu paytgacha ishlatgan dasturlarimizning ko‘pchiligi qandaydir natija chiqaradi. Bu chiqish ko‘pincha ikki turdan iborat bo‘ladi:
+
+- Dasturning natijalari, ya’ni dastur ishlab chiqarish uchun mo‘ljallangan ma’lumotlar
+- Dastur ishi qanday ketayotganini bildiruvchi holat va xato xabarlari
+
+`ls` kabi buyruqqa qarasak, u o‘z natijalarini ham, xato xabarlarini ham ekranga chiqarishini ko‘ramiz.
+
+Unix’ning “hamma narsa fayl” mavzusiga sodiq qolgan holda, `ls` kabi dasturlar aslida o‘z natijalarini <Atama en="standard output">standart chiqish</Atama> (ko‘pincha *stdout* deb yoziladi) deb ataladigan maxsus faylga, holat xabarlarini esa <Atama en="standard error">standart xato</Atama> (*stderr*) deb ataladigan boshqa faylga yuboradi. Odatiy holatda standart chiqish ham, standart xato ham ekranga bog‘langan bo‘lib, disk fayliga saqlanmaydi.
+
+Bundan tashqari, ko‘plab dasturlar <Atama en="standard input">standart kirish</Atama> (*stdin*) deb ataladigan vositadan ma’lumot oladi; u odatda klaviaturaga ulangan bo‘ladi.
+
+Kiritish-chiqarishni yo‘naltirish chiqish qayerga ketishini va kirish qayerdan kelishini o‘zgartirish imkonini beradi. Odatda chiqish ekranga ketadi, kirish esa klaviaturadan keladi, ammo yo‘naltirish yordamida buni o‘zgartirishimiz mumkin.
+
+<Tarif atama="Standart oqimlar" asl="standard streams: stdin, stdout, stderr">
+  Har bir dastur ishga tushganda unga avtomatik ravishda ochib beriladigan uchta ma’lumot kanali: **stdin** (0) — dastur ma’lumot o‘qiydigan kirish, **stdout** (1) — natijalar yoziladigan chiqish va **stderr** (2) — xato va holat xabarlari uchun alohida chiqish. Dastur ular qayerga ulanganini — klaviatura, ekran, fayl yoki boshqa dastur ekanini — bilmaydi ham; ulashni shell hal qiladi.
+</Tarif>
+
+<HayotiyMisol sarlavha="Oshxonadagi uch tuynuk">
+  Restoran oshpazini tasavvur qiling. Unga buyurtmalar bitta tuynukdan keladi (*stdin*), tayyor taomlarni u ikkinchi tuynukka qo‘yadi (*stdout*), “pomidor tugadi” kabi xabarlarni esa uchinchi tuynuk orqali ma’murga yuboradi (*stderr*). Oshpaz taom zalga ketadimi yoki olib ketish uchun qutiga joylanadimi — bilmaydi va bu uni qiziqtirmaydi. Bu tuynuklarning narigi tomonini restoran ma’muri — bizning holatda shell — belgilaydi. Xabarlar uchun alohida tuynuk borligi tufayli “pomidor tugadi” degan qog‘oz hech qachon mijozning likopchasiga tushib qolmaydi.
+</HayotiyMisol>
+
+## Standart chiqishni yo‘naltirish
+
+Kiritish-chiqarishni yo‘naltirish standart chiqish qayerga ketishini qayta belgilash imkonini beradi. Standart chiqishni ekran o‘rniga boshqa faylga yo‘naltirish uchun `>` yo‘naltirish operatori va undan keyin fayl nomi ishlatiladi. Bu nima uchun kerak? Ko‘pincha buyruq natijasini faylda saqlash foydali bo‘ladi. Masalan, shellga `ls` buyrug‘i natijasini ekranga emas, `ls-output.txt` fayliga yuborishni buyurishimiz mumkin:
+
+<Terminal
+  session={`
+$ ls -l /usr/bin > ls-output.txt
+`}
+/>
+
+Bu yerda biz `/usr/bin` katalogining uzun ro‘yxatini yaratdik va natijalarni `ls-output.txt` fayliga yubordik. Buyruqning yo‘naltirilgan natijasini ko‘rib chiqaylik:
+
+<Terminal
+  session={`
+$ ls -l ls-output.txt
+-rw-rw-r-- 1 me   me   167878 2018-02-01 15:07 ls-output.txt
+`}
+/>
+
+Yaxshi — chiroyli, katta matnli fayl. Faylni `less` bilan ko‘rsak, `ls-output.txt` fayli haqiqatan ham `ls` buyrug‘imiz natijalarini o‘z ichiga olganini ko‘ramiz:
+
+<Terminal
+  session={`
+$ less ls-output.txt
+`}
+/>
+
+Endi yo‘naltirish sinovimizni takrorlaymiz, ammo bu safar bir burilish bilan. Katalog nomini mavjud bo‘lmagan nomga o‘zgartiramiz:
+
+<Terminal
+  session={`
+$ ls -l /bin/usr > ls-output.txt
+ls: cannot access /bin/usr: No such file or directory
+`}
+/>
+
+Biz xato xabarini oldik. Bu tushunarli, chunki mavjud bo‘lmagan `/bin/usr` katalogini ko‘rsatdik. Lekin nega xato xabari `ls-output.txt` fayliga yo‘naltirilmay, ekranga chiqdi? Javob shundaki, `ls` dasturi xato xabarlarini standart chiqishga yubormaydi. Aksincha, yaxshi yozilgan ko‘pchilik Unix dasturlari kabi, u xato xabarlarini standart xatoga yuboradi. Biz faqat standart chiqishni yo‘naltirdik, standart xatoni emas, shuning uchun xato xabari baribir ekranga yuborildi. Standart xatoni qanday yo‘naltirishni birozdan keyin ko‘ramiz, lekin avval chiqish faylimiz bilan nima bo‘lganiga qaraylik:
+
+<Terminal
+  session={`
+$ ls -l ls-output.txt
+-rw-rw-r-- 1 me   me   0 2018-02-01 15:08 ls-output.txt
+`}
+/>
+
+Endi fayl hajmi nolga teng! Buning sababi shundaki, chiqishni `>` operatori bilan yo‘naltirganimizda, manzil fayl doimo boshidan qayta yoziladi. `ls` buyrug‘imiz hech qanday natija bermagani va faqat xato xabarini chiqargani uchun, yo‘naltirish amali faylni qayta yozishni boshladi va keyin xato tufayli to‘xtadi — natijada fayl kesib tashlandi (*truncate*). Aslida, agar biror faylni haqiqatan ham kesib tashlash (yoki yangi, bo‘sh fayl yaratish) kerak bo‘lsa, quyidagi usuldan foydalanishimiz mumkin:
+
+<Terminal
+  session={`
+$ > ls-output.txt
+`}
+/>
+
+Oldida hech qanday buyruq bo‘lmagan holda yo‘naltirish operatorining o‘zini ishlatish mavjud faylni kesib tashlaydi yoki yangi, bo‘sh fayl yaratadi.
+
+<Eslatma tur="ogohlantirish">
+  Fayl buyruq ishga tushishidan **oldin** — shell yo‘naltirishni sozlayotgan paytdayoq — tozalanadi. Shuning uchun `sort fayl.txt > fayl.txt` kabi buyruq faylni saralamaydi, balki uni bo‘shatib qo‘yadi: `sort` o‘qishni boshlaganda fayl allaqachon bo‘sh bo‘ladi. Natijani avval boshqa faylga yozing. bash’da `set -o noclobber` buyrug‘i `>` ning mavjud faylni qayta yozishini taqiqlaydi.
+</Eslatma>
+
+Xo‘sh, yo‘naltirilgan chiqishni faylni boshidan qayta yozish o‘rniga uning oxiriga qanday qo‘shamiz? Buning uchun `>>` yo‘naltirish operatoridan foydalanamiz:
+
+<Terminal
+  session={`
+$ ls -l /usr/bin >> ls-output.txt
+`}
+/>
+
+`>>` operatoridan foydalanish natijani faylning oxiriga qo‘shadi. Agar fayl hali mavjud bo‘lmasa, xuddi `>` operatori ishlatilgandek yaratiladi. Buni sinab ko‘raylik:
+
+<Terminal
+  session={`
+$ ls -l /usr/bin >> ls-output.txt
+$ ls -l /usr/bin >> ls-output.txt
+$ ls -l /usr/bin >> ls-output.txt
+$ ls -l ls-output.txt
+-rw-rw-r-- 1 me   me   503634 2018-02-01 15:45 ls-output.txt
+`}
+/>
+
+Buyruqni uch marta takrorladik va natijada chiqish fayli uch baravar kattalashdi.
+
+<HayotiyMisol sarlavha="Daftarga yozish va kundalik">
+  `>` — yangi varaqqa yozishdan oldin eskisini yirtib tashlashga o‘xshaydi: har safar toza varaq. `>>` esa kundalikka o‘xshaydi: har kungi yozuv oldingi yozuvlar ostiga qo‘shiladi, avvalgisi saqlanib qoladi. Jurnal fayllari aynan `>>` tamoyili bilan to‘ldiriladi.
+</HayotiyMisol>
+
+## Standart xatoni yo‘naltirish
+
+Standart xatoni yo‘naltirish uchun alohida, maxsus operator yo‘q. Standart xatoni yo‘naltirish uchun uning <Atama en="file descriptor">fayl deskriptori</Atama>ga murojaat qilishimiz kerak. Dastur bir nechta raqamlangan fayl oqimlaridan istalganiga chiqish yozishi mumkin. Biz bu oqimlarning dastlabki uchtasini standart kirish, chiqish va xato deb atagan bo‘lsak-da, shell ichki tarzda ularni mos ravishda 0, 1 va 2 raqamli fayl deskriptorlari deb ataydi. Shell fayllarni fayl deskriptori raqami yordamida yo‘naltirish uchun yozuv taqdim etadi. Standart xato 2-raqamli fayl deskriptori bo‘lgani uchun uni quyidagi yozuv bilan yo‘naltirishimiz mumkin:
+
+<Terminal
+  session={`
+$ ls -l /bin/usr 2> ls-error.txt
+`}
+/>
+
+Standart xatoni `ls-error.txt` fayliga yo‘naltirish uchun 2-fayl deskriptori yo‘naltirish operatoridan darhol oldin qo‘yiladi.
+
+<Tarif atama="Fayl deskriptori" asl="file descriptor">
+  Jarayon ochgan har bir fayl yoki oqimni bildiruvchi butun son. 0 — stdin, 1 — stdout, 2 — stderr; dastur yangi fayl ochganda unga keyingi bo‘sh raqam (3, 4, …) beriladi. Yo‘naltirish yozuvlaridagi `2>` yoki `2>&1` dagi raqamlar aynan shu deskriptorlardir; `>` esa `1>` ning qisqa shakli.
+</Tarif>
+
+### Standart chiqish va standart xatoni bitta faylga yo‘naltirish
+
+Ba’zi hollarda buyruqning butun chiqishini bitta faylga yig‘ishni xohlashimiz mumkin. Buning uchun standart chiqishni ham, standart xatoni ham bir vaqtda yo‘naltirishimiz kerak. Buni qilishning ikki usuli bor. Quyida shellning eski versiyalarida ham ishlaydigan an’anaviy usul ko‘rsatilgan:
+
+<Terminal
+  session={`
+$ ls -l /bin/usr > ls-output.txt 2>&1
+`}
+/>
+
+Bu usulda biz ikkita yo‘naltirishni bajaramiz. Avval standart chiqishni `ls-output.txt` fayliga yo‘naltiramiz, so‘ng `2>&1` yozuvi yordamida 2-fayl deskriptorini (standart xato) 1-fayl deskriptoriga (standart chiqish) yo‘naltiramiz.
+
+<YonLavha sarlavha="Yo‘naltirishlar tartibi muhim ekaniga e’tibor bering" asl="Notice That the Order of the Redirections Is Significant">
+
+Standart xatoni yo‘naltirish har doim standart chiqishni yo‘naltirishdan keyin kelishi kerak, aks holda u ishlamaydi. Quyidagi misol standart xatoni `ls-output.txt` fayliga yo‘naltiradi:
+
+```
+>ls-output.txt 2>&1
+```
+
+Agar tartib quyidagicha o‘zgartirilsa, standart xato ekranga yo‘naltiriladi:
+
+```
+2>&1 >ls-output.txt
+```
+
+</YonLavha>
+
+Nega shunday bo‘lishini tushunish uchun `2>&1` ni “2-deskriptorni **hozir** 1-deskriptor ulangan joyga ula” deb o‘qish kerak. Shell yo‘naltirishlarni chapdan o‘ngga birin-ketin bajaradi: agar `2>&1` birinchi kelsa, o‘sha paytda 1-deskriptor hali ekranga ulangan bo‘ladi. Quyidagi laboratoriyada barcha holatlarni sinab ko‘ring — misol uchun natijani ham, xatoni ham chiqaradigan `ls -l /usr/bin /bin/usr` buyrug‘i olingan:
+
+<Rasm izoh="6.1-rasm. Yo‘naltirish laboratoriyasi: 0, 1, 2 oqimlari qayerga ketadi (interaktiv)">
+  <RedirectLab />
+</Rasm>
+
+bash’ning yangi versiyalari bu birlashgan yo‘naltirishni bajarishning ikkinchi, soddaroq usulini taqdim etadi:
+
+<Terminal
+  session={`
+$ ls -l /bin/usr &> ls-output.txt
+`}
+/>
+
+Bu misolda standart chiqishni ham, standart xatoni ham `ls-output.txt` fayliga yo‘naltirish uchun yagona `&>` yozuvidan foydalanamiz. Standart chiqish va standart xato oqimlarini bitta faylning oxiriga quyidagicha qo‘shish ham mumkin:
+
+<Terminal
+  session={`
+$ ls -l /bin/usr &>> ls-output.txt
+`}
+/>
+
+### Keraksiz chiqishdan qutulish
+
+Ba’zan “sukut — oltin” va buyruqning chiqishi bizga kerak emas — biz uni shunchaki tashlab yubormoqchimiz. Bu, ayniqsa, xato va holat xabarlariga taalluqli. Tizim buning uchun chiqishni `/dev/null` deb ataladigan maxsus faylga yo‘naltirish usulini taqdim etadi. Bu fayl — ko‘pincha <Atama en="bit bucket">bit chelak</Atama> deb ataladigan tizim qurilmasi bo‘lib, u kirishni qabul qiladi va u bilan hech narsa qilmaydi. Buyruqning xato xabarlarini bostirish uchun quyidagicha qilamiz:
+
+<Terminal
+  session={`
+$ ls -l /bin/usr 2> /dev/null
+`}
+/>
+
+<HayotiyMisol sarlavha="Spam papkasi o‘rniga maydalagich">
+  `/dev/null` — tubsiz axlat qutisi: unga nima tashlasangiz, yo‘q bo‘lib ketadi va quti hech qachon to‘lmaydi. Undan o‘qishga harakat qilsangiz esa darhol “bo‘sh” javobini olasiz. `2> /dev/null` — “xatolar haqidagi xabarlarni menga ko‘rsatma, to‘g‘ridan-to‘g‘ri maydalagichga tashla” degani. Faqat ehtiyot bo‘ling: muhim xabarni ham shu yo‘l bilan yo‘qotib qo‘yish mumkin.
+</HayotiyMisol>
+
+<YonLavha sarlavha="/dev/null Unix madaniyatida" asl="/dev/null in Unix Culture">
+
+Bit chelak — qadimiy Unix tushunchasi va u universal bo‘lgani uchun Unix madaniyatining ko‘p joylarida uchraydi. Kimdir sizning izohlaringizni `/dev/null` ga yuborayotganini aytsa, endi bu nimani anglatishini bilasiz. Ko‘proq misollar uchun Vikipediyadagi `/dev/null` haqidagi maqolaga qarang.
+
+</YonLavha>
+
+## Standart kirishni yo‘naltirish
+
+Hozirgacha standart kirishdan foydalanadigan biror buyruqqa duch kelmadik (aslida duch kelganmiz, lekin bu syurprizni birozdan keyin ochamiz), shuning uchun bittasini tanishtirishimiz kerak.
+
+### `cat` — fayllarni birlashtirish
+
+`cat` buyrug‘i bir yoki bir nechta faylni o‘qiydi va ularni standart chiqishga quyidagicha nusxalaydi:
+
+```
+cat fayl_nomi
+```
+
+Ko‘pchilik hollarda `cat` ni DOS’dagi `TYPE` buyrug‘ining o‘xshashi deb hisoblash mumkin. Undan fayllarni sahifalarga bo‘lmasdan ko‘rsatish uchun foydalanish mumkin. Masalan, quyidagi buyruq `ls-output.txt` fayli mazmunini ko‘rsatadi:
+
+<Terminal
+  session={`
+$ cat ls-output.txt
+`}
+/>
+
+`cat` ko‘pincha qisqa matnli fayllarni ko‘rsatish uchun ishlatiladi. `cat` argument sifatida bir nechta faylni qabul qila olgani uchun undan fayllarni birlashtirishda ham foydalanish mumkin. Faraz qilaylik, biz bir nechta qismga bo‘lingan katta faylni yuklab oldik (multimedia fayllar Usenet’da ko‘pincha shunday bo‘linadi) va ularni yana birlashtirmoqchimiz. Agar fayllar quyidagicha nomlangan bo‘lsa:
+
+```
+movie.mpeg.001 movie.mpeg.002 ... movie.mpeg.099
+```
+
+ularni quyidagi buyruq bilan qayta birlashtirishimiz mumkin:
+
+```
+cat movie.mpeg.0* > movie.mpeg
+```
+
+Wildcard’lar har doim saralangan tartibda kengaytirilgani uchun argumentlar to‘g‘ri tartibda joylashadi.
+
+Bularning hammasi yaxshi, lekin bunisining standart kirishga nima aloqasi bor? Hozircha hech qanday, lekin boshqa narsani sinab ko‘raylik. `cat` ni argumentlarsiz kiritsak nima bo‘ladi?
+
+<Terminal
+  session={`
+$ cat
+`}
+/>
+
+Hech narsa bo‘lmaydi — u xuddi osilib qolgandek shunchaki turib qoladi. Shunday tuyulishi mumkin, lekin aslida u aynan qilishi kerak bo‘lgan ishni qilyapti.
+
+Agar `cat` ga hech qanday argument berilmasa, u standart kirishdan o‘qiydi va standart kirish odatda klaviaturaga ulangani uchun, u bizning biror narsa yozishimizni kutmoqda! Quyidagi matnni kiritib, <Klavish k="Enter" /> tugmasini bosing:
+
+<Terminal
+  session={`
+$ cat
+The quick brown fox jumped over the lazy dog.
+`}
+/>
+
+So‘ng `cat` ga standart kirishda fayl oxiriga (*end of file*, EOF) yetganini bildirish uchun <Klavish k="Ctrl+D" /> tugmalarini bosing (ya’ni <Klavish k="Ctrl" /> tugmasini bosib turib, <Klavish k="D" /> ni bosing):
+
+<Terminal
+  session={`
+$ cat
+The quick brown fox jumped over the lazy dog.
+The quick brown fox jumped over the lazy dog.
+`}
+/>
+
+Fayl nomi argumentlari bo‘lmaganda `cat` standart kirishni standart chiqishga nusxalaydi, shuning uchun matn qatorimiz takrorlanganini ko‘ramiz. Bu xatti-harakatdan qisqa matnli fayllar yaratish uchun foydalanishimiz mumkin. Aytaylik, misolimizdagi matnni o‘z ichiga olgan `lazy_dog.txt` nomli fayl yaratmoqchimiz. Buni quyidagicha qilamiz:
+
+<Terminal
+  session={`
+$ cat > lazy_dog.txt
+The quick brown fox jumped over the lazy dog.
+`}
+/>
+
+Buyruqni, undan keyin faylga joylashtirmoqchi bo‘lgan matnni yozing. Oxirida <Klavish k="Ctrl+D" /> ni bosishni unutmang. Buyruqlar qatori yordamida biz dunyodagi eng sodda matn protsessorini yaratdik! Natijani ko‘rish uchun faylni yana stdout’ga nusxalash maqsadida `cat` dan foydalanishimiz mumkin:
+
+<Terminal
+  session={`
+$ cat lazy_dog.txt
+The quick brown fox jumped over the lazy dog.
+`}
+/>
+
+<Tarif atama="Fayl oxiri (EOF)" asl="end of file">
+  Kirish oqimida boshqa ma’lumot qolmaganini bildiruvchi holat. Fayldan o‘qilganda u fayl tugaganda avtomatik yuzaga keladi; klaviaturadan o‘qilganda esa uni foydalanuvchi <Klavish k="Ctrl+D" /> bilan bildiradi. EOF ni olgan dastur (masalan, `cat`) kirish tugadi deb hisoblaydi va ishini yakunlaydi.
+</Tarif>
+
+`cat` fayl nomi argumentlaridan tashqari standart kirishni ham qanday qabul qilishini bilib oldik, endi standart kirishni yo‘naltirib ko‘raylik:
+
+<Terminal
+  session={`
+$ cat < lazy_dog.txt
+The quick brown fox jumped over the lazy dog.
+`}
+/>
+
+`<` yo‘naltirish operatori yordamida standart kirish manbasini klaviaturadan `lazy_dog.txt` fayliga o‘zgartiramiz. Natija bitta fayl nomini argument sifatida berish bilan bir xil ekanini ko‘ramiz. Bu fayl nomini argument sifatida berishga nisbatan unchalik foydali emas, lekin faylni standart kirish manbai sifatida ishlatishni namoyish qiladi. Boshqa buyruqlar, tez orada ko‘rganimizdek, standart kirishdan yaxshiroq foydalanadi.
+
+Davom etishdan oldin `cat` ning man sahifasini ko‘rib chiqing, chunki unda bir nechta qiziqarli parametrlar bor.
+
+<Eslatma tur="maslahat">
+  Masalan: `cat -n` qatorlarni raqamlaydi, `cat -A` esa ko‘rinmas belgilarni (tabulyatsiya — `^I`, qator oxiri — `$`) ko‘rsatadi — bu Windows’da yaratilgan fayllardagi ortiqcha `^M` belgilarini topishda juda qo‘l keladi.
+</Eslatma>
+
+## Konveyerlar
+
+Buyruqlarning standart kirishdan ma’lumot o‘qish va standart chiqishga yuborish qobiliyatidan *konveyerlar* (*pipelines*) deb ataladigan shell imkoniyati foydalanadi. Konveyer operatori `|` (vertikal chiziq) yordamida bir buyruqning standart chiqishi boshqa buyruqning standart kirishiga uzatilishi mumkin.
+
+```
+buyruq1 | buyruq2
+```
+
+<Tarif atama="Konveyer (pipeline)" asl="pipeline">
+  `|` operatori bilan ulangan buyruqlar zanjiri: har bir buyruqning stdout’i keyingisining stdin’iga ulanadi. Buyruqlar bir vaqtda ishga tushadi va ma’lumot ular orasida oraliq fayllarsiz, xotira orqali oqib o‘tadi.
+</Tarif>
+
+Buni to‘liq namoyish qilish uchun bizga bir nechta buyruq kerak bo‘ladi. Standart kirishni qabul qiladigan, biz allaqachon biladigan bitta buyruq borligini aytganimizni eslaysizmi? Bu — `less`. `less` dan standart chiqishga natija yuboradigan istalgan buyruqning chiqishini sahifama-sahifa ko‘rsatish uchun foydalanishimiz mumkin:
+
+<Terminal
+  session={`
+$ ls -l /usr/bin | less
+`}
+/>
+
+Bu nihoyatda qulay! Bu usul yordamida standart chiqish beradigan istalgan buyruqning natijasini bemalol ko‘rib chiqishimiz mumkin.
+
+<HayotiyMisol sarlavha="Zavod konveyeri">
+  Avtomobil zavodidagi konveyerni tasavvur qiling: bir ishchi kuzovni payvandlaydi va lentaga qo‘yadi, keyingisi uni bo‘yaydi, uchinchisi g‘ildiraklarni o‘rnatadi. Hech biri butun mashinani yasashni bilmaydi — har biri bitta ishni yaxshi bajaradi. Unix buyruqlari ham shunday: `ls` ro‘yxat beradi, `sort` saralaydi, `uniq` takrorlarni olib tashlaydi, `|` esa ularni bog‘lovchi lenta. Bu — Unix falsafasining markaziy g‘oyasi: “bitta ishni yaxshi bajaradigan kichik dasturlar yozing va ularni birlashtiring”.
+</HayotiyMisol>
+
+### Filtrlar
+
+Konveyerlar ko‘pincha ma’lumotlar ustida murakkab amallarni bajarish uchun ishlatiladi. Bir nechta buyruqni bitta konveyerga birlashtirish mumkin. Ko‘pincha shu tarzda ishlatiladigan buyruqlar <Atama en="filters">filtrlar</Atama> deb ataladi. Filtrlar kirishni oladi, uni qandaydir tarzda o‘zgartiradi va keyin chiqaradi. Birinchi sinab ko‘radiganimiz — `sort`. Tasavvur qiling, biz `/bin` va `/usr/bin` dagi barcha bajariladigan dasturlarning birlashgan ro‘yxatini tuzib, ularni saralab, natijaviy ro‘yxatni ko‘rmoqchimiz:
+
+<Terminal
+  session={`
+$ ls /bin /usr/bin | sort | less
+`}
+/>
+
+Biz ikkita katalogni (`/bin` va `/usr/bin`) ko‘rsatganimiz uchun `ls` ning chiqishi har bir katalog uchun bittadan — ikkita saralangan ro‘yxatdan iborat bo‘lardi. Konveyerimizga `sort` ni qo‘shib, ma’lumotlarni yagona, saralangan ro‘yxatga aylantirdik.
+
+<YonLavha sarlavha="> va | o‘rtasidagi farq" asl="The Difference Between > and |">
+
+Bir qarashda konveyer operatori `|` bajaradigan yo‘naltirishni `>` yo‘naltirish operatoridan farqlash qiyin bo‘lishi mumkin. Oddiy qilib aytganda, yo‘naltirish operatori buyruqni *fayl* bilan bog‘laydi, konveyer operatori esa bir buyruqning chiqishini *ikkinchi buyruqning* kirishi bilan bog‘laydi.
+
+```
+buyruq1 > fayl1
+buyruq1 | buyruq2
+```
+
+Konveyerlarni o‘rganayotgan ko‘p odamlar “shunchaki nima bo‘lishini ko‘rish uchun” quyidagini sinab ko‘radi:
+
+```
+buyruq1 > buyruq2
+```
+
+Javob: ba’zan juda yomon narsa.
+
+Mana Linux asosidagi server qurilmasini boshqargan o‘quvchi yuborgan haqiqiy misol. U superfoydalanuvchi sifatida quyidagini qilgan:
+
+```
+# cd /usr/bin
+# ls > less
+```
+
+Birinchi buyruq uni dasturlarning aksariyati saqlanadigan katalogga olib kirdi, ikkinchi buyruq esa shellga `less` faylini `ls` buyrug‘ining chiqishi bilan qayta yozishni buyurdi. `/usr/bin` katalogida allaqachon `less` nomli fayl (`less` dasturi) bo‘lgani uchun ikkinchi buyruq `less` dastur faylini `ls` dan chiqqan matn bilan qayta yozib yubordi va shu bilan uning tizimidagi `less` dasturini yo‘q qildi.
+
+Bundan olinadigan saboq: yo‘naltirish operatori fayllarni jimgina yaratadi yoki qayta yozadi, shuning uchun unga katta hurmat bilan munosabatda bo‘lish kerak.
+
+</YonLavha>
+
+<Mermaid
+  izoh="6.2-rasm. > buyruqni faylga, | esa buyruqni boshqa buyruqqa ulaydi"
+  chart={`
+flowchart LR
+  A1["buyruq1"] -- "stdout  >" --> F["📄 fayl1<br/>(yaratiladi yoki<br/>qayta yoziladi)"]
+  A2["buyruq1"] -- "stdout  |  stdin" --> B2["buyruq2"] --> S["🖥 ekran"]
+  style F fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+  style B2 fill:#dcefe3,stroke:#1f7a4d,color:#1d1b16
+`}
+/>
+
+### `uniq` — takrorlangan qatorlarni ko‘rsatish yoki olib tashlash
+
+`uniq` buyrug‘i ko‘pincha `sort` bilan birgalikda ishlatiladi. `uniq` saralangan ma’lumotlar ro‘yxatini standart kirishdan yoki bitta fayl nomi argumentidan qabul qiladi (tafsilotlar uchun `uniq` man sahifasiga qarang) va odatiy holatda ro‘yxatdagi barcha takrorlarni olib tashlaydi. Shunday qilib, ro‘yxatimizda takrorlar (ya’ni `/bin` va `/usr/bin` kataloglarining ikkalasida ham uchraydigan bir xil nomli dasturlar) yo‘qligiga ishonch hosil qilish uchun konveyerimizga `uniq` ni qo‘shamiz:
+
+<Terminal
+  session={`
+$ ls /bin /usr/bin | sort | uniq | less
+`}
+/>
+
+Bu misolda `sort` buyrug‘i chiqishidagi takrorlarni olib tashlash uchun `uniq` dan foydalanamiz. Agar buning o‘rniga takrorlar ro‘yxatini ko‘rmoqchi bo‘lsak, `uniq` ga `-d` parametrini qo‘shamiz:
+
+<Terminal
+  session={`
+$ ls /bin /usr/bin | sort | uniq -d | less
+`}
+/>
+
+<Eslatma>
+  `uniq` faqat **yonma-yon** turgan bir xil qatorlarni taqqoslaydi — shuning uchun undan oldin deyarli doim `sort` keladi. Usrmerge qilingan zamonaviy tizimlarda `/bin` — `/usr/bin` ga simvolik havola, shuning uchun `ls /bin /usr/bin | sort | uniq -d` deyarli barcha dasturlarni “takror” deb ko‘rsatadi.
+</Eslatma>
+
+### `wc` — qatorlar, so‘zlar va baytlar sonini chiqarish
+
+`wc` (*word count* — so‘zlar soni) buyrug‘i fayllardagi qatorlar, so‘zlar va baytlar sonini ko‘rsatish uchun ishlatiladi. Mana misol:
+
+<Terminal
+  session={`
+$ wc ls-output.txt
+ 7902 64566 503634 ls-output.txt
+`}
+/>
+
+Bu holatda u uchta sonni chiqaradi: `ls-output.txt` dagi qatorlar, so‘zlar va baytlar soni. Oldingi buyruqlarimiz kabi, agar buyruqlar qatori argumentlarisiz bajarilsa, `wc` standart kirishni qabul qiladi. `-l` parametri natijani faqat qatorlar soni bilan cheklaydi. Uni konveyerga qo‘shish — narsalarni sanashning qulay usuli. Saralangan ro‘yxatimizda nechta element borligini ko‘rish uchun quyidagicha qilishimiz mumkin:
+
+<Terminal
+  session={`
+$ ls /bin /usr/bin | sort | uniq | wc -l
+2728
+`}
+/>
+
+### `grep` — shablonga mos keladigan qatorlarni chiqarish
+
+`grep` — fayllar ichidan matn shablonlarini topish uchun ishlatiladigan qudratli dastur. U quyidagicha ishlatiladi:
+
+```
+grep shablon fayl_nomi
+```
+
+`grep` faylda “shablon”ga duch kelganda, uni o‘z ichiga olgan qatorlarni chiqaradi. `grep` mos keltira oladigan shablonlar juda murakkab bo‘lishi mumkin, ammo hozircha oddiy matn mosliklariga e’tibor qaratamiz. *Muntazam ifodalar* deb ataladigan ilg‘or shablonlarni 19-bobda ko‘rib chiqamiz.
+
+Faraz qilaylik, dasturlar ro‘yxatimizdan nomida `zip` so‘zi uchraydigan barcha fayllarni topmoqchimiz. Bunday qidiruv tizimimizdagi fayllarni siqish bilan bog‘liq ba’zi dasturlar haqida tasavvur berishi mumkin. Buni quyidagicha qilamiz:
+
+<Terminal
+  session={`
+$ ls /bin /usr/bin | sort | uniq | grep zip
+bunzip2
+bzip2
+gunzip
+gzip
+unzip
+zip
+zipcloak
+zipgrep
+zipinfo
+zipnote
+zipsplit
+`}
+/>
+
+`grep` ning bir nechta qulay parametrlari bor:
+
+- `-i` — qidiruvda `grep` ga katta-kichik harflarga e’tibor bermaslikni buyuradi (odatda qidiruv katta-kichik harflarni farqlaydi);
+- `-v` — `grep` ga faqat shablonga mos *kelmaydigan* qatorlarni chiqarishni buyuradi.
+
+Endi shu paytgacha ko‘rgan filtrlarni bitta konstruktorda jamlaymiz. Bosqichlarni yoqib-o‘chirib, har bir `|` dan keyin ma’lumot qanday o‘zgarishini kuzating (kichik namunaviy ro‘yxatda):
+
+<Rasm izoh="6.3-rasm. Konveyer konstruktori: ls | sort | uniq | grep | wc (interaktiv)">
+  <PipelineLab />
+</Rasm>
+
+### `head` / `tail` — faylning boshi va oxirini chiqarish
+
+Ba’zan buyruqning butun chiqishi kerak bo‘lmaydi. Sizga faqat birinchi bir necha qator yoki oxirgi bir necha qator kerak bo‘lishi mumkin. `head` buyrug‘i faylning dastlabki 10 qatorini, `tail` buyrug‘i esa oxirgi 10 qatorini chiqaradi. Odatda ikkala buyruq ham 10 qator matn chiqaradi, lekin buni `-n` parametri bilan o‘zgartirish mumkin.
+
+<Terminal
+  animate={false}
+  session={`
+$ head -n 5 ls-output.txt
+total 343496
+-rwxr-xr-x 1 root root       31316 2017-12-05 08:58 [
+-rwxr-xr-x 1 root root        8240 2017-12-09 13:39 411toppm
+-rwxr-xr-x 1 root root      111276 2017-11-26 14:27 a2p
+-rwxr-xr-x 1 root root       25368 2016-10-06 20:16 a52dec
+$ tail -n 5 ls-output.txt
+-rwxr-xr-x 1 root root        5234 2017-06-27 10:56 znew
+-rwxr-xr-x 1 root root         691 2015-09-10 04:21 zonetab2pot.py
+-rw-r--r-- 1 root root         930 2017-11-01 12:23 zonetab2pot.pyc
+-rw-r--r-- 1 root root         930 2017-11-01 12:23 zonetab2pot.pyo
+lrwxrwxrwx 1 root root           6 2016-01-31 05:22 zsoelim -> soelim
+`}
+/>
+
+Ular konveyerlarda ham ishlatilishi mumkin:
+
+<Terminal
+  session={`
+$ ls /usr/bin | tail -n 5
+znew
+zonetab2pot.py
+zonetab2pot.pyc
+zonetab2pot.pyo
+zsoelim
+`}
+/>
+
+`tail` da fayllarni real vaqtda ko‘rish imkonini beruvchi parametr bor. Bu yozilayotgan jurnal fayllarining o‘zgarishini kuzatish uchun foydali. Quyidagi misolda `/var/log` dagi `messages` faylini (yoki `messages` bo‘lmasa, `/var/log/syslog` faylini) ko‘rib chiqamiz. Ba’zi Linux distributivlarida buning uchun superfoydalanuvchi huquqlari talab qilinadi, chunki `/var/log/messages` faylida xavfsizlikka oid ma’lumotlar bo‘lishi mumkin.
+
+<Terminal
+  animate={false}
+  session={`
+$ tail -f /var/log/messages
+Feb 8 13:40:05 twin4 dhclient: DHCPACK from 192.168.1.1
+Feb 8 13:40:05 twin4 dhclient: bound to 192.168.1.4 -- renewal in 1652 seconds.
+Feb 8 13:55:32 twin4 mountd[3953]: /var/NFSv4/musicbox exported to both 192.168.1.0/24 and twin7.localdomain in 192.168.1.0/24,twin7.localdomain
+Feb 8 14:07:37 twin4 dhclient: DHCPREQUEST on eth0 to 192.168.1.1 port 67
+Feb 8 14:07:37 twin4 dhclient: DHCPACK from 192.168.1.1
+Feb 8 14:07:37 twin4 dhclient: bound to 192.168.1.4 -- renewal in 1771 seconds.
+Feb 8 14:09:56 twin4 smartd[3468]: Device: /dev/hda, SMART Prefailure Attribute: 8 Seek_Time_Performance changed from 237 to 236
+Feb 8 14:10:37 twin4 mountd[3953]: /var/NFSv4/musicbox exported to both 192.168.1.0/24 and twin7.localdomain in 192.168.1.0/24,twin7.localdomain
+Feb 8 14:25:07 twin4 sshd(pam_unix)[29234]: session opened for user me by (uid=0)
+Feb 8 14:25:36 twin4 su(pam_unix)[29279]: session opened for user root by me(uid=500)
+`}
+/>
+
+`-f` parametri bilan `tail` faylni kuzatishda davom etadi va unga yangi qatorlar qo‘shilganda ular darhol ekranda paydo bo‘ladi. Bu <Klavish k="Ctrl+C" /> bosilguncha davom etadi.
+
+<Eslatma>
+  systemd ishlatadigan zamonaviy distributivlarda tizim jurnali ko‘pincha matnli faylda emas, binar jurnalda saqlanadi. Uning `tail -f` ga teng ko‘rinishi — `journalctl -f`.
+</Eslatma>
+
+<HayotiyMisol sarlavha="Kitobning mundarijasi va oxirgi sahifasi">
+  Kitob do‘konida yangi kitobni varaqlaganda odatda avval birinchi sahifalarga (`head`) — mundarija va kirishga, ba’zan esa oxiriga (`tail`) qaraysiz. `tail -f` esa yangiliklar lentasidagi “jonli efir”ga o‘xshaydi: siz eng so‘nggi xabarlarni ko‘rib turasiz va yangisi paydo bo‘lishi bilan u ekranda chiqadi.
+</HayotiyMisol>
+
+### `tee` — stdin’dan o‘qish va stdout hamda fayllarga chiqarish
+
+Santexnika o‘xshatishimizga sodiq qolgan holda, Linux bizning “quvurimiz”ga “T” shaklidagi uchlik (*tee*) o‘rnatadigan `tee` deb ataladigan buyruqni taqdim etadi. `tee` dasturi standart kirishni o‘qiydi va uni ham standart chiqishga (ma’lumotlar konveyer bo‘ylab davom etishi uchun), ham bir yoki bir nechta faylga nusxalaydi. Bu konveyer mazmunini qayta ishlashning oraliq bosqichida saqlab qolish uchun foydali. Quyida oldingi misollarimizdan birini takrorlaymiz, bu safar `grep` konveyer mazmunini filtrlashidan oldin butun katalog ro‘yxatini `ls.txt` fayliga saqlab qolish uchun `tee` ni qo‘shamiz:
+
+<Terminal
+  session={`
+$ ls /usr/bin | tee ls.txt | grep zip
+bunzip2
+bzip2
+gunzip
+gzip
+unzip
+zip
+zipcloak
+zipgrep
+zipinfo
+zipnote
+zipsplit
+`}
+/>
+
+<Mermaid
+  izoh="6.4-rasm. tee — quvurdagi “T” shaklidagi uchlik: oqim davom etadi, nusxasi esa faylga tushadi"
+  chart={`
+flowchart LR
+  L["ls /usr/bin"] -- "to‘liq ro‘yxat" --> T(("tee"))
+  T -- "to‘liq ro‘yxat" --> G["grep zip"] -- "faqat zip’lar" --> S["🖥 ekran"]
+  T -- "to‘liq nusxa" --> F["📄 ls.txt"]
+  style T fill:#dcefe3,stroke:#1f7a4d,color:#1d1b16
+  style F fill:#f7e8cc,stroke:#a5670f,color:#1d1b16
+`}
+/>
+
+<Eslatma tur="maslahat">
+  `tee -a` faylni qayta yozmasdan, oxiriga qo‘shadi. Amaliy misol: `>` superfoydalanuvchi huquqi bilan ishlamaydigan joyda (`sudo echo … > /etc/fayl` ishlamaydi, chunki yo‘naltirishni oddiy foydalanuvchi shelli bajaradi) `echo … | sudo tee /etc/fayl` ishlatiladi.
+</Eslatma>
+
+## Xulosa
+
+Har doimgidek, ushbu bobda ko‘rib chiqilgan har bir buyruqning hujjatlarini o‘rganib chiqing. Biz ularning faqat eng oddiy qo‘llanilishini ko‘rdik. Ularning barchasida ko‘plab qiziqarli parametrlar bor. Linux tajribamiz ortgani sari buyruqlar qatorining yo‘naltirish imkoniyati maxsus masalalarni hal qilishda nihoyatda foydali ekanini ko‘ramiz. Standart kirish va chiqishdan foydalanadigan buyruqlar ko‘p va deyarli barcha buyruqlar qatori dasturlari axborot xabarlarini ko‘rsatish uchun standart xatodan foydalanadi.
+
+<YonLavha sarlavha="Linux — bu tasavvur" asl="Linux Is About Imagination">
+
+Mendan Windows va Linux o‘rtasidagi farqni tushuntirib berishni so‘rashganda, men ko‘pincha o‘yinchoq o‘xshatishidan foydalanaman.
+
+Windows — Game Boy’ga o‘xshaydi. Do‘konga borib, qutidagi yaltiroq yangisini sotib olasiz. Uyga olib kelib, yoqasiz va o‘ynaysiz. Chiroyli grafika, yoqimli tovushlar. Biroq bir muncha vaqtdan keyin u bilan birga kelgan o‘yin jonga tegadi, shuning uchun yana do‘konga borib, boshqasini sotib olasiz. Bu sikl qayta-qayta takrorlanadi. Nihoyat, do‘konga borib, peshtaxta ortidagi odamga: “Menga *mana bunday* qiladigan o‘yin kerak!” deysiz, ammo sizga bunday o‘yin yo‘qligini, chunki unga “bozor talabi” yo‘qligini aytishadi. Shunda siz: “Lekin menga faqat *mana shu bitta narsani* o‘zgartirish kerak, xolos!” deysiz. Peshtaxta ortidagi odam uni o‘zgartirib bo‘lmasligini aytadi. O‘yinlarning hammasi kartrijlarida muhrlangan. Siz o‘yinchog‘ingiz boshqalar sizga kerak deb hal qilgan o‘yinlar bilan cheklanganini anglaysiz.
+
+Linux esa, aksincha, dunyodagi eng katta metall konstruktorga o‘xshaydi. Uni ochasiz — u shunchaki ulkan detallar to‘plami. Ko‘plab po‘lat tayoqchalar, vintlar, gaykalar, tishli g‘ildiraklar, shkivlar, motorlar va nima yasash mumkinligi haqida bir nechta taklif. Shunday qilib, u bilan o‘ynashni boshlaysiz. Takliflardan birini yasaysiz, keyin boshqasini. Bir muncha vaqtdan keyin nima yasash haqida o‘z g‘oyalaringiz borligini kashf etasiz. Endi hech qachon do‘konga qaytishingiz shart emas, chunki sizda kerakli hamma narsa bor. Konstruktor sizning tasavvuringiz shaklini oladi. U siz xohlagan narsani qiladi.
+
+O‘yinchoq tanlash, albatta, shaxsiy ish, shunday ekan, qaysi o‘yinchoq sizni ko‘proq qoniqtirgan bo‘lardi?
+
+</YonLavha>
+
+### Bobda o‘rganilgan buyruqlar va operatorlar
+
+| Buyruq / operator | Vazifasi |
+| --- | --- |
+| `buyruq > fayl` | stdout’ni faylga yozadi (fayl avval tozalanadi) |
+| `buyruq >> fayl` | stdout’ni fayl oxiriga qo‘shadi |
+| `buyruq 2> fayl` | stderr’ni faylga yozadi |
+| `> fayl 2>&1` / `&> fayl` | stdout va stderr’ni bitta faylga yozadi (tartib muhim!) |
+| `&>> fayl` | Ikkala oqimni fayl oxiriga qo‘shadi |
+| `2> /dev/null` | Xato xabarlarini tashlab yuboradi |
+| `buyruq < fayl` | stdin’ni fayldan oladi |
+| `buyruq1 \| buyruq2` | Konveyer: birinchining stdout’i ikkinchining stdin’iga |
+| `cat fayl…` | Fayllarni ketma-ket stdout’ga chiqaradi / birlashtiradi |
+| `sort` | Qatorlarni saralaydi |
+| `uniq`, `uniq -d` | Ketma-ket takrorlarni olib tashlaydi / faqat takrorlarni ko‘rsatadi |
+| `wc`, `wc -l` | Qatorlar, so‘zlar, baytlar soni / faqat qatorlar soni |
+| `grep shablon`, `-i`, `-v` | Shablonli qatorlarni chiqaradi; harflarni farqlamaslik; teskari tanlash |
+| `head -n N` / `tail -n N` | Birinchi / oxirgi N qator |
+| `tail -f fayl` | Faylni real vaqtda kuzatish (<Klavish k="Ctrl+C" /> — to‘xtatish) |
+| `tee fayl` | Oqimni ham davom ettiradi, ham faylga nusxalaydi |
+
+### O‘zingizni tekshiring
+
+<Savol s="ls -l /bin/usr > ls-output.txt buyrug‘idan keyin xato xabari nega ekranga chiqdi va fayl nega bo‘sh qoldi?">
+  `ls` xato xabarlarini stdout’ga emas, stderr’ga (2-deskriptor) yozadi, biz esa faqat stdout’ni yo‘naltirgan edik. Fayl esa bo‘sh, chunki `>` faylni buyruq boshlanishidan oldin tozalaydi, `ls` esa unga hech qanday natija yozmadi.
+</Savol>
+
+<Savol s="> fayl 2>&1 va 2>&1 > fayl yozuvlarining farqi nimada?">
+  Yo‘naltirishlar chapdan o‘ngga bajariladi va `2>&1` 2-deskriptorni 1-deskriptor *o‘sha paytda* ulangan joyga ulaydi. Birinchi holatda 1 allaqachon faylga ulangan — ikkala oqim ham faylga ketadi. Ikkinchi holatda 2 ekranga ulanadi (chunki 1 hali ekranda edi), keyin faqat 1 faylga o‘tadi — xatolar ekranda qoladi.
+</Savol>
+
+<Savol s="Argumentsiz ishga tushirilgan cat nega osilib qolgandek ko‘rinadi va undan qanday chiqiladi?">
+  Argument berilmasa, `cat` stdin’dan, ya’ni klaviaturadan o‘qiydi va sizning matn kiritishingizni kutadi. Kiritishni tugatish uchun <Klavish k="Ctrl+D" /> (EOF) bosiladi.
+</Savol>
+
+<Savol s="ls > less va ls | less buyruqlari nima qiladi?">
+  `ls | less` — `ls` natijasini `less` dasturiga uzatib, sahifama-sahifa ko‘rsatadi. `ls > less` esa joriy katalogda `less` nomli faylni yaratadi yoki qayta yozadi; `/usr/bin` ichida bajarilsa, `less` dasturining o‘zini yo‘q qilib yuboradi.
+</Savol>
+
+<Savol s="Nega uniq dan oldin odatda sort qo‘yiladi?">
+  `uniq` faqat yonma-yon turgan bir xil qatorlarni takror deb hisoblaydi. `sort` bir xil qatorlarni bir joyga yig‘adi, shundan keyingina `uniq` barcha takrorlarni olib tashlay oladi.
+</Savol>
+
+<Savol s="/usr/bin dagi nomida “zip” bor dasturlar sonini bitta konveyer bilan qanday hisoblaysiz va to‘liq ro‘yxatni ham saqlab qolish uchun nima qo‘shasiz?">
+  `ls /usr/bin | grep zip | wc -l`. To‘liq ro‘yxatni saqlash uchun oraliqqa `tee` qo‘shiladi: `ls /usr/bin | tee ls.txt | grep zip | wc -l`.
+</Savol>

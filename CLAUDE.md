@@ -20,8 +20,8 @@
 ## Joriy holat
 
 - **Oxirgi yangilanish:** 2026-12-23
-- **Bosqich:** Kirish, 1–5-boblar to‘liq tarjima qilindi. I qism davom etmoqda.
-- **Keyingi vazifa:** 6-bob — “Yo‘naltirish” (`docs/source/06.txt`, PDF 81–92): stdin/stdout/stderr, `>`, `>>`, `2>`, `&>`, `/dev/null`, `cat`, konveyerlar (`|`), `sort`, `uniq`, `wc`, `grep`, `head`/`tail`, `tee`. Oqimlar va konveyer uchun animatsiya tavsiya etiladi.
+- **Bosqich:** Kirish, 1–6-boblar to‘liq tarjima qilindi. I qism davom etmoqda.
+- **Keyingi vazifa:** 7-bob — “Dunyoga shell ko‘zi bilan qarash” (`docs/source/07.txt`, PDF 93–104): `echo`, kengaytirishlar (yo‘l nomi, tilda, arifmetik, qavsli `{}`, parametr, buyruq almashtirish `$( )`), qo‘shtirnoqlar (`""`, `''`, `\`). Kengaytirish tartibi uchun interaktiv “shell buyruqni qanday o‘zgartiradi” komponenti tavsiya etiladi (4-bobdagi WildcardLab mantiqidan foydalanish mumkin).
 - **Ochiq masalalar:** `npm run dev` da har bir bob sahifasida konsolga `Could not validate \`instant\`… module factory is not available` (client reference proxy, `environmentName: 'Prefetch'`) xatosi chiqadi — 03-bobda ham bor, ya’ni 4-bobga bog‘liq emas. Sahifa to‘g‘ri render bo‘ladi, `npm run build` toza. Loyihada `instant` sozlanmagan; Next 16.5 dev ichki tekshiruvi bo‘lishi mumkin — keyinroq `node_modules/next/dist/docs/` dan tekshirish kerak.
 
 ## Progress jadvali
@@ -36,7 +36,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 3 | Tizimni o‘rganish | 45–54 | ✅ | QatorTahlili (buyruq tuzilishi, ls -l maydonlari), LessPager (klaviatura bilan less simulyatori), AsciiText (matn → kodlar, UTF-8), FhsMap (kataloglar xaritasi), SymlinkDemo; zamonaviy izohlar: usrmerge, journalctl, grub.cfg |
 | 4 | Fayl va kataloglar bilan ishlash | 55–70 | ✅ | WildcardLab (shablon laboratoriyasi, 4.3-jadval misollari), RmTrap (`rm * .html` tuzog‘i), LinksLab (inode, havolalar soni, uzilgan havola — qadamma-qadam), 2 ta Mermaid (`cp -r`/`mv` dir2 mavjudligi; nisbiy symlink `../fun`); zamonaviy izohlar: `mkdir -p`, `rm -I`, `gio trash`, `readlink`, lokal va `[a-z]` |
 | 5 | Buyruqlar bilan ishlash | 71–80 | ✅ | CommandResolver (alias → funksiya → builtin → PATH qidiruvi, `type`/`which`, `alias foo` yaratish), QatorTahlili ×2 (`cd [-L\|[-P [-e]]] [dir]` sintaksis yozuvi; `alias nom='satr'`), Mermaid (qaysi hujjat qayerdan); zamonaviy izohlar: `type -a`, `command -v`, `mandb`, `tldr`, `\ls` |
-| 6 | Yo‘naltirish | 81–92 | ⬜ | |
+| 6 | Yo‘naltirish | 81–92 | ✅ | RedirectLab (fd 0/1/2, `>`/`>>`/`2>`/`2>&1`/`&>`/`/dev/null`, tartib muhimligi — yozish mumkin), PipelineLab (sort/uniq/uniq -d/grep/wc bosqichlari, sort’siz uniq ogohlantirishi), 2 ta Mermaid (`>` va `\|` farqi; `tee`); zamonaviy izohlar: `sort f > f` tuzog‘i, `noclobber`, `cat -A`, usrmerge va `uniq -d`, `journalctl -f`, `sudo tee` |
 | 7 | Dunyoga shell ko‘zi bilan qarash | 93–104 | ⬜ | |
 | 8 | Klaviatura bilan ilg‘or usullar | 105–112 | ⬜ | |
 | 9 | Ruxsatlar | 113–130 | ⬜ | |
@@ -68,7 +68,7 @@ Holat belgilari: ⬜ boshlanmagan · 🟨 jarayonda · ✅ tugallangan
 | 35 | Massivlar | 469–478 | ⬜ | |
 | 36 | Ekzotika | 479–490 | ⬜ | |
 
-**Umumiy:** 5 / 36 bob (+ Kirish ✅)
+**Umumiy:** 6 / 36 bob (+ Kirish ✅)
 
 ## Sessiya ish tartibi (bitta bob uchun)
 
@@ -183,6 +183,14 @@ Har bir sessiya ishni tugatgach shu faylni yangilaydi:
 | manual / man page | qo‘llanma / man sahifa |
 | synopsis | qisqacha tavsif (synopsis) |
 | hyperlink / node (info) | giperhavola / tugun |
+| I/O redirection | kiritish-chiqarishni yo‘naltirish |
+| standard input / output / error | standart kirish / chiqish / xato (stdin / stdout / stderr) |
+| file descriptor | fayl deskriptori |
+| truncate | kesib tashlash (tozalash) |
+| append | oxiriga qo‘shish |
+| bit bucket | bit chelak |
+| end of file (EOF) | fayl oxiri (EOF) |
+| filter | filtr |
 
 ## Loyiha tuzilmasi
 
@@ -219,7 +227,7 @@ src/app/globals.css              dizayn tokenlari va .prose-book uslublari
 | `<QatorTahlili>` | Buyruq/natija satrini qismlarga ajratib tushuntirish (interaktiv) | `qismlar={[{ matn: "ls", nom: "buyruq", izoh: "..." }]}`, `prompt`, `izoh`; ranglar avtomatik, `rang` (0–6) ixtiyoriy |
 | `<Qatlamlar>` | Ustma-ust tizim qatlamlari | `qatlamlar={[{ nom, misol, urgu }]}`, `ramka="..."`, `tashqi={{ nom, misol }}`, `izoh` |
 
-Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida), `CommandResolver` (5-bob, shell buyruq nomini izlash tartibi, `type`/`which`, alias).
+Bobga xos animatsiyalar: `ShellFlow` (1-bob, buyruq yo‘li), `VirtualConsoles` (1-bob, interaktiv), `GuiVsCli` (Kirish, GUI va CLI solishtiruvi), `FsExplorer` (2-bob, interaktiv fayl tizimi daraxti va terminal), `DrivesVsTree` (2-bob, Windows disklari va Linux yagona daraxti, USB ulash), `LessPager` (3-bob, less simulyatori — klaviatura bilan), `AsciiText` (3-bob, belgilar va kodlar), `FhsMap` (3-bob, FHS kataloglar xaritasi), `SymlinkDemo` (3-bob, havola orqali versiya almashtirish), `WildcardLab` (4-bob, shablon yozib fayllarni tanlash), `RmTrap` (4-bob, `rm *.html` va `rm * .html` farqi), `LinksLab` (4-bob, qattiq/simvolik havolalar inode darajasida), `CommandResolver` (5-bob, shell buyruq nomini izlash tartibi, `type`/`which`, alias), `RedirectLab` (6-bob, standart oqimlar va yo‘naltirish operatorlari), `PipelineLab` (6-bob, konveyer bosqichlari konstruktori).
 
 Mermaid `timeline` va tor vertikal `flowchart TB` diagrammalar mayda va o‘qilishi qiyin chiqadi — ularning o‘rniga `<VaqtChizigi>` / `<Qatlamlar>` ishlating.
 
